@@ -1,0 +1,7 @@
+Required dependency:
+  npm install gsap
+
+GSAP plugin import used by the hook:
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+No additional animation library is required.

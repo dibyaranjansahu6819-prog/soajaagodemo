@@ -1,0 +1,357 @@
+/* DomeGallery.css — from /domegallery.source (React Bits JS-CSS) + JAAGO additions at the bottom */
+
+.sphere-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  --radius: 520px;
+  --viewer-pad: 72px;
+  --segments-x: 35;
+  --segments-y: 10;
+  --circ: calc(var(--radius) * 3.14);
+  --rot-y: calc((360deg / var(--segments-x)) / 2);
+  --rot-x: calc((360deg / var(--segments-y)) / 2);
+  --item-width: calc(var(--circ) / var(--segments-x));
+  --item-height: calc(var(--circ) / var(--segments-y));
+  isolation: isolate;
+}
+
+.sphere-root * {
+  box-sizing: border-box;
+}
+
+.sphere-root .sphere,
+.sphere-root .item,
+.sphere-root .item__image {
+  transform-style: preserve-3d;
+}
+
+.sphere-root main.sphere-main {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--overlay-blur-color, #120f17);
+  cursor: grab;
+}
+
+.sphere-root main.sphere-main:active {
+  cursor: grabbing;
+}
+
+.sphere-root .stage {
+  position: absolute;
+  will-change: transform;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  perspective: calc(var(--radius) * 2);
+  perspective-origin: 50% 50%;
+  contain: layout paint size;
+}
+
+.sphere-root .sphere {
+  position: relative;
+  transform: translateZ(calc(var(--radius) * -1));
+  will-change: transform;
+}
+
+.sphere-root .overlay,
+.sphere-root .overlay--blur {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sphere-root .overlay {
+  background-image: radial-gradient(
+    rgba(235, 235, 235, 0) 65%,
+    var(--overlay-blur-color, #120f17) 100%
+  );
+}
+
+.sphere-root .overlay--blur {
+  -webkit-mask-image: radial-gradient(
+    rgba(235, 235, 235, 0) 70%,
+    var(--overlay-blur-color, #120f17) 90%
+  );
+  mask-image: radial-gradient(
+    rgba(235, 235, 235, 0) 70%,
+    var(--overlay-blur-color, #120f17) 90%
+  );
+  backdrop-filter: blur(3px);
+}
+
+.sphere-root .item {
+  width: calc(var(--item-width) * var(--item-size-x));
+  height: calc(var(--item-height) * var(--item-size-y));
+  position: absolute;
+  top: -999px;
+  bottom: -999px;
+  left: -999px;
+  right: -999px;
+  margin: auto;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  /* Wrappers overlap each other in 3D; only the image buttons should catch clicks */
+  pointer-events: none;
+  transition: transform 300ms ease;
+  transform: rotateY(
+      calc(
+        var(--rot-y) * (var(--offset-x) + ((var(--item-size-x) - 1) / 2)) +
+          var(--rot-y-delta, 0deg)
+      )
+    )
+    rotateX(
+      calc(
+        var(--rot-x) * (var(--offset-y) - ((var(--item-size-y) - 1) / 2)) +
+          var(--rot-x-delta, 0deg)
+      )
+    )
+    translateZ(var(--radius));
+}
+
+.sphere-root .item__image {
+  position: absolute;
+  display: block;
+  inset: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tile-radius, 12px);
+  background: var(--overlay-blur-color, #120f17);
+  overflow: hidden;
+  backface-visibility: hidden;
+  transition: transform 300ms ease, opacity 300ms ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  pointer-events: auto;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+.sphere-root .item__image:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.95);
+  outline-offset: 3px;
+}
+
+.sphere-root .item__image:hover:not(:disabled) {
+  transform: translateZ(12px) scale(1.025);
+}
+
+.sphere-root .item__image:disabled {
+  cursor: default;
+}
+
+.sphere-root .item__image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  backface-visibility: hidden;
+  filter: var(--image-filter, none);
+}
+
+.sphere-root .viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--viewer-pad);
+}
+
+.sphere-root .viewer .frame {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: auto;
+}
+
+.sphere-root .viewer .scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.48);
+  pointer-events: all;
+  opacity: 1;
+  backdrop-filter: blur(4px);
+  cursor: zoom-out;
+  animation: dome-scrim-in var(--enlarge-duration, 300ms) ease both;
+}
+
+.sphere-root .viewer .enlarge {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--opened-image-radius, 30px);
+  overflow: hidden;
+  transition: transform var(--enlarge-duration, 300ms) ease, opacity var(--enlarge-duration, 300ms) ease;
+  transform-origin: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.42);
+  animation: dome-image-in var(--enlarge-duration, 300ms) cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.sphere-root .viewer .enlarge img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: var(--overlay-blur-color, #120f17);
+  filter: var(--image-filter, none);
+}
+
+.sphere-root .edge-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 120px;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--overlay-blur-color, #120f17));
+}
+
+.sphere-root .edge-fade--top {
+  top: 0;
+  transform: rotate(180deg);
+}
+
+.sphere-root .edge-fade--bottom {
+  bottom: 0;
+}
+
+/* ── JAAGO additions: zoom hint, viewer close control & caption ── */
+.sphere-root .dome-zoom-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 6;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.sphere-root .dome-zoom-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.sphere-root .viewer .dome-viewer-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.7);
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sphere-root .viewer .dome-viewer-close:hover {
+  background: rgba(15, 23, 42, 0.92);
+  transform: scale(1.06);
+}
+
+.sphere-root .viewer .dome-viewer-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 40px 20px 18px;
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.85), transparent);
+  color: #ffffff;
+}
+
+.sphere-root .viewer .dome-viewer-caption strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.sphere-root .viewer .dome-viewer-caption p {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sphere-root .viewer .dome-viewer-category {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@keyframes dome-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dome-image-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 640px) {
+  .sphere-root {
+    min-height: 280px;
+    --viewer-pad: 18px;
+  }
+
+  .sphere-root .item__image {
+    inset: 6px;
+  }
+
+  .sphere-root .edge-fade {
+    height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sphere-root .item,
+  .sphere-root .item__image,
+  .sphere-root .viewer .scrim,
+  .sphere-root .viewer .enlarge {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

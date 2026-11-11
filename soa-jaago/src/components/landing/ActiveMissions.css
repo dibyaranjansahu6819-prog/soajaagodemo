@@ -1,0 +1,53 @@
+/* ActiveMissions.css — section layout; card visuals live in components/ui/card-7.css */
+
+.missions-sec {
+  padding: 64px 0;
+  position: relative;
+  z-index: 1;
+}
+
+.missions-sec__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  perspective: 1200px;
+}
+
+/* Pills pinned top-right of each TravelCard */
+.missions-sec__pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.missions-sec__pillar {
+  padding: 4px 12px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.missions-sec__status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 650;
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 900px) {
+  .missions-sec__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .missions-sec__grid {
+    grid-template-columns: 1fr;
+  }
+}

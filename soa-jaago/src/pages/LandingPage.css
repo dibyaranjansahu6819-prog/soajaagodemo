@@ -1,0 +1,55 @@
+/* LandingPage.css — Master Landing Page Layout & Shared Lower GradientWaves Backdrop */
+
+.landing-page {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: #ffffff;
+  overflow-x: hidden;
+}
+
+/* Global Fixed GradientWaves Background (Active in all non-hero whitespace across the entire page) */
+.landing-waves-fixed {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Foreground content container */
+.landing-below-hero-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: transparent;
+}
+
+/* Sections targeted by hero curiosity links & the JAAGO Trail land below the navbar */
+.landing-page section[id] {
+  scroll-margin-top: 88px;
+}
+
+/* Word-by-Word Slide Animation Utility Classes */
+.jaago-word-wrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  margin-right: 0.28em;
+}
+
+.jaago-animated-word {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaago-animated-word {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+}

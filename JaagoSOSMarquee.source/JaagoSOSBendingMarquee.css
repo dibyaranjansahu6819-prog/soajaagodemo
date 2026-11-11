@@ -1,0 +1,106 @@
+.jaago-sos-bending-marquee {
+  --jaago-sos-black: #111111;
+  --jaago-sos-white: #ffffff;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 64px;
+  overflow: hidden;
+  color: var(--jaago-sos-black);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jaago-sos-bending-marquee__ribbon {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--jaago-sos-black);
+  pointer-events: none;
+}
+
+.jaago-sos-bending-marquee__viewport {
+  position: absolute;
+  z-index: 1;
+  inset: 15% 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--jaago-sos-white);
+  white-space: nowrap;
+  /* Text stays on the straight centre band, away from the angled end caps. */
+  clip-path: polygon(0 0, 36% 15%, 64% 15%, 100% 0, 100% 100%, 64% 85%, 36% 85%, 0 100%);
+}
+
+.jaago-sos-bending-marquee__track {
+  display: flex;
+  flex: 0 0 auto;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+  animation: jaago-sos-marquee-scroll var(--jaago-sos-duration, 24s) linear infinite;
+}
+
+.jaago-sos-bending-marquee__copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(20px, 3.2vw, 48px);
+  padding-right: clamp(20px, 3.2vw, 48px);
+  white-space: nowrap;
+  font-size: clamp(15px, 1.8vw, 27px);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: 0.005em;
+}
+
+.jaago-sos-bending-marquee__phrase {
+  display: inline-block;
+}
+
+.jaago-sos-bending-marquee__spark {
+  display: inline-block;
+  flex: 0 0 auto;
+  font-size: 1.05em;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.jaago-sos-bending-marquee:hover .jaago-sos-bending-marquee__track,
+.jaago-sos-bending-marquee:focus-visible .jaago-sos-bending-marquee__track {
+  animation-play-state: paused;
+}
+
+.jaago-sos-bending-marquee:focus-visible {
+  outline: 3px solid #777777;
+  outline-offset: 3px;
+}
+
+@keyframes jaago-sos-marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (max-width: 640px) {
+  .jaago-sos-bending-marquee { height: 52px; }
+  .jaago-sos-bending-marquee__viewport { inset: 15% 0; }
+  .jaago-sos-bending-marquee__copy {
+    gap: 20px;
+    padding-right: 20px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaago-sos-bending-marquee__track {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+  .jaago-sos-bending-marquee__copy + .jaago-sos-bending-marquee__copy { display: none; }
+}

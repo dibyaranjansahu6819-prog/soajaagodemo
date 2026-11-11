@@ -1,0 +1,142 @@
+/* SOSMarquee.css — 3D Bending Ribbon Emergency Marquee */
+
+.jaago-sos-bending-marquee {
+  --jaago-sos-black: #0f172a;
+  --jaago-sos-white: #ffffff;
+  --jaago-sos-crimson: #dc2626;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 64px;
+  overflow: hidden;
+  color: var(--jaago-sos-black);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.12);
+}
+
+.jaago-sos-bending-marquee__ribbon {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: #111827;
+  pointer-events: none;
+}
+
+.jaago-sos-bending-marquee__viewport {
+  position: absolute;
+  z-index: 1;
+  inset: 12% 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--jaago-sos-white);
+  white-space: nowrap;
+  /* Text stays on the straight centre band, away from the angled end caps. */
+  clip-path: polygon(0 0, 36% 15%, 64% 15%, 100% 0, 100% 100%, 64% 85%, 36% 85%, 0 100%);
+}
+
+.jaago-sos-bending-marquee__track {
+  display: flex;
+  flex: 0 0 auto;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+  animation: jaago-sos-marquee-scroll var(--jaago-sos-duration, 24s) linear infinite;
+}
+
+.jaago-sos-bending-marquee__copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(20px, 3.2vw, 48px);
+  padding-right: clamp(20px, 3.2vw, 48px);
+  white-space: nowrap;
+  font-size: clamp(15px, 1.6vw, 24px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.jaago-sos-bending-marquee__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.jaago-sos-bending-marquee__phrase {
+  display: inline-block;
+}
+
+.jaago-sos-bending-marquee__spark {
+  display: inline-block;
+  flex: 0 0 auto;
+  font-size: 1.2em;
+  font-weight: 400;
+  line-height: 1;
+  color: #ef4444;
+}
+
+.jaago-sos-bending-marquee__action {
+  display: inline-block;
+  color: #60a5fa;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.jaago-sos-bending-marquee:hover .jaago-sos-bending-marquee__track,
+.jaago-sos-bending-marquee:focus-visible .jaago-sos-bending-marquee__track {
+  animation-play-state: paused;
+}
+
+.jaago-sos-bending-marquee:focus-visible {
+  outline: 3px solid #dc2626;
+  outline-offset: 3px;
+}
+
+@keyframes jaago-sos-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .jaago-sos-bending-marquee {
+    height: 52px;
+  }
+  .jaago-sos-bending-marquee__viewport {
+    inset: 15% 0;
+  }
+  .jaago-sos-bending-marquee__copy {
+    gap: 18px;
+    padding-right: 18px;
+    font-size: 14px;
+  }
+  .jaago-sos-bending-marquee__tag {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaago-sos-bending-marquee__track {
+    animation-duration: 60s;
+  }
+}

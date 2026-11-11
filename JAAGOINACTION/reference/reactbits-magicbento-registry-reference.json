@@ -1,0 +1,11 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "MagicBento-JS-CSS",
+  "title": "MagicBento",
+  "description": "A bento grid of feature cards with live artwork, edge light that follows the cursor and a click wave.",
+  "type": "registry:component",
+  "official_registry_url": "https://reactbits.dev/r/MagicBento-JS-CSS.json",
+  "official_component_url": "https://reactbits.dev/components/magic-bento",
+  "cli_install": "npx shadcn@latest add @react-bits/MagicBento-JS-CSS",
+  "note": "Reference metadata only, not a complete registry payload. See docs/SOURCE_NOTES.md."
+}

@@ -1,0 +1,180 @@
+/* OnboardingPage.css — SOA JAAGO Onboarding */
+
+.onboarding-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8f5e9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.onboarding-card {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 8px 40px rgba(10, 22, 40, 0.08);
+  padding: 48px 44px;
+  width: 100%;
+  max-width: 600px;
+}
+
+.onboarding-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.onboarding-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.onboarding-logo-text {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0a1628;
+  letter-spacing: 1px;
+}
+
+.onboarding-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0a1628;
+  margin-bottom: 6px;
+}
+
+.onboarding-subtitle {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 32px;
+}
+
+.onboarding-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.onboarding-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.onboarding-field input,
+.onboarding-field select {
+  padding: 12px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #0f172a;
+  background: #f8fafc;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.onboarding-field input:focus,
+.onboarding-field select:focus {
+  border-color: #2563eb;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.onboarding-field input:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.onboarding-row {
+  display: flex;
+  gap: 16px;
+}
+
+.onboarding-row .onboarding-field {
+  flex: 1;
+}
+
+.onboarding-phone-row {
+  display: flex;
+  gap: 8px;
+}
+
+.onboarding-phone-prefix {
+  flex: 0 0 70px;
+  padding: 12px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #64748b;
+  background: #f1f5f9;
+  text-align: center;
+}
+
+.onboarding-phone-input {
+  flex: 1;
+}
+
+.onboarding-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 0;
+}
+
+.onboarding-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
+.onboarding-submit {
+  width: 100%;
+  padding: 15px 24px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: 8px;
+}
+
+.onboarding-submit:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+}
+
+@media (max-width: 640px) {
+  .onboarding-card {
+    padding: 28px 24px;
+  }
+  .onboarding-row {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .onboarding-title {
+    font-size: 22px;
+  }
+}

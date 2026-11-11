@@ -1,0 +1,697 @@
+/* HallOfFame.css — Compact, Gamified Trophy Leaderboard Card System */
+
+.hof-section {
+  width: min(100% - 48px, 1360px);
+  margin: 50px auto 70px;
+  position: relative;
+  z-index: 1;
+}
+
+.hof-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.hof-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hof-trophy-badge {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #fde68a;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.16);
+  flex-shrink: 0;
+}
+
+.hof-gold-icon {
+  color: #d97706;
+}
+
+.hof-kicker {
+  color: #b45309;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hof-title {
+  margin: 2px 0 2px;
+  color: #0f172a;
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.hof-title span {
+  color: #b45309;
+}
+
+.hof-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+.hof-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hof-season-toggle {
+  display: inline-flex;
+  padding: 3px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+}
+
+.hof-toggle-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hof-toggle-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.hof-view-all {
+  color: #2563eb;
+  font-size: 13.5px;
+  font-weight: 750;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: gap 0.2s ease;
+}
+
+.hof-view-all:hover {
+  gap: 9px;
+}
+
+/* Card Board Shell — Compact & Clean with Magic Bento Spotlight */
+.hof-card-board {
+  position: relative;
+  isolation: isolate;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Magic Bento Spotlight on Leaderboard Surface */
+.hof-card-board::before {
+  content: '';
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    480px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(245, 158, 11, 0.10),
+    rgba(251, 191, 36, 0.04) 40%,
+    transparent 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* Magic Bento Glowing Border on Leaderboard Surface */
+.hof-card-board::after {
+  content: '';
+  position: absolute;
+  z-index: 11;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  background: radial-gradient(
+    380px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(245, 158, 11, 0.12),
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.hof-card-board:hover::before,
+.hof-card-board[data-pointer-active='true']::before {
+  opacity: 1;
+}
+
+.hof-card-board:hover::after,
+.hof-card-board[data-pointer-active='true']::after {
+  opacity: 0.85;
+}
+
+.hof-card-board:hover,
+.hof-card-board[data-pointer-active='true'] {
+  box-shadow: 0 20px 48px rgba(245, 158, 11, 0.09), 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* Podium Area — Tightened Paddings & Heights */
+.hof-podium-area {
+  padding: 24px 24px 14px;
+  background: radial-gradient(circle at 50% 25%, #fffbf2 0%, #fbfcfe 60%, #ffffff 100%);
+  border-bottom: 1px solid #edf2f7;
+}
+
+.hof-podium-label {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.18em;
+  color: #94a3b8;
+  margin-bottom: 18px;
+}
+
+.hof-podium-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 36px);
+  max-width: 740px;
+  margin: 0 auto;
+}
+
+/* Podium Step Item with 3D Hover Lift & Ambient Glow */
+.hof-podium-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  max-width: 200px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+              filter 0.3s ease;
+}
+
+.hof-podium-step:hover {
+  transform: translateY(-6px) scale(1.02);
+}
+
+.step-gold:hover {
+  filter: drop-shadow(0 14px 24px rgba(245, 158, 11, 0.32));
+}
+
+.step-silver:hover {
+  filter: drop-shadow(0 14px 24px rgba(148, 163, 184, 0.35));
+}
+
+.step-bronze:hover {
+  filter: drop-shadow(0 14px 24px rgba(234, 88, 12, 0.32));
+}
+
+/* Avatars: Gold 74px, Silver/Bronze 62px */
+.hof-avatar-shell {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.hof-crown {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 22px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+  animation: crownBob 2s ease-in-out infinite;
+}
+
+@keyframes crownBob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+.hof-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.step-gold .hof-avatar {
+  width: 74px;
+  height: 74px;
+  border: 3.5px solid #fbbf24;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.3);
+}
+
+.step-silver .hof-avatar {
+  width: 62px;
+  height: 62px;
+  border: 3px solid #cbd5e1;
+}
+
+.step-bronze .hof-avatar {
+  width: 62px;
+  height: 62px;
+  border: 3px solid #f97316;
+}
+
+.hof-medal-pill {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.pill-gold {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.pill-silver {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.pill-bronze {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.hof-champ-name {
+  margin: 4px 0 1px;
+  font-size: 15px;
+  font-weight: 780;
+  color: #0f172a;
+}
+
+.hof-champ-badges {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.hof-micro-dept {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.hof-champ-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.hof-star {
+  color: #f59e0b;
+}
+
+/* Pedestal Bars — Compact ~35% Height Reduction & Layered Metallic Gradients */
+.hof-pedestal-bar {
+  width: 100%;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px 6px;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.hof-pedestal-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.bar-gold {
+  height: 80px;
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 60%, #b45309 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.bar-silver {
+  height: 60px;
+  background: linear-gradient(180deg, #94a3b8 0%, #64748b 60%, #475569 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.bar-bronze {
+  height: 48px;
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 60%, #9a3412 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.hof-pedestal-rank {
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.hof-pedestal-hours {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.92;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   RANKINGS TABLE — Tactile Hover, Deltas & Mini Progress Bars
+   ========================================================================== */
+
+.hof-rankings-table {
+  padding: 8px 24px 20px;
+}
+
+.hof-table-header {
+  display: grid;
+  grid-template-columns: 84px 1fr 140px 140px;
+  padding: 10px 14px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.hof-table-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* Tactile Row Interaction */
+.hof-table-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 140px 140px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border-left: 3px solid transparent;
+  background: transparent;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+              background 0.22s ease,
+              border-color 0.22s ease,
+              box-shadow 0.22s ease;
+}
+
+.hof-table-row:hover {
+  transform: translateX(4px);
+  background: #f8fafc;
+  border-left-color: #3b82f6;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.hof-table-row.top-row {
+  background: #fffdf5;
+  border-left-color: #f59e0b;
+}
+
+.hof-table-row.top-row:hover {
+  background: #fffbeb;
+  border-left-color: #d97706;
+}
+
+/* Rank & Delta Indicator */
+.rank-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rank-badge {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.rank-badge.gold {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.rank-badge.silver {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+}
+
+.rank-badge.bronze {
+  background: linear-gradient(135deg, #ea580c, #c2410c);
+}
+
+.rank-num {
+  font-size: 13px;
+  font-weight: 800;
+  color: #64748b;
+  min-width: 26px;
+}
+
+.rank-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.rank-delta.up {
+  color: #10b981;
+}
+
+.rank-delta.down {
+  color: #f43f5e;
+}
+
+.rank-delta.same {
+  color: #94a3b8;
+}
+
+/* User Identity & Micro Badges */
+.col-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #e2e8f0;
+}
+
+.row-avatar-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #bfdbfe;
+}
+
+.row-user-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row-name {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.row-dept-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.row-pillar-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+.row-quote {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 480px;
+}
+
+/* Columns with Data & Mini Capacity Bars */
+.col-hours,
+.col-points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hours-val,
+.points-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mini-progress-track {
+  width: 90px;
+  height: 5px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mini-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.6s ease;
+}
+
+.hours-fill {
+  background: linear-gradient(90deg, #64748b, #334155);
+}
+
+.score-fill {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+/* ==========================================================================
+   RESPONSIVENESS
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .hof-table-header,
+  .hof-table-row {
+    grid-template-columns: 70px 1fr 100px;
+  }
+
+  .col-points {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hof-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .hof-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hof-podium-area {
+    padding: 18px 12px 10px;
+  }
+
+  .hof-podium-stage {
+    gap: 8px;
+  }
+
+  .step-gold .hof-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .step-silver .hof-avatar,
+  .step-bronze .hof-avatar {
+    width: 52px;
+    height: 52px;
+  }
+
+  .hof-table-header,
+  .hof-table-row {
+    grid-template-columns: 55px 1fr;
+    padding: 10px 8px;
+  }
+
+  .col-hours {
+    display: none;
+  }
+
+  .row-quote {
+    max-width: 220px;
+  }
+}

@@ -1,0 +1,340 @@
+.jaago-community-spotlight {
+  --jaago-ink: #0a0a0a;
+  --jaago-paper: #f5f5f0;
+  --jaago-yellow: #f5e642;
+  --jaago-blue: #2459c7;
+  width: 100%;
+  color: #111827;
+}
+
+.jaago-community-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.jaago-community-heading-main { min-width: 0; }
+.jaago-community-eyebrow {
+  display: inline-block;
+  margin-bottom: 9px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #edf2ff;
+  color: #2459c7;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .11em;
+}
+
+.jaago-community-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+
+.jaago-community-title-row h2 {
+  margin: 0;
+  color: #102344;
+  font-size: clamp(27px, 3vw, 38px);
+  line-height: 1.05;
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+
+.jaago-community-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 17px;
+  border-radius: 999px;
+  background: #ffeb72;
+  color: #53300b;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.jaago-community-highlight span { font-size: 17px; }
+
+.jaago-community-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #2459c7;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+.jaago-community-view-all span { transition: transform .2s ease; }
+.jaago-community-view-all:hover span { transform: translateX(4px); }
+
+.jaago-community-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+.jaago-profile-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: visible;
+  border: 4px solid var(--jaago-ink);
+  background: var(--jaago-paper);
+  box-shadow: 7px 7px 0 var(--jaago-ink);
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.jaago-profile-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 10px 10px 0 var(--jaago-ink);
+}
+
+.jaago-profile-cover {
+  position: relative;
+  display: flex;
+  height: 142px;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  overflow: hidden;
+  border-bottom: 4px solid var(--jaago-ink);
+  background-color: var(--profile-header, var(--jaago-yellow));
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0,
+    transparent 8px,
+    rgba(0, 0, 0, .12) 8px,
+    rgba(0, 0, 0, .12) 10px
+  );
+}
+.jaago-profile-cover::after {
+  position: absolute;
+  right: -4px;
+  bottom: -26px;
+  z-index: 0;
+  color: rgba(0, 0, 0, .075);
+  content: attr(data-watermark);
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 112px;
+  line-height: .9;
+  letter-spacing: -.04em;
+  pointer-events: none;
+}
+
+.jaago-category-badge {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  z-index: 2;
+  max-width: calc(100% - 26px);
+  overflow: hidden;
+  padding: 5px 9px;
+  border: 3px solid var(--jaago-ink);
+  background: #00e060;
+  box-shadow: 3px 3px 0 var(--jaago-ink);
+  color: var(--jaago-ink);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.jaago-profile-photo {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-left: 17px;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+  border: 4px solid var(--jaago-ink);
+  border-bottom: 0;
+  background: var(--jaago-ink);
+}
+.jaago-profile-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.jaago-profile-photo span {
+  display: none;
+  color: var(--jaago-yellow);
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 28px;
+}
+.jaago-profile-photo.is-fallback img { display: none; }
+.jaago-profile-photo.is-fallback span { display: block; }
+
+.jaago-profile-body {
+  padding: 16px 17px 13px;
+  flex: 1 1 auto;
+}
+.jaago-profile-handle {
+  margin-bottom: 4px;
+  color: #a8a49a;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.jaago-profile-name {
+  margin: 0 0 12px;
+  color: var(--jaago-ink);
+  font-family: Impact, "Arial Narrow", "Bebas Neue", sans-serif;
+  font-size: clamp(27px, 2.2vw, 34px);
+  font-weight: 500;
+  line-height: .96;
+  letter-spacing: -.015em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.jaago-profile-bio {
+  min-height: 56px;
+  margin: 0;
+  padding-left: 11px;
+  border-left: 5px solid #e8180a;
+  color: #151515;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.jaago-profile-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 3px solid var(--jaago-ink);
+  background: #f9f9f5;
+}
+.jaago-profile-action {
+  display: flex;
+  min-width: 0;
+  min-height: 70px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px 8px;
+  border: 0;
+  border-right: 3px solid var(--jaago-ink);
+  background: transparent;
+  color: var(--jaago-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.jaago-profile-action:last-child { border-right: 0; }
+.jaago-profile-action:hover,
+.jaago-profile-action:focus-visible { background: #fff3a6; }
+.jaago-profile-action.is-active { background: #fff0a0; color: #a12a13; }
+.jaago-action-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 23px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.jaago-action-value svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.jaago-action-label {
+  color: #77736c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.jaago-profile-button {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 13px 9px;
+  border: 0;
+  border-top: 4px solid var(--jaago-ink);
+  background: var(--jaago-ink);
+  color: var(--jaago-yellow);
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 17px;
+  letter-spacing: .17em;
+  text-align: center;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.jaago-profile-button:hover,
+.jaago-profile-button:focus-visible {
+  background: var(--jaago-yellow);
+  color: var(--jaago-ink);
+}
+
+.jaago-card-notice {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 10px);
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--jaago-ink);
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--jaago-ink);
+  color: #111;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.jaago-card-notice button {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jaago-community-spotlight button:focus-visible,
+.jaago-community-spotlight a:focus-visible {
+  outline: 3px solid #2459c7;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .jaago-community-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .jaago-profile-name { font-size: clamp(28px, 3.3vw, 36px); }
+}
+
+@media (max-width: 640px) {
+  .jaago-community-heading { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+  .jaago-community-title-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .jaago-community-title-row h2 { font-size: 29px; }
+  .jaago-community-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .jaago-profile-cover { height: 130px; }
+  .jaago-profile-name { font-size: 34px; }
+  .jaago-profile-bio { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaago-profile-card,
+  .jaago-profile-action,
+  .jaago-profile-button,
+  .jaago-community-view-all span { transition: none; }
+}

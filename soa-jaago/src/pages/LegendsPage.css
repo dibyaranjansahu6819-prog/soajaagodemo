@@ -1,0 +1,23 @@
+.legends-page { background: var(--bg-primary); min-height: 100vh; }
+.lg-hero { background: linear-gradient(135deg, #0a1628, #0f2847); color: white; padding: 100px 0 48px; text-align: center; }
+.lg-hero h1 { font-size: 36px; font-weight: 700; margin-top: 12px; }
+.lg-hero p { font-size: 15px; color: #94a3b8; margin-top: 8px; }
+.lg-content { padding: 32px 0 64px; }
+.lg-section { margin-bottom: 48px; }
+.lg-section .section-title { margin-bottom: 24px; }
+.lg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.lg-card { padding: 32px 24px; text-align: center; }
+.lg-avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 4px solid #dbeafe; }
+.lg-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.lg-org { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+.lg-stats { display: flex; justify-content: center; gap: 24px; margin-bottom: 16px; }
+.lg-stats > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lg-stats span { font-size: 18px; font-weight: 700; }
+.lg-stats small { font-size: 11px; color: var(--text-tertiary); }
+.lg-quote { font-style: italic; font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px; min-height: 40px; }
+.lg-total { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.lg-total-card { padding: 32px; text-align: center; }
+.lg-total-num { display: block; font-size: 36px; font-weight: 800; color: var(--jaago-blue); margin-bottom: 4px; }
+.lg-total-card span:last-child { font-size: 14px; color: var(--text-secondary); }
+@media (max-width: 1024px) { .lg-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .lg-grid { grid-template-columns: 1fr; } .lg-total { grid-template-columns: 1fr; } }

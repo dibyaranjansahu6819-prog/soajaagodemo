@@ -1,0 +1,4 @@
+# If using a local environment file for Trophy credentials, ensure it is ignored:
+.env
+.env.local
+.env.*.local

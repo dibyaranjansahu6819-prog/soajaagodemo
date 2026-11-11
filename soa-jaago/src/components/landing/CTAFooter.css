@@ -1,0 +1,292 @@
+.cta-banner {
+  position: relative;
+  isolation: isolate;
+  background-color: #071224;
+  padding: 84px 0;
+  text-align: center;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Background image with children dancing on stage */
+.cta-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/images/footer/cta-banner-bg.jpg');
+  background-size: cover;
+  background-position: center 38%;
+  background-repeat: no-repeat;
+  filter: brightness(0.68) contrast(1.1);
+  transform: scale(1.02);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.8s ease;
+}
+
+.cta-banner:hover::before {
+  transform: scale(1.04);
+  filter: brightness(0.74) contrast(1.12);
+}
+
+/* Atmospheric blue vignette overlay maintaining readability & brand feel */
+.cta-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(14, 38, 77, 0.35) 0%, rgba(7, 18, 36, 0.78) 75%, #071224 100%),
+    linear-gradient(180deg, rgba(7, 18, 36, 0.5) 0%, rgba(10, 22, 40, 0.28) 50%, #0a1628 100%);
+  pointer-events: none;
+}
+
+.cta-banner__inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.cta-banner h2 {
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 800;
+  max-width: 680px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.cta-banner h2 span {
+  color: #60a5fa;
+  text-shadow: 0 0 22px rgba(96, 165, 250, 0.55);
+}
+/* Site Footer with Distinct JAAGO Unity Rally Photo Background */
+.site-footer {
+  position: relative;
+  isolation: isolate;
+  background: #081426 url('/images/footer/site-footer-bg.jpg') center 28% / cover no-repeat;
+  color: #f1f5f9;
+  padding: 64px 0 0;
+  overflow: hidden;
+}
+
+/* Translucent Dark Overlay - Ensures unity picture is vividly visible while keeping text legible */
+.site-footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 20, 38, 0.55) 0%,
+    rgba(8, 20, 38, 0.38) 45%,
+    rgba(6, 16, 32, 0.65) 100%
+  );
+  pointer-events: none;
+}
+
+.site-footer > .container {
+  position: relative;
+  z-index: 2;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+  gap: 48px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-logo-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.footer-logo-text {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.footer-tagline {
+  display: block;
+  font-size: 11px;
+  color: #cbd5e1;
+  font-style: italic;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.footer-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #e2e8f0;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.footer-socials {
+  display: flex;
+  gap: 12px;
+}
+
+.footer-socials a {
+  font-size: 18px;
+  text-decoration: none;
+  transition: transform 0.2s, opacity 0.2s;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.footer-socials a:hover {
+  transform: scale(1.15);
+  opacity: 0.9;
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-col h4 {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 750;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.footer-col a,
+.footer-col span {
+  font-size: 13.5px;
+  color: #f1f5f9;
+  font-weight: 500;
+  transition: color 0.2s;
+  display: block;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.footer-col a:hover {
+  color: #60a5fa;
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.6);
+}
+
+.footer-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #f1f5f9;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.footer-contact-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #60a5fa;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.footer-bottom-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Image-backed Legal Links (Privacy Policy & Terms of Use) */
+.footer-badge-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  min-width: 110px;
+  border-radius: 999px;
+  overflow: hidden;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.footer-badge-link:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.footer-badge-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.15) brightness(0.85);
+  transition: transform 0.4s ease, filter 0.4s ease;
+}
+
+.footer-badge-link:hover .footer-badge-bg {
+  transform: scale(1.12);
+  filter: saturate(1.25) brightness(1.05);
+}
+
+.footer-badge-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(10, 22, 40, 0.72) 0%, rgba(10, 22, 40, 0.55) 100%);
+  transition: background 0.3s ease;
+}
+
+.footer-badge-link:hover .footer-badge-overlay {
+  background: linear-gradient(135deg, rgba(10, 22, 40, 0.5) 0%, rgba(10, 22, 40, 0.35) 100%);
+}
+
+.footer-badge-text {
+  position: relative;
+  z-index: 1;
+  color: #ffffff !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+@media (max-width: 1024px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+  .cta-banner h2 { font-size: 22px; }
+  .footer-bottom { flex-direction: column; gap: 8px; text-align: center; }
+}

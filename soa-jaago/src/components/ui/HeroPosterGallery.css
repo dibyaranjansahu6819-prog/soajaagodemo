@@ -1,0 +1,208 @@
+/* HeroPosterGallery.css — Narrow, centered 3D perspective floor corridor with continuous bottom-to-top scroll */
+
+/* Viewport Root: Narrow, centered corridor behind foreground hero elements */
+.hero-perspective-viewport {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(84vw, 1260px);
+  height: 56%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: transparent;
+}
+
+/* Atmospheric Horizon Dissolve Mask: Fades out only at the center horizon line.
+   The camera (perspective) lives here because `perspective` only affects an element's
+   direct children — the tilted plane is a child of this stage, not of the viewport. */
+.hero-perspective-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  perspective: 520px;
+  perspective-origin: 50% 32%;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 8%,
+    rgba(0, 0, 0, 0.45) 22%,
+    rgba(0, 0, 0, 0.92) 40%,
+    #000000 70%,
+    #000000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 8%,
+    rgba(0, 0, 0, 0.45) 22%,
+    rgba(0, 0, 0, 0.92) 40%,
+    #000000 70%,
+    #000000 100%
+  );
+}
+
+/* Subtle Mist Overlay: Light veil restricted strictly to the top horizon */
+.hero-perspective-fog {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 250, 253, 0.95) 0%,
+    rgba(248, 250, 253, 0.65) 15%,
+    rgba(248, 250, 253, 0.15) 30%,
+    transparent 50%
+  );
+}
+
+/* Soft Side Vignettes: Feather left and right bounds into the hero background */
+.hero-perspective-side-fades {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #f8fafd 0%,
+    rgba(248, 250, 253, 0.4) 6%,
+    transparent 16%,
+    transparent 84%,
+    rgba(248, 250, 253, 0.4) 94%,
+    #f8fafd 100%
+  );
+}
+
+/* 3D Floor Plane: Tilted back and receding symmetrically towards center */
+.hero-perspective-plane {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  width: 125%;
+  transform-style: preserve-3d;
+  /* translateZ pulls the floor back from the camera so ~8 columns read clearly
+     instead of a few oversized near tiles */
+  transform: translateX(-50%) translateZ(-420px) rotateX(62deg);
+  transform-origin: 50% 0%;
+}
+
+/* Continuous, Majestic Infinite Scroll Track */
+.hero-perspective-track {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  will-change: transform;
+  animation: perspectiveFloorScroll 90s linear infinite;
+}
+
+/* Zero-jump loop: Set B is identical to Set A, so -50% lands exactly on the start frame */
+@keyframes perspectiveFloorScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+/* 10-Column Grid Row */
+.hero-perspective-row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* High-Clarity Image Tiles */
+.hero-perspective-tile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.hero-perspective-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+  opacity: 0.95;
+  filter: saturate(1.08) brightness(0.96) contrast(1.04);
+}
+
+/* Reduced motion: keep the background drifting, just much more gently, instead of freezing it */
+@media (prefers-reduced-motion: reduce) {
+  .hero-perspective-track {
+    animation-duration: 180s !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE TUNING — when the hero stacks into one column it gets much taller,
+   so the floor is kept low (behind the card/CTAs) to keep the headline readable.
+   ========================================================================== */
+
+/* Tablet / stacked layout (matches HeroSection's 960px breakpoint) */
+@media (max-width: 960px) {
+  .hero-perspective-viewport {
+    width: 94vw;
+    height: 34%;
+  }
+
+  .hero-perspective-plane {
+    top: 10%;
+    width: 150%;
+    transform: translateX(-50%) translateZ(-300px) rotateX(62deg);
+  }
+
+  .hero-perspective-track,
+  .hero-perspective-row {
+    gap: 9px;
+  }
+
+  .hero-perspective-tile {
+    border-radius: 7px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .hero-perspective-viewport {
+    width: 100vw;
+    height: 30%;
+  }
+
+  .hero-perspective-stage {
+    perspective: 420px;
+  }
+
+  .hero-perspective-plane {
+    top: 8%;
+    width: 230%;
+    transform: translateX(-50%) translateZ(-180px) rotateX(60deg);
+  }
+
+  .hero-perspective-track,
+  .hero-perspective-row {
+    gap: 7px;
+  }
+
+  .hero-perspective-track {
+    animation-duration: 80s;
+  }
+
+  .hero-perspective-tile {
+    border-radius: 6px;
+  }
+}

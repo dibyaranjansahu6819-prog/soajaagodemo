@@ -1,0 +1,167 @@
+/* MagicBento.css — Spotlight, edge glow, ripple wave */
+
+.magic-bento {
+  display: grid;
+  grid-template-columns: repeat(var(--mb-columns, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--mb-row-height, 200px), auto);
+  gap: var(--mb-gap, 12px);
+  width: 100%;
+}
+
+.magic-bento-card {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: var(--mb-row-height, 200px);
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid rgba(20, 36, 62, 0.09);
+  border-radius: var(--mb-radius, 20px);
+  background:
+    radial-gradient(circle at 90% 4%, color-mix(in srgb, var(--card-accent, #245BC1) 10%, transparent), transparent 42%),
+    linear-gradient(145deg, #ffffff 0%, #f7f9fd 100%);
+  box-shadow: 0 12px 30px rgba(27, 43, 68, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #172234;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.magic-bento-card.is-clickable {
+  cursor: pointer;
+}
+
+.magic-bento-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(var(--mb-spotlight-radius, 300px) circle at var(--pointer-x) var(--pointer-y), color-mix(in srgb, var(--card-accent, #245BC1) 16%, transparent), transparent 68%);
+  opacity: 0.9;
+  content: '';
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.magic-bento-card::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--card-accent, #245BC1) 58%, white);
+  border-radius: inherit;
+  background: radial-gradient(360px circle at var(--pointer-x) var(--pointer-y), color-mix(in srgb, var(--card-accent, #245BC1) 44%, transparent), transparent 72%);
+  opacity: 0;
+  content: '';
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.magic-bento-card[data-pointer-active='true']::after {
+  opacity: 0.85;
+}
+
+.magic-bento-card[data-pointer-active='true'] {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(27, 43, 68, 0.10), 0 4px 12px color-mix(in srgb, var(--card-accent, #245BC1) 20%, transparent);
+}
+
+.magic-bento-card__topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.magic-bento-card__eyebrow {
+  color: #6a7c93;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.magic-bento-card__icon {
+  font-size: 17px;
+  color: var(--card-accent, #245BC1);
+}
+
+.magic-bento-card__content h3 {
+  margin: 10px 0 6px;
+  color: #121f33;
+  font-size: 16.5px;
+  font-weight: 750;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+
+.magic-bento-card__metric {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--card-accent, #245BC1) 12%, transparent);
+  color: var(--card-accent, #245BC1);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.magic-bento-card__content p {
+  margin: 0;
+  color: #607186;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.magic-bento-card__corner {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  font-size: 13px;
+  color: #a4b2c4;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.magic-bento-card:hover .magic-bento-card__corner {
+  transform: translate(2px, -2px);
+  color: var(--card-accent, #245BC1);
+}
+
+.magic-bento-card__wave {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card-accent, #245BC1) 35%, transparent);
+  transform: translate(-50%, -50%) scale(0);
+  animation: bentoWave 0.6s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes bentoWave {
+  to {
+    transform: translate(-50%, -50%) scale(25);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .magic-bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .magic-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .magic-bento {
+    grid-template-columns: 1fr;
+  }
+}

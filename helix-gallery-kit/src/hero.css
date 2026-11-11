@@ -1,0 +1,90 @@
+:root {
+  color-scheme: dark;
+  font-family: 'DM Sans', sans-serif;
+  background: #08090d;
+  color: #f6f5f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #08090d; }
+a { color: inherit; text-decoration: none; }
+
+.hero {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  overflow: hidden;
+  flex-direction: column;
+  isolation: isolate;
+  background: #08090d;
+}
+
+.hero__gallery { opacity: 0.92; }
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(7, 8, 12, 0.88) 0%, rgba(7, 8, 12, 0.54) 31%, rgba(7, 8, 12, 0.12) 68%, rgba(7, 8, 12, 0.55) 100%),
+    linear-gradient(180deg, rgba(7, 8, 12, 0.54) 0%, transparent 26%, transparent 68%, rgba(7, 8, 12, 0.72) 100%);
+}
+
+.hero__nav, .hero__copy, .hero__footer { position: relative; z-index: 2; }
+.hero__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100% - 9vw, 1500px);
+  margin: 0 auto;
+  padding: 34px 0;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 13px 'Space Grotesk', sans-serif;
+  letter-spacing: 0.18em;
+}
+.brand__mark { color: #c4ff53; font-size: 24px; line-height: 1; }
+.hero__nav-links { display: flex; align-items: center; gap: clamp(22px, 4vw, 58px); color: rgba(255,255,255,.72); font-size: 12px; }
+.hero__nav-links a, .nav-cta { transition: color 180ms ease; }
+.hero__nav-links a:hover, .nav-cta:hover { color: #c4ff53; }
+.nav-cta { display: inline-flex; align-items: center; gap: 14px; border: 1px solid rgba(255,255,255,.32); border-radius: 99px; padding: 11px 17px; font-size: 12px; }
+.nav-cta span { color: #c4ff53; font-size: 16px; }
+
+.hero__copy {
+  width: min(100% - 18vw, 1400px);
+  margin: auto;
+  padding: 8vh 0 10vh;
+}
+.eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 26px; color: rgba(255,255,255,.72); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+.eyebrow__dot { width: 7px; height: 7px; border-radius: 50%; background: #c4ff53; box-shadow: 0 0 17px #c4ff53; }
+h1 { max-width: 830px; margin: 0; font: 500 clamp(54px, 7.5vw, 112px)/.95 'Space Grotesk', sans-serif; letter-spacing: -.075em; }
+h1 em { color: #c4ff53; font-style: normal; }
+.hero__description { max-width: 380px; margin: 30px 0 0; color: rgba(255,255,255,.66); font-size: clamp(14px, 1.2vw, 16px); line-height: 1.7; }
+.hero__actions { display: flex; align-items: center; gap: 26px; margin-top: 34px; }
+.button { display: inline-flex; align-items: center; gap: 30px; border-radius: 99px; padding: 14px 19px; font-size: 12px; font-weight: 700; transition: transform 180ms ease, background 180ms ease; }
+.button:hover { transform: translateY(-2px); }
+.button--light { color: #10120b; background: #c4ff53; }
+.button--light span { font-size: 17px; }
+.hero__hint { color: rgba(255,255,255,.48); font-size: 9px; letter-spacing: .18em; }
+.hero__footer { display: flex; justify-content: space-between; gap: 18px; width: min(100% - 9vw, 1500px); margin: 0 auto; padding: 22px 0 28px; color: rgba(255,255,255,.43); font-size: 9px; letter-spacing: .15em; }
+.hero__scroll { display: inline-flex; align-items: center; gap: 12px; }
+.hero__scroll span { color: #c4ff53; font-size: 17px; }
+
+@media (max-width: 700px) {
+  .hero__nav { width: calc(100% - 40px); padding: 22px 0; }
+  .hero__nav-links { display: none; }
+  .hero__copy { width: calc(100% - 44px); padding: 9vh 0 12vh; }
+  h1 { font-size: clamp(49px, 13vw, 76px); }
+  .hero__description { max-width: 310px; }
+  .hero__footer { width: calc(100% - 40px); padding-bottom: 20px; font-size: 8px; }
+  .hero__footer > span:first-child { display: none; }
+  .hero__scrim { background: linear-gradient(90deg, rgba(7,8,12,.70), rgba(7,8,12,.22)), linear-gradient(180deg, rgba(7,8,12,.50), transparent 28%, rgba(7,8,12,.62)); }
+}

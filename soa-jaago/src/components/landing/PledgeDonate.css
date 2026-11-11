@@ -1,0 +1,997 @@
+/* PledgeDonate.css — Refactored Pledge Wall & Revamped In-Kind Donor Box */
+
+.pledge-donate {
+  padding: 80px 0;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+.pd-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 370px) minmax(0, 1fr); /* Compact pledge wall on left, wide spacious donor card on right */
+  gap: 24px;
+  align-items: start; /* Prevents vertical stretching, keeping both cards naturally compact */
+}
+
+/* ==========================================================================
+   LEFT CARD — PLEDGE WALL (Refactored & Elevated)
+   ========================================================================== */
+
+.pd-pledge {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 20px;
+  padding: 22px 20px;
+  box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  align-self: start;
+}
+
+.pd-pledge__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.pd-heart-badge {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.04) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.18);
+  flex-shrink: 0;
+}
+
+.pd-heart-icon {
+  color: #ef4444;
+}
+
+.pd-pledge__header-text {
+  flex: 1;
+}
+
+.pd-pledge__top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pd-pledge__title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.pd-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #dc2626;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pd-flame-icon {
+  color: #ef4444;
+}
+
+.pd-social-proof {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pd-facepile {
+  display: flex;
+  align-items: center;
+}
+
+.pd-facepile img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  margin-left: -8px;
+  object-fit: cover;
+}
+
+.pd-facepile img:first-child {
+  margin-left: 0;
+}
+
+.pd-facepile-more {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  margin-left: -8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.pd-pledge__sub {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.pd-pledge__sub strong {
+  color: #0f172a;
+}
+
+/* Carousel Section */
+.pd-pledge__carousel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  margin-top: 4px;
+}
+
+.pd-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #334155;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.pd-arrow:hover:not(:disabled) {
+  border-color: #ef4444;
+  color: #ef4444;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
+}
+
+.pd-arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pd-pledge__track {
+  overflow: hidden;
+  flex: 1;
+  padding: 4px 2px;
+}
+
+.pd-pledge__slider {
+  display: flex;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Modernized Pledge Card — Single full-width card in compact left column */
+.pd-pledge__card {
+  min-width: 100%;
+  padding: 15px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin-right: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.pd-pledge__card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(239, 68, 68, 0.25);
+  box-shadow: 0 12px 28px -6px rgba(239, 68, 68, 0.12), 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.pd-quote-deco {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  font-size: 32px;
+  font-family: Georgia, serif;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.22);
+  pointer-events: none;
+  user-select: none;
+}
+
+.pd-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pd-card-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  background: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.pd-card-time {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.pd-card-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.pd-avatar-wrapper {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.pd-pledge__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #3b82f6;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+.pd-verified-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  color: #2563eb;
+  background: #ffffff;
+  border-radius: 50%;
+}
+
+.pd-user-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pd-pledge__name {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pd-pledge__role {
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pd-pledge__text {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #334155;
+  margin: 0 0 8px;
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pd-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.pd-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pd-like-btn:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.pd-like-btn.liked {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.pd-like-icon {
+  transition: transform 0.2s ease;
+}
+
+.pd-like-icon.heart-pop {
+  animation: heartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+.pd-card-date {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Pagination Dots */
+.pd-pledge__dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  margin: 6px 0 4px;
+}
+
+.pd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pd-dot.active {
+  width: 24px;
+  border-radius: 999px;
+  background: #e11d48;
+}
+
+/* Finish-line reward badge */
+.pd-reward-badge {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto 26px;
+  padding: 10px 20px 10px 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(225, 29, 72, 0.22);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 55%, #fff7ed 100%);
+  box-shadow: 0 10px 26px -12px rgba(225, 29, 72, 0.35);
+  color: #334155;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.pd-reward-badge::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.85) 50%, transparent 70%);
+  content: '';
+  transform: translateX(-120%);
+  animation: pdRewardShine 4s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+
+.pd-reward-badge strong {
+  color: #0f172a;
+}
+
+.pd-reward-gift {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f43f5e, #f97316);
+  color: #ffffff;
+  animation: pdGiftWiggle 3s ease-in-out infinite;
+}
+
+.pd-reward-points {
+  color: #e11d48;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes pdRewardShine {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+@keyframes pdGiftWiggle {
+  0%, 80%, 100% { transform: rotate(0); }
+  84% { transform: rotate(-12deg); }
+  88% { transform: rotate(10deg); }
+  92% { transform: rotate(-6deg); }
+}
+
+/* Quick 10-second pledge */
+.pd-cta-points {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pd-quick-pledge {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: pdFadeUp 0.3s ease both;
+}
+
+.pd-quick-pledge__label {
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pd-quick-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pd-quick-option:hover {
+  border-color: #fda4af;
+}
+
+.pd-quick-option.is-picked {
+  border-color: #e11d48;
+  background: #fff1f2;
+  color: #881337;
+}
+
+.pd-claimed {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1.5px solid rgba(34, 197, 94, 0.35);
+  border-radius: 14px;
+  background: #f0fdf4;
+  animation: pdFadeUp 0.35s ease both;
+}
+
+.pd-claimed strong {
+  display: block;
+  color: #14532d;
+  font-size: 13.5px;
+}
+
+.pd-claimed span {
+  color: #3f6212;
+  font-size: 12px;
+}
+
+.pd-claimed__burst {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  grid-row: span 2;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 900;
+  animation: pdBurst 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pd-claimed__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+@keyframes pdFadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pdBurst {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-reward-badge::after,
+  .pd-reward-gift { animation: none; }
+}
+
+/* Take a Pledge CTA Button */
+.pd-take-pledge-btn {
+  display: block;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+  color: #ffffff;
+  padding: 11px 20px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13.5px;
+  box-shadow: 0 8px 20px -5px rgba(225, 29, 72, 0.38);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pd-take-pledge-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: rotate(25deg);
+  transition: transform 0.6s ease;
+}
+
+.pd-take-pledge-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -6px rgba(225, 29, 72, 0.48);
+}
+
+.pd-take-pledge-btn:hover::after {
+  transform: rotate(25deg) translateX(450%);
+}
+
+.pd-pledge-cta-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pd-heartbeat-icon {
+  animation: heartbeat 1.8s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.22); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  60% { transform: scale(1); }
+}
+
+.pd-cta-arrow {
+  transition: transform 0.2s ease;
+}
+
+.pd-take-pledge-btn:hover .pd-cta-arrow {
+  transform: translateX(3px);
+}
+
+/* ==========================================================================
+   RIGHT CARD — REVAMPED IN-KIND DONOR BOX ("Help With What You Have")
+   ========================================================================== */
+
+.pd-donate {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
+  border-radius: 20px;
+  padding: 24px 26px;
+  color: #ffffff;
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+              0 20px 45px -12px rgba(234, 88, 12, 0.35);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 15px;
+  overflow: hidden;
+}
+
+.pd-donate::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.2), transparent 70%);
+  pointer-events: none;
+}
+
+.pd-donate__header {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 0;
+}
+
+.pd-donate__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+  backdrop-filter: blur(6px);
+}
+
+.pd-donate__heading {
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  margin: 0 0 3px;
+  line-height: 1.25;
+}
+
+.pd-donate__sub {
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.94;
+  margin: 0;
+}
+
+/* Interactive Donation Category Tiles */
+.pd-donate__items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.pd-donate__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+  backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pd-donate__item:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.pd-donate__item.selected {
+  background: rgba(255, 255, 255, 0.26);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1.5px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.pd-donate__icon-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.pd-donate__item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.pd-donate__item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pd-donate__item strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #ffffff;
+}
+
+.pd-check-indicator {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #ea580c;
+  display: grid;
+  place-items: center;
+}
+
+.pd-donate__count {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fed7aa;
+  margin-top: 1px;
+}
+
+.pd-donate__desc {
+  font-size: 11px;
+  opacity: 0.88;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Compact QR Scan & Pickup Card */
+.pd-donate__qr-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  padding: 11px 14px;
+  backdrop-filter: blur(8px);
+  margin-bottom: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.pd-qr-frame {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  background: #ffffff;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.pd-qr-svg {
+  color: #0f172a;
+}
+
+.pd-qr-guide {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #ea580c;
+}
+
+.pd-qr-guide.top-left { top: 2px; left: 2px; border-right: 0; border-bottom: 0; }
+.pd-qr-guide.top-right { top: 2px; right: 2px; border-left: 0; border-bottom: 0; }
+.pd-qr-guide.bottom-left { bottom: 2px; left: 2px; border-right: 0; border-top: 0; }
+.pd-qr-guide.bottom-right { bottom: 2px; right: 2px; border-left: 0; border-top: 0; }
+
+.pd-qr-scanline {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ea580c, transparent);
+  animation: scanMove 2.2s ease-in-out infinite;
+}
+
+@keyframes scanMove {
+  0% { top: 4px; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { top: 52px; opacity: 0; }
+}
+
+.pd-qr-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-qr-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffedd5;
+  text-transform: uppercase;
+}
+
+.pd-qr-title {
+  font-size: 13px;
+  font-weight: 750;
+  color: #ffffff;
+  margin: 1px 0 2px;
+}
+
+.pd-qr-desc {
+  font-size: 11px;
+  opacity: 0.88;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* Milestone Progress Bar */
+.pd-progress-box {
+  margin-bottom: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.pd-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  margin-bottom: 5px;
+  color: #ffffff;
+}
+
+.pd-progress-label strong {
+  color: #fff;
+  font-weight: 800;
+}
+
+.pd-pct {
+  font-size: 10.5px;
+  color: #ffedd5;
+  font-weight: 600;
+}
+
+.pd-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  padding: 1px;
+}
+
+.pd-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fef08a, #ffffff);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  transition: width 1s ease;
+}
+
+/* High-Contrast White Pill CTA Button */
+.pd-donor-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff;
+  color: #ea580c;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 11px 22px;
+  font-weight: 800;
+  font-size: 13.5px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.pd-donor-pill-btn:hover {
+  transform: translateY(-2px);
+  background: #fffbf5;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+}
+
+.pd-pill-arrow {
+  transition: transform 0.2s ease;
+}
+
+.pd-donor-pill-btn:hover .pd-pill-arrow {
+  transform: translateX(4px);
+}
+
+/* ==========================================================================
+   RESPONSIVENESS
+   ========================================================================== */
+
+@media (max-width: 1040px) {
+  .pd-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .pd-pledge,
+  .pd-donate {
+    padding: 22px 18px;
+  }
+
+  .pd-pledge__card {
+    min-width: 100%;
+    margin-right: 0;
+  }
+
+  .pd-donate__items {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+html { background: #faf9f5; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: #faf9f5;
+  background-image: repeating-linear-gradient(135deg, rgba(20, 35, 60, .018) 0, rgba(20, 35, 60, .018) 1px, transparent 1px, transparent 9px);
+  color: #101828;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.demo-page { width: min(1500px, calc(100% - 64px)); margin: 0 auto; padding: 56px 0 40px; }
+.demo-note { margin: 24px 0 0; color: #777; font-size: 12px; }
+@media (max-width: 640px) { .demo-page { width: min(100% - 32px, 480px); padding-top: 32px; } }
