@@ -23,16 +23,33 @@
 .ev4 { background: #f6f8fc; }
 .ev4 a { text-decoration: none; }
 
-/* Compact header */
-.ev4-hero { padding: 104px 0 26px; background: linear-gradient(180deg, #ffffff, #f6f8fc); border-bottom: 1px solid #e6ebf2; }
-.ev4-eyebrow { color: #ea580c; font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.ev4-hero h1 { margin: 6px 0 12px; color: #0f172a; font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; letter-spacing: -0.035em; }
+/* Header — photo box with a turning 3D JAAGO logo under a spotlight */
+.ev4-hero { padding: 88px 0 8px; }
+.ev4-hero__box { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 300px; padding: 40px 44px; overflow: hidden; border-radius: 24px; background: #0b1530; box-shadow: 0 30px 60px -36px rgba(15, 23, 42, 0.7); }
+.ev4-hero__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; filter: saturate(0.85); }
+.ev4-hero__box::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 15, 38, 0.94) 0%, rgba(8, 15, 38, 0.82) 42%, rgba(8, 15, 38, 0.55) 70%, rgba(8, 15, 38, 0.78) 100%), radial-gradient(60% 90% at 82% 50%, rgba(8, 15, 38, 0) 0%, rgba(8, 15, 38, 0.5) 100%); }
+/* the light cone falling from the top-right corner onto the logo */
+.ev4-hero__beam { position: absolute; top: -40%; right: -6%; z-index: 0; width: 62%; height: 180%; background: conic-gradient(from 222deg at 92% 8%, transparent 0deg, rgba(255, 238, 200, 0.28) 14deg, rgba(255, 244, 220, 0.42) 22deg, rgba(255, 238, 200, 0.26) 30deg, transparent 44deg); filter: blur(10px); mix-blend-mode: screen; pointer-events: none; transform-origin: 92% 8%; animation: ev4Beam 7s ease-in-out infinite; }
+.ev4-hero__box::after { content: ""; position: absolute; top: -60px; right: -60px; z-index: 0; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 225, 0.9) 0%, rgba(255, 236, 190, 0.35) 35%, transparent 70%); pointer-events: none; }
+@keyframes ev4Beam { 50% { transform: rotate(-3deg); opacity: 0.85; } }
+.ev4-hero__logo { position: absolute; top: 50%; right: 4%; z-index: 1; width: min(40%, 430px); aspect-ratio: 1.1; transform: translateY(-50%); }
+.ev4-hero__logo::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 4%; z-index: -1; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 190, 0.35), transparent); }
+.ev4-hero__text { position: relative; z-index: 2; max-width: 560px; }
+.ev4-eyebrow { color: #fb923c; font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.ev4-hero h1 { margin: 6px 0 10px; color: #fff; font-size: clamp(32px, 4vw, 48px); font-weight: 800; letter-spacing: -0.035em; }
+.ev4-hero__lede { margin: 0 0 18px; color: rgba(226, 232, 240, 0.85); font-size: 15px; line-height: 1.6; }
 .ev4-jump { display: flex; flex-wrap: wrap; gap: 8px 28px; }
-.ev4-jump a { display: inline-flex; align-items: center; gap: 7px; color: #334155; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: #cbd5e1; text-decoration-thickness: 2px; text-underline-offset: 5px; transition: color 0.2s, text-decoration-color 0.2s; }
-.ev4-jump a b { color: #0f172a; font-weight: 800; }
-.ev4-jump a:hover { color: #1d4ed8; text-decoration-color: #2563eb; }
-.ev4-jump a.is-live { text-decoration-color: #fca5a5; }
-.ev4-jump a.is-live:hover { color: #dc2626; text-decoration-color: #ef4444; }
+.ev4-jump a { display: inline-flex; align-items: center; gap: 7px; color: #cbd5e1; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(203, 213, 225, 0.45); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: color 0.2s, text-decoration-color 0.2s; }
+.ev4-jump a b { color: #fff; font-weight: 800; }
+.ev4-jump a:hover { color: #fff; text-decoration-color: #60a5fa; }
+.ev4-jump a.is-live { text-decoration-color: rgba(248, 113, 113, 0.7); }
+.ev4-jump a.is-live:hover { color: #fecaca; text-decoration-color: #ef4444; }
+@media (max-width: 820px) {
+  .ev4-hero__box { flex-direction: column; align-items: stretch; padding: 30px 22px 22px; }
+  .ev4-hero__logo { position: relative; top: auto; right: auto; order: -1; width: 220px; margin: -10px auto 4px; transform: none; }
+  .ev4-hero__beam { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ev4-hero__beam { animation: none; } }
 .ev4-jump a.is-live i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
 .ev4-jump a.is-live i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #ef4444; animation: ev4Ping 1.6s ease-out infinite; }
 @keyframes ev4Ping { to { transform: scale(2.6); opacity: 0; } }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, MapPin, Clock, ChevronLeft, ChevronRight, ArrowUpDown, Users, CalendarCheck, ArrowRight, Images } from 'lucide-react';
@@ -8,6 +8,9 @@ import { EVENTS } from '../data/mockData';
 import type { EventItem } from '../data/mockData';
 import { EVENT_ARCHIVE } from '../data/eventArchive';
 import './EventsPage.css';
+
+// three.js is heavy — load the 3D logo separately so the page renders first
+const JaagoLogo3D = lazy(() => import('../components/ui/JaagoLogo3D'));
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** Parses "18 Dec 2025" style dates (Date.parse is unreliable for these across browsers). */
@@ -211,9 +214,18 @@ export default function EventsPage() {
       <PublicNavbar />
 
       <header className="ev4-hero">
-        <div className="container">
+        <div className="container ev4-hero__box">
+          <img className="ev4-hero__bg" src="/images/events/events-header.webp" alt="" />
+          <span className="ev4-hero__beam" aria-hidden="true" />
+          <div className="ev4-hero__logo" aria-hidden="true">
+            <Suspense fallback={null}>
+              <JaagoLogo3D />
+            </Suspense>
+          </div>
+          <div className="ev4-hero__text">
           <span className="ev4-eyebrow">SOA JAAGO · Events</span>
           <h1>Events</h1>
+          <p className="ev4-hero__lede">Drives, camps and celebrations — join one live, register for what's next, or relive the ones we've held.</p>
           <nav className="ev4-jump" aria-label="Jump to section">
             <a href="#ev-live" className="is-live">
               <i aria-hidden="true" /> Live : <b>{live.length}</b>
@@ -225,6 +237,7 @@ export default function EventsPage() {
               Previous : <b>{pastAll.length}</b>
             </a>
           </nav>
+          </div>
         </div>
       </header>
 
