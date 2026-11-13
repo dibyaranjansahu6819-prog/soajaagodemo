@@ -347,6 +347,8 @@ export function PostRow({
   onSave,
   onToggle,
   onReport,
+  canReply = true,
+  onRequireLogin,
 }: {
   post: Discussion;
   vote: -1 | 0 | 1;
@@ -356,6 +358,9 @@ export function PostRow({
   onSave: () => void;
   onToggle: () => void;
   onReport: () => void;
+  /** Members can reply; visitors are asked to sign in. */
+  canReply?: boolean;
+  onRequireLogin?: () => void;
 }) {
   const kind = KIND_STYLES[post.kind];
   const theme = THEME_COLORS[post.theme];
@@ -440,7 +445,7 @@ export function PostRow({
         </div>
       </div>
 
-      {expanded && <ThreadView post={post} />}
+      {expanded && <ThreadView post={post} canReply={canReply} onRequireLogin={onRequireLogin} />}
     </article>
   );
 }
@@ -511,7 +516,11 @@ function ReplyNode({
   replyingTo,
   setReplyingTo,
   onReply,
+  canReply,
+  onRequireLogin,
 }: {
+  canReply: boolean;
+  onRequireLogin?: () => void;
   reply: Reply;
   depth: number;
   replyingTo: string | null;
@@ -538,7 +547,7 @@ function ReplyNode({
         <div className="nb-reply__actions">
           <button
             type="button"
-            onClick={() => setReplyingTo(replyingTo === reply.id ? null : reply.id)}
+            onClick={() => (canReply ? setReplyingTo(replyingTo === reply.id ? null : reply.id) : onRequireLogin?.())}
             aria-expanded={replyingTo === reply.id}
           >
             <MessageSquare size={14} /> Reply
@@ -574,6 +583,8 @@ function ReplyNode({
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
                 onReply={onReply}
+                canReply={canReply}
+                onRequireLogin={onRequireLogin}
               />
             ))}
           </ul>
@@ -583,7 +594,15 @@ function ReplyNode({
   );
 }
 
-export function ThreadView({ post }: { post: Discussion }) {
+export function ThreadView({
+  post,
+  canReply = true,
+  onRequireLogin,
+}: {
+  post: Discussion;
+  canReply?: boolean;
+  onRequireLogin?: () => void;
+}) {
   const [replies, setReplies] = useState<Reply[]>(() => buildThread(post));
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const shown = countReplies(replies);
@@ -603,7 +622,14 @@ export function ThreadView({ post }: { post: Discussion }) {
 
   return (
     <section className="nb-thread" aria-label={`Replies to ${post.title}`}>
-      <Composer placeholder="Post your reply…" onSubmit={(t) => add(null, t)} />
+      {canReply ? (
+        <Composer placeholder="Post your reply…" onSubmit={(t) => add(null, t)} />
+      ) : (
+        <button type="button" className="nb-login-prompt" onClick={onRequireLogin}>
+          <span>Sign in as a JAAGO member to join this discussion</span>
+          <ArrowRight size={16} />
+        </button>
+      )}
       {replies.length === 0 ? (
         <p className="nb-thread__empty">No replies yet — start the discussion.</p>
       ) : (
@@ -616,6 +642,8 @@ export function ThreadView({ post }: { post: Discussion }) {
               replyingTo={replyingTo}
               setReplyingTo={setReplyingTo}
               onReply={(id, t) => add(id, t)}
+              canReply={canReply}
+              onRequireLogin={onRequireLogin}
             />
           ))}
         </ul>
@@ -638,7 +666,9 @@ export function CreatePostModal({
   onClose,
   onPublish,
   onSaveDraft,
+  postsLeft = 3,
 }: {
+  postsLeft?: number;
   onClose: () => void;
   onPublish: (p: NewPostInput) => void;
   onSaveDraft: (p: NewPostInput) => void;
@@ -726,14 +756,16 @@ export function CreatePostModal({
             onChange={(e) => setExcerpt(e.target.value)}
             placeholder="What's the idea? What do you need — people, place, materials?"
           />
-          <p className="nb-hint">AI moderation checks every post before publishing · 5 posts per day</p>
+          <p className="nb-hint">
+            AI moderation checks every post before publishing · <b>{postsLeft} of 3 posts left today</b> · replies are unlimited
+          </p>
         </div>
 
         <footer className="nb-modal__foot">
           <button type="button" className="nb-btn nb-btn--ghost" disabled={!title.trim()} onClick={() => onSaveDraft(payload)}>
             Save draft
           </button>
-          <button type="button" className="nb-btn nb-btn--blue" disabled={!valid} onClick={() => onPublish(payload)}>
+          <button type="button" className="nb-btn nb-btn--blue" disabled={!valid || postsLeft <= 0} onClick={() => onPublish(payload)}>
             Publish <ArrowRight size={16} />
           </button>
         </footer>

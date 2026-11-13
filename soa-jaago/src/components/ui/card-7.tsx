@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import SlideButton from './SlideButton';
 import './card-7.css';
 
 /**
@@ -104,9 +105,9 @@ const TravelCard = React.forwardRef<HTMLDivElement, TravelCardProps>(
                 </span>
                 <span className="travel-card__period"> {pricePeriod}</span>
               </div>
-              <button type="button" onClick={onBookNow} className="travel-card__cta">
-                {ctaLabel} <ArrowRight size={16} />
-              </button>
+              <SlideButton tone="light" onClick={onBookNow} className="travel-card__cta" icon={<ArrowRight size={18} />}>
+                {ctaLabel}
+              </SlideButton>
             </div>
           </div>
         </div>

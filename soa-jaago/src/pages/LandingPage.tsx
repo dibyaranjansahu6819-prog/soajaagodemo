@@ -5,6 +5,7 @@ import PublicNavbar from '../components/landing/PublicNavbar';
 import SOSMarquee from '../components/landing/SOSMarquee';
 import HeroSection from '../components/landing/HeroSection';
 import JaagoInAction from '../components/landing/JaagoInAction';
+import WhatIsJaago from '../components/landing/WhatIsJaago';
 import CommunitySpotlight from '../components/landing/CommunitySpotlight';
 import ActiveMissions from '../components/landing/ActiveMissions';
 import HallOfFame from '../components/landing/HallOfFame';
@@ -109,6 +110,9 @@ export default function LandingPage() {
       '.jaago-bento-section',
       '.jaago-growth-panel',
       '.jaago-overview-panel',
+      // What is JAAGO
+      '.wij-head',
+      '.wij-grid',
       // Community Spotlight
       '.jaago-community-heading',
       '.jaago-community-grid > *',
@@ -203,6 +207,7 @@ export default function LandingPage() {
       <div className="landing-below-hero-content">
         <CompactOurImpact />
         <JaagoInAction />
+        <WhatIsJaago />
         <CommunitySpotlight />
         <ActiveMissions />
         <HallOfFame />

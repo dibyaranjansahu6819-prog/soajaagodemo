@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck, Circle, QrCode, BookOpen, Bell } from 'lucide-react';
 import QRCode from '../../components/ui/QRCode';
+import ProfileCard from '../../components/ui/ProfileCard';
+import { QrCodeIcon } from '@hugeicons/core-free-icons';
 import { completionChecklist, completionPercent, attendancePayload } from '../memberAuth';
 import type { MemberProfile } from '../memberAuth';
 import { INTERESTS } from '../memberGames';
 import { SKILLS, tierFor } from '../memberImpact';
 import { MEMBER_LABEL, useStored } from './shared';
 import type { DashCtx } from './shared';
+
+/** Larger crop for the portrait card (Unsplash/Google URLs carry their size in the query). */
+const portrait = (url: string) => url.replace(/w=\d+&h=\d+/, 'w=640&h=800').replace(/=s\d+-c$/, '=s800-c');
 
 const NOTIFY_OPTIONS = [
   { key: 'missions', label: 'New missions matching my causes' },
@@ -41,19 +46,30 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
 
   return (
     <div className="mdx-profile">
-      <aside className="mdx-idcard mdp-idcard">
+      <div className="mdp-profile-side">
+        <ProfileCard
+          className="mdp-profilecard"
+          name={profile.name}
+          title={`${MEMBER_LABEL[profile.memberType]} · ${t.current.name}`}
+          handle={profile.jaagoId}
+          status={`${stats.hours} verified hours · ${stats.lifetime} pts`}
+          contactText="My QR"
+          contactIcon={QrCodeIcon}
+          avatarUrl={portrait(profile.avatar)}
+          iconUrl="/images/jaago-logo.png"
+          theme="light"
+          holo={0.6}
+          glare={0.5}
+          tiltStrength={10}
+          parallax={8}
+          radius={16}
+          intro
+          onContactClick={() => document.getElementById('mdp-qr-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        />
+      <aside className="mdx-idcard mdp-idcard" id="mdp-qr-card">
         <div className="mdp-idcard__band">
           <img src="/images/jaago-logo.png" alt="" />
           <span>SOA JAAGO · Membership card</span>
-        </div>
-        <div className="mdx-idcard__top">
-          <img src={profile.avatar} alt="" />
-          <div>
-            <strong>{profile.name}</strong>
-            <span>
-              {MEMBER_LABEL[profile.memberType]} · {t.current.name}
-            </span>
-          </div>
         </div>
         <div className="mdx-qr">
           <QRCode value={attendancePayload(profile)} size={188} />
@@ -77,6 +93,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
           </div>
         </div>
       </aside>
+      </div>
 
       <div className="mdx-profile__main">
         <section className="mdx-card mdx-complete">

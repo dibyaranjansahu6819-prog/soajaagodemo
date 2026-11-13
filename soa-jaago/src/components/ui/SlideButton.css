@@ -1,0 +1,81 @@
+.sbtn {
+  --sb-bg: #18181b;
+  --sb-seg: #3a3a3e;
+  --sb-seg-hover: #4a4a4f;
+  --sb-ink: #ffffff;
+  --sb-seg-w: 46px;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  min-width: 150px;
+  padding: 0 22px 0 calc(var(--sb-seg-w) + 18px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 11px;
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.7);
+  transition: box-shadow 0.3s ease, transform 0.15s ease;
+}
+.sbtn.is-navy { --sb-bg: #172554; --sb-seg: #1e3a8a; --sb-seg-hover: #2546a8; }
+.sbtn.is-light { --sb-bg: #ffffff; --sb-seg: #e4e4e7; --sb-seg-hover: #d4d4d8; --sb-ink: #18181b; }
+
+.sbtn__icon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  width: var(--sb-seg-w);
+  background: var(--sb-seg);
+  color: color-mix(in srgb, var(--sb-ink) 70%, transparent);
+  transition: width 0.5s cubic-bezier(0.65, 0, 0.35, 1), background 0.35s ease, color 0.35s ease;
+}
+.sbtn__label { transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.65, 0, 0.35, 1); }
+
+.sbtn:hover .sbtn__icon,
+.sbtn:focus-visible .sbtn__icon {
+  width: 100%;
+  background: var(--sb-seg-hover);
+  color: var(--sb-ink);
+}
+.sbtn:hover .sbtn__label,
+.sbtn:focus-visible .sbtn__label { opacity: 0; transform: translateX(14px); }
+.sbtn:hover { box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.75); }
+.sbtn:active { transform: scale(0.97); }
+.sbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--sb-seg-hover) 70%, #fff); outline-offset: 3px; }
+
+/* Optional periodic shine */
+.sbtn.has-shine::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -70%;
+  z-index: 1;
+  width: 35%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: rotate(20deg);
+  animation: sbtnShine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sbtnShine {
+  0%, 60% { left: -70%; }
+  100% { left: 140%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sbtn__icon, .sbtn__label { transition-duration: 0.01s; }
+  .sbtn.has-shine::after { animation: none; }
+}

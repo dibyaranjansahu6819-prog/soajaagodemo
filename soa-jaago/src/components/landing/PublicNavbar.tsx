@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, ChevronDown, Calendar, Menu, X, LogIn } from 'lucide-react';
+import { Search, Calendar, Menu, X, LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PillNav from '../ui/PillNav';
 import type { PillNavItem } from '../ui/PillNav';
@@ -23,13 +23,11 @@ export default function PublicNavbar() {
   const { language, setLanguage, events } = useApp();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [eventsOpen, setEventsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const upcomingCount = events.filter(e => e.status === 'UPCOMING').length;
   const liveCount = events.filter(e => e.status === 'LIVE').length;
-  const pastCount = events.filter(e => e.status === 'COMPLETED').length;
   const totalBadge = upcomingCount + liveCount;
 
   return (
@@ -94,74 +92,17 @@ export default function PublicNavbar() {
             )}
           </div>
 
-          {/* Events Dropdown with Constant 1s Shine */}
-          <div
-            className="events-menu-wrapper"
-            onMouseEnter={() => setEventsOpen(true)}
-            onMouseLeave={() => setEventsOpen(false)}
-          >
-            <button
-              className={`events-trigger-btn ${eventsOpen ? 'open' : ''}`}
-              onClick={() => setEventsOpen(!eventsOpen)}
-              aria-expanded={eventsOpen}
-            >
+          {/* Events — a single button to /events (with the shine) */}
+          <div className="events-menu-wrapper">
+            <Link to="/events" className={`events-trigger-btn${location.pathname.startsWith('/events') ? ' open' : ''}`}>
               <Calendar size={15} />
               <span>Events</span>
-              {totalBadge > 0 && <span className="events-counter-pill">{totalBadge}</span>}
-              <ChevronDown size={13} className={`chevron-icon ${eventsOpen ? 'rotate' : ''}`} />
-            </button>
-
-            {eventsOpen && (
-              <div className="events-dropdown-card">
-                <div className="events-dropdown-header">
-                  <span>Explore SOA Events</span>
-                </div>
-                <Link
-                  to="/events?filter=live"
-                  className="events-item-row"
-                  onClick={() => setEventsOpen(false)}
-                >
-                  <span className="event-status-indicator live" />
-                  <div className="event-item-info">
-                    <span className="event-item-name">Current Events</span>
-                    <span className="event-item-sub">Live activities now</span>
-                  </div>
-                  <span className="event-count-badge live">{liveCount}</span>
-                </Link>
-
-                <Link
-                  to="/events?filter=upcoming"
-                  className="events-item-row"
-                  onClick={() => setEventsOpen(false)}
-                >
-                  <span className="event-status-indicator upcoming" />
-                  <div className="event-item-info">
-                    <span className="event-item-name">Upcoming Events</span>
-                    <span className="event-item-sub">Scheduled drives & meets</span>
-                  </div>
-                  <span className="event-count-badge upcoming">{upcomingCount}</span>
-                </Link>
-
-                <Link
-                  to="/events?filter=past"
-                  className="events-item-row"
-                  onClick={() => setEventsOpen(false)}
-                >
-                  <span className="event-status-indicator past" />
-                  <div className="event-item-info">
-                    <span className="event-item-name">Past Events</span>
-                    <span className="event-item-sub">Completed archives</span>
-                  </div>
-                  <span className="event-count-badge past">{pastCount}</span>
-                </Link>
-
-                <div className="events-dropdown-footer">
-                  <Link to="/events" onClick={() => setEventsOpen(false)}>
-                    View All Events →
-                  </Link>
-                </div>
-              </div>
-            )}
+              {liveCount > 0 && (
+                <span className="events-counter-pill" title={`${liveCount} live now`}>
+                  {liveCount} live
+                </span>
+              )}
+            </Link>
           </div>
 
           {/* Language Selector */}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { isSignedIn } from '../member/memberAuth';
 import {
   House,
   Mic,
@@ -14,6 +15,9 @@ import {
   ChevronDown,
   MessageSquare,
   Plus,
+  Check,
+  UsersRound,
+  LogIn,
   X,
   ArrowRight,
 } from 'lucide-react';
@@ -35,14 +39,16 @@ import {
   OFFICIAL_UPDATES,
   PEOPLE,
   COMMUNITY_GUIDELINES,
+  VOICE_GROUPS,
   THEME_COLORS,
   trendingScore,
   type Discussion,
   type ThemeKey,
 } from '../data/communityData';
+import { THEME_ICONS } from '../components/community/voiceIcons';
 import './CommunityPage.css';
 
-type View = 'home' | 'spaces' | 'people' | 'saved' | 'drafts' | 'idea' | 'guidelines' | 'poll';
+type View = 'home' | 'groups' | 'spaces' | 'people' | 'saved' | 'drafts' | 'idea' | 'guidelines' | 'poll';
 type SortKey = 'trending' | 'latest' | 'popular' | 'viewed';
 type ThemeFilter = 'all' | ThemeKey;
 
@@ -59,6 +65,29 @@ const THEME_OPTIONS: FilterOption<ThemeFilter>[] = [
 ];
 
 const VOTES_KEY = 'jaago_poll_votes';
+const POST_QUOTA_KEY = 'jaago_voices_post_quota';
+const DAILY_POST_LIMIT = 3;
+const GROUPS_KEY = 'jaago_voices_groups';
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Posts published today (members get 3 per day; replies are unlimited). */
+function readPostsToday(): number {
+  try {
+    const q = JSON.parse(localStorage.getItem(POST_QUOTA_KEY) || '{}');
+    return q.date === today() ? Number(q.count) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function readJoinedGroups(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(GROUPS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
 
 function readPollVotes(): Record<string, string> {
   try {
@@ -68,7 +97,13 @@ function readPollVotes(): Record<string, string> {
   }
 }
 
-export default function CommunityPage() {
+/**
+ * Jaago Voices. On /community anyone can read; posting and replying need a member sign-in.
+ * `embedded` renders the same page inside the member dashboard (no site navbar, member is signed in).
+ */
+export default function CommunityPage({ embedded = false }: { embedded?: boolean }) {
+  const navigate = useNavigate();
+  const isMember = embedded || isSignedIn();
   const [params] = useSearchParams();
   const deepLinkPost = params.get('post');
 
@@ -90,6 +125,34 @@ export default function CommunityPage() {
   const [toast, setToast] = useState('');
   const [pollNoticeDismissed, setPollNoticeDismissed] = useState(false);
   const [mastHidden, setMastHidden] = useState(false);
+  const [postsToday, setPostsToday] = useState(readPostsToday);
+  const [loginGate, setLoginGate] = useState<string | null>(null);
+  const [joinedGroups, setJoinedGroups] = useState<string[]>(readJoinedGroups);
+  const postsLeft = Math.max(0, DAILY_POST_LIMIT - postsToday);
+
+  const requireLogin = (reason: string) => setLoginGate(reason);
+
+  const openComposer = () => {
+    if (!isMember) return requireLogin('create a post');
+    if (postsLeft <= 0) {
+      setToast(`You've shared ${DAILY_POST_LIMIT} posts today — come back tomorrow. Replies are unlimited.`);
+      return;
+    }
+    setComposerOpen(true);
+  };
+
+  const toggleGroup = (id: string) => {
+    if (!isMember) return requireLogin('join a group');
+    setJoinedGroups((g) => {
+      const next = g.includes(id) ? g.filter((x) => x !== id) : [...g, id];
+      try {
+        localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   const unvotedLivePoll = POLLS.some((p) => p.status === 'LIVE' && !pollVotes[p.id]);
 
@@ -105,6 +168,7 @@ export default function CommunityPage() {
   // X-style focus: once you scroll into the feed, the masthead (logo + search) and the
   // site navbar slide away so updates, spaces and posts get the whole screen.
   useEffect(() => {
+    if (embedded) return;
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
@@ -118,7 +182,7 @@ export default function CommunityPage() {
       window.removeEventListener('scroll', onScroll);
       document.body.classList.remove('nb-chrome-hidden');
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     document.body.classList.toggle('nb-chrome-hidden', mastHidden);
@@ -171,6 +235,18 @@ export default function CommunityPage() {
   };
 
   const publish = (p: NewPostInput) => {
+    if (!isMember) return requireLogin('publish a post');
+    if (postsLeft <= 0) {
+      setToast(`Daily limit reached — ${DAILY_POST_LIMIT} posts per day. Replies are unlimited.`);
+      return;
+    }
+    const nextCount = postsToday + 1;
+    setPostsToday(nextCount);
+    try {
+      localStorage.setItem(POST_QUOTA_KEY, JSON.stringify({ date: today(), count: nextCount }));
+    } catch {
+      /* ignore */
+    }
     const post: Discussion = {
       id: `new-${Date.now()}`,
       ...p,
@@ -206,6 +282,7 @@ export default function CommunityPage() {
 
   const NAV: { key: View; label: string; icon: LucideIcon; count?: number; alert?: boolean }[] = [
     { key: 'home', label: 'Home', icon: House },
+    { key: 'groups', label: 'Groups', icon: UsersRound, count: joinedGroups.length || undefined },
     { key: 'spaces', label: 'JAAGO Spaces', icon: Mic },
     { key: 'people', label: 'People Directory', icon: Users },
     { key: 'saved', label: 'Saved', icon: Bookmark, count: saved.size || undefined },
@@ -229,6 +306,8 @@ export default function CommunityPage() {
             onSave={() => toggleSave(p.id)}
             onToggle={() => setExpanded((e) => (e === p.id ? null : p.id))}
             onReport={() => setToast('🚩 Reported. 3 reports auto-hide a post for admin review.')}
+            canReply={isMember}
+            onRequireLogin={() => requireLogin('reply to discussions')}
           />
         ))}
       </div>
@@ -237,8 +316,8 @@ export default function CommunityPage() {
     );
 
   return (
-    <div className="community-page nb-voices">
-      <PublicNavbar />
+    <div className={`community-page nb-voices${embedded ? ' is-embedded' : ''}`}>
+      {!embedded && <PublicNavbar />}
 
       {/* ── Masthead ── */}
       <header className={`nb-mast${mastHidden ? ' is-hidden' : ''}`}>
@@ -355,6 +434,79 @@ export default function CommunityPage() {
                 </div>
               </section>
             </>
+          )}
+
+          {view === 'groups' && (
+            <section className="nb-block">
+              <h2 className="nb-block__head nb-block__head--purple">
+                <UsersRound size={20} strokeWidth={2.6} /> GROUPS
+              </h2>
+              <div className="nb-block__body nb-groups">
+                {VOICE_GROUPS.map((g, i) => {
+                  const on = joinedGroups.includes(g.id);
+                  const count = posts.filter((p) => p.theme === g.theme).length;
+                  const ThemeIcon = THEME_ICONS[g.theme];
+                  const theme = THEME_COLORS[g.theme];
+                  const openGroup = () => {
+                    setTheme(g.theme);
+                    setView('home');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  };
+                  return (
+                    <article
+                      key={g.id}
+                      className={`nb-gcard${on ? ' is-on' : ''}`}
+                      style={{ '--g-tint': theme.bg, '--g-ink': theme.ink, '--g': g.color } as React.CSSProperties}
+                    >
+                      <header className="nb-gcard__cover" data-rank={`#${i + 1}`}>
+                        <img src={g.cover} alt="" loading="lazy" />
+                        <span className="nb-gcard__stripes" aria-hidden="true" />
+                        <div className="nb-gcard__badges">
+                          <span className="nb-gcard__badge is-kind">
+                            <UsersRound size={13} strokeWidth={2.6} /> Group
+                          </span>
+                          <span className="nb-gcard__badge" style={{ color: theme.ink }}>
+                            <ThemeIcon size={13} strokeWidth={2.6} /> {g.theme}
+                          </span>
+                        </div>
+                        <img className="nb-gcard__avatar" src={g.avatar} alt="" loading="lazy" />
+                      </header>
+
+                      <div className="nb-gcard__body">
+                        <h3>{g.name}</h3>
+                        <p className="nb-gcard__blurb">{g.blurb}</p>
+                        <span className="nb-gcard__lead">
+                          Led by <strong>{g.lead}</strong>
+                        </span>
+                      </div>
+
+                      <div className="nb-gcard__stats">
+                        <div>
+                          <span className="nb-gcard__val">
+                            <Users size={17} strokeWidth={2.6} /> {g.members + (on ? 1 : 0)}
+                          </span>
+                          <span className="nb-gcard__lbl">Members</span>
+                        </div>
+                        <button type="button" onClick={openGroup}>
+                          <span className="nb-gcard__val">
+                            <MessageSquare size={17} strokeWidth={2.6} /> {count}
+                          </span>
+                          <span className="nb-gcard__lbl">Discussions</span>
+                        </button>
+                        <button type="button" className={on ? 'is-active' : ''} onClick={() => toggleGroup(g.id)} aria-pressed={on}>
+                          <span className="nb-gcard__val">{on ? <Check size={17} strokeWidth={3} /> : <Plus size={17} strokeWidth={3} />}</span>
+                          <span className="nb-gcard__lbl">{on ? 'Joined' : 'Join'}</span>
+                        </button>
+                      </div>
+
+                      <button type="button" className="nb-gcard__cta" onClick={openGroup}>
+                        OPEN GROUP DISCUSSIONS →
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {view === 'spaces' && (
@@ -530,12 +682,41 @@ export default function CommunityPage() {
       )}
 
       {/* Floating Create Post button with periodic shine */}
-      <button type="button" className="nb-fab" onClick={() => setComposerOpen(true)}>
+      <button type="button" className="nb-fab" onClick={openComposer}>
         <Plus size={20} strokeWidth={3} /> Create Post
+        {isMember && <span className="nb-fab__quota">{postsLeft}/{DAILY_POST_LIMIT}</span>}
       </button>
 
       {composerOpen && (
-        <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={publish} onSaveDraft={saveDraft} />
+        <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={publish} onSaveDraft={saveDraft} postsLeft={postsLeft} />
+      )}
+
+      {loginGate && (
+        <div className="nb-modal" role="dialog" aria-modal="true" aria-labelledby="nb-gate-title" onClick={() => setLoginGate(null)}>
+          <div className="nb-modal__card nb-gate" onClick={(e) => e.stopPropagation()}>
+            <header className="nb-modal__head">
+              <h3 id="nb-gate-title">MEMBERS ONLY</h3>
+              <button type="button" onClick={() => setLoginGate(null)} aria-label="Close">
+                <X size={20} strokeWidth={3} />
+              </button>
+            </header>
+            <div className="nb-modal__body">
+              <p className="nb-gate__lead">Sign in as a JAAGO member to {loginGate}.</p>
+              <p className="nb-hint">
+                Anyone can read Jaago Voices. Members can post up to {DAILY_POST_LIMIT} times a day and reply as often as they
+                like — straight from their member dashboard.
+              </p>
+            </div>
+            <footer className="nb-modal__foot">
+              <button type="button" className="nb-btn nb-btn--ghost" onClick={() => setLoginGate(null)}>
+                Keep reading
+              </button>
+              <button type="button" className="nb-btn nb-btn--blue" onClick={() => navigate('/login')}>
+                <LogIn size={16} /> Sign in as member
+              </button>
+            </footer>
+          </div>
+        </div>
       )}
 
       {toast && (

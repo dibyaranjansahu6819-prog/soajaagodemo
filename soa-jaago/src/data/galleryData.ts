@@ -12,6 +12,8 @@ export interface GalleryItem {
   description: string;
   /** Event this photo belongs to (defaults to category). */
   event?: string;
+  /** ✎ Year the photo was taken. Untagged photos are spread across recent years (placeholder). */
+  year?: number;
 }
 
 // 79 authentic local user images from public/images/drift-wall/
@@ -112,4 +114,40 @@ export function groupGalleryByEvent(items: GalleryItem[] = GALLERY_ITEMS): Galle
     map.get(key)!.items.push(item);
   });
   return [...map.values()];
+}
+
+/* ─────────────────────────── Year-wise archive ─────────────────────────── */
+
+const PLACEHOLDER_YEARS = [2026, 2025, 2024];
+
+/** Year for a photo: its `year` tag, else a stable placeholder until photos are re-tagged. */
+export function galleryYear(item: GalleryItem, index: number): number {
+  return item.year ?? PLACEHOLDER_YEARS[Math.floor((index / GALLERY_ITEMS.length) * PLACEHOLDER_YEARS.length)];
+}
+
+export interface GalleryYear {
+  year: number;
+  items: GalleryItem[];
+  /** Event types (categories) present that year, most photos first. */
+  types: { type: string; count: number }[];
+}
+
+export function galleryByYear(items: GalleryItem[] = GALLERY_ITEMS): GalleryYear[] {
+  const map = new Map<number, GalleryItem[]>();
+  items.forEach((item, i) => {
+    const y = galleryYear(item, i);
+    if (!map.has(y)) map.set(y, []);
+    map.get(y)!.push(item);
+  });
+  return [...map.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, list]) => {
+      const counts = new Map<string, number>();
+      list.forEach((it) => counts.set(it.category, (counts.get(it.category) ?? 0) + 1));
+      return {
+        year,
+        items: list,
+        types: [...counts.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count),
+      };
+    });
 }

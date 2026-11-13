@@ -1,13 +1,4 @@
 import { useState } from 'react';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts';
 import PillNav from '../ui/PillNav';
 import type { PillNavItem } from '../ui/PillNav';
 import ImpactMap from '../ui/ImpactMap';
@@ -16,6 +7,7 @@ import { GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette, Users, Ta
 import type { LucideIcon } from 'lucide-react';
 import { pillars, initiatives } from '../../data/initiatives';
 import { VOLUNTEER_GROWTH, GLOBAL_STATS } from '../../data/mockData';
+import GrowthChart from './GrowthChart';
 import './JaagoInAction.css';
 
 const navItems: PillNavItem[] = [
@@ -207,48 +199,7 @@ export default function JaagoInAction() {
 
           <div className="jaago-growth-chart-card">
             <h4>Monthly Volunteer & Mission Growth</h4>
-            <div className="jaago-chart-frame">
-              <ResponsiveContainer width="100%" height={290}>
-                <LineChart data={VOLUNTEER_GROWTH} margin={{ top: 15, right: 25, left: -10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} stroke="#cbd5e1" />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748b' }} stroke="#cbd5e1" />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      borderColor: '#e2e8f0',
-                      borderRadius: 12,
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.08)'
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="activeVolunteers"
-                    name="Active Volunteers"
-                    stroke="#2563eb"
-                    strokeWidth={3}
-                    dot={{ r: 4, fill: '#2563eb' }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="totalMembers"
-                    name="Total Members"
-                    stroke="#10b88a"
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    dot={{ r: 3, fill: '#10b88a' }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="missions"
-                    name="Completed Missions"
-                    stroke="#f97316"
-                    strokeWidth={2}
-                    dot={{ r: 3, fill: '#f97316' }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <GrowthChart data={VOLUNTEER_GROWTH} />
           </div>
         </section>
       )}

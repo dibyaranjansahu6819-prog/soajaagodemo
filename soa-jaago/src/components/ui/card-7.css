@@ -174,32 +174,7 @@
   font-size: 13px;
 }
 
-.travel-card__cta {
-  display: inline-flex;
-  height: 44px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #000000;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.travel-card__cta:hover {
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--tc-accent) 45%, transparent);
-}
-
-.travel-card__cta:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
+.travel-card__cta.sbtn { height: 44px; min-width: 152px; font-size: 14px; flex: 0 0 auto; }
 
 /* Touch devices have no hover: show the footer permanently */
 @media (hover: none) {

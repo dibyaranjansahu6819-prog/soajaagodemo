@@ -13,13 +13,14 @@ import type { MyActivity } from '../member/memberImpact';
 import HomeTab from '../member/dashboard/HomeTab';
 import OpportunitiesTab from '../member/dashboard/OpportunitiesTab';
 import LearnTab from '../member/dashboard/LearnTab';
-import CommunityTab from '../member/dashboard/CommunityTab';
+import CommunityPage from './CommunityPage';
 import ImpactTab from '../member/dashboard/ImpactTab';
 import ProfileTab from '../member/dashboard/ProfileTab';
 import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
 import './MemberDashboard.css';
 
 const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
+  // Community = Jaago Voices itself (same page as /community, signed in)
   { key: 'home', label: 'Home', icon: Home },
   { key: 'opportunities', label: 'Opportunities', icon: Compass },
   { key: 'learn', label: 'Learn & Act', icon: BookOpenCheck },
@@ -170,7 +171,7 @@ export default function MemberDashboard() {
         {tab === 'home' && <HomeTab ctx={ctx} />}
         {tab === 'opportunities' && <OpportunitiesTab ctx={ctx} view={oppView} setView={setOppView} />}
         {tab === 'learn' && <LearnTab ctx={ctx} />}
-        {tab === 'community' && <CommunityTab ctx={ctx} />}
+        {tab === 'community' && <CommunityPage embedded />}
         {tab === 'impact' && <ImpactTab ctx={ctx} />}
         {tab === 'profile' && <ProfileTab ctx={ctx} />}
       </main>

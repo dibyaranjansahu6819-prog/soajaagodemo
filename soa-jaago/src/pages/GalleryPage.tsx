@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X, Images } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Images, CalendarDays } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
-import { groupGalleryByEvent, type GalleryItem } from '../data/galleryData';
+import { galleryByYear, type GalleryItem } from '../data/galleryData';
 import './GalleryPage.css';
 
 /**
- * /gallery — full Submission Gallery, grouped event-wise.
+ * /gallery — full Submission Gallery, year-wise: pick a year, then an event type.
  * Each event heading is followed by its photos. Tiles use a Magic-Bento hover
  * (cursor spotlight, glowing border, slight tilt + magnetism, click ripple).
  * Clicking a photo opens a focused lightbox (←/→ within the event, Esc to close).
@@ -72,27 +72,30 @@ function MagicTile({ item, onOpen }: { item: GalleryItem; onOpen: () => void }) 
 }
 
 export default function GalleryPage() {
-  const groups = useMemo(() => groupGalleryByEvent(), []);
-  const [open, setOpen] = useState<{ g: number; i: number } | null>(null);
+  const years = useMemo(() => galleryByYear(), []);
+  const [year, setYear] = useState(years[0]?.year ?? 0);
+  const [type, setType] = useState<string>('all');
+  const [open, setOpen] = useState<number | null>(null);
 
   // New page → start at the top (router keeps the previous scroll position)
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
+  const yearData = years.find((y) => y.year === year) ?? years[0];
+  const list = useMemo(
+    () => (yearData ? yearData.items.filter((it) => type === 'all' || it.category === type) : []),
+    [yearData, type]
+  );
+
   const close = useCallback(() => setOpen(null), []);
   const step = useCallback(
-    (d: number) =>
-      setOpen((o) => {
-        if (!o) return o;
-        const len = groups[o.g].items.length;
-        return { g: o.g, i: (o.i + d + len) % len };
-      }),
-    [groups]
+    (d: number) => setOpen((o) => (o === null ? o : (o + d + list.length) % list.length)),
+    [list.length]
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (open === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
       if (e.key === 'ArrowRight') step(1);
@@ -107,8 +110,8 @@ export default function GalleryPage() {
     };
   }, [open, close, step]);
 
-  const current = open ? groups[open.g].items[open.i] : null;
-  const total = groups.reduce((s, g) => s + g.items.length, 0);
+  const current = open !== null ? list[open] : null;
+  const total = years.reduce((s, y) => s + y.items.length, 0);
 
   return (
     <div className="gallery-page">
@@ -119,56 +122,87 @@ export default function GalleryPage() {
           <span className="gp-eyebrow">
             <Images size={16} /> Submission Gallery
           </span>
-          <h1>Every event, every moment.</h1>
+          <h1>Every year, every moment.</h1>
           <p>
-            {total} photographs from {groups.length} event collections. Hover to explore, click any photo to view it up
-            close.
+            {total} photographs across {years.length} years. Choose a year, then an event type, and click any photo to
+            view it up close.
           </p>
-          <nav className="gp-jump" aria-label="Jump to event">
-            {groups.map((g, gi) => (
-              <a key={g.event} href={`#event-${gi}`}>
-                {g.event} <em>{g.items.length}</em>
-              </a>
+          <nav className="gp-years" aria-label="Choose year">
+            {years.map((y) => (
+              <button
+                key={y.year}
+                type="button"
+                className={y.year === year ? 'is-on' : ''}
+                aria-pressed={y.year === year}
+                onClick={() => {
+                  setYear(y.year);
+                  setType('all');
+                }}
+              >
+                <CalendarDays size={15} /> {y.year}
+                <em>{y.items.length}</em>
+              </button>
             ))}
           </nav>
         </div>
       </header>
 
       <main className="container gp-main">
-        {groups.map((g, gi) => (
-          <section key={g.event} id={`event-${gi}`} className="gp-event">
+        {yearData && (
+          <section className="gp-event" key={`${year}-${type}`}>
             <div className="gp-event__head">
-              <h2>{g.event}</h2>
+              <h2>
+                {year} · {type === 'all' ? 'All events' : type}
+              </h2>
               <span>
-                {g.items.length} photo{g.items.length === 1 ? '' : 's'}
+                {list.length} photo{list.length === 1 ? '' : 's'}
               </span>
             </div>
+            <div className="gp-types" role="tablist" aria-label="Event type">
+              <button type="button" role="tab" aria-selected={type === 'all'} className={type === 'all' ? 'is-on' : ''} onClick={() => setType('all')}>
+                All <em>{yearData.items.length}</em>
+              </button>
+              {yearData.types.map((t) => (
+                <button
+                  key={t.type}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === t.type}
+                  className={type === t.type ? 'is-on' : ''}
+                  onClick={() => setType(t.type)}
+                >
+                  {t.type} <em>{t.count}</em>
+                </button>
+              ))}
+            </div>
             <div className="gp-grid">
-              {g.items.map((item, i) => (
-                <MagicTile key={item.image} item={item} onOpen={() => setOpen({ g: gi, i })} />
+              {list.map((item, i) => (
+                <MagicTile key={item.image} item={item} onOpen={() => setOpen(i)} />
               ))}
             </div>
           </section>
-        ))}
+        )}
       </main>
 
-      {current && open && (
+      {current && open !== null && (
         <div className="gp-lightbox" role="dialog" aria-modal="true" aria-label={current.title} onClick={close}>
           <figure className="gp-lightbox__figure" onClick={(e) => e.stopPropagation()}>
             <img key={current.image} src={current.image} alt={current.title} />
             <figcaption>
-              <span className="gp-lightbox__event">{groups[open.g].event}</span>
+              <span className="gp-lightbox__event">
+                {year} · {current.category}
+              </span>
               <strong>{current.title.replace(/\s*#\d+$/, '')}</strong>
               <span>{current.description}</span>
               <em>
-                {open.i + 1} / {groups[open.g].items.length}
+                {open + 1} / {list.length}
               </em>
             </figcaption>
             <button type="button" className="gp-lightbox__close" onClick={close} aria-label="Close">
               <X size={20} />
             </button>
           </figure>
-          {groups[open.g].items.length > 1 && (
+          {list.length > 1 && (
             <>
               <button
                 type="button"

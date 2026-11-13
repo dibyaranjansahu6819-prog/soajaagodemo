@@ -260,55 +260,6 @@ export const COMMITMENTS: Commitment[] = [
   { id: 'cm3', title: 'Elderly check-in calls', when: 'Twice a week, flexible', where: 'Remote', spots: 10 },
 ];
 
-/* ─────────────────────────── Community ─────────────────────────── */
-
-export interface Group {
-  id: string;
-  name: string;
-  cause: string;
-  members: number;
-  color: string;
-  blurb: string;
-}
-
-export const GROUPS: Group[] = [
-  { id: 'g1', name: 'Green Patia', cause: 'Environment', members: 214, color: '#16a34a', blurb: 'Clean-ups, plantations and waste audits around campus.' },
-  { id: 'g2', name: 'Teach for Basti', cause: 'Education', members: 186, color: '#2563eb', blurb: 'Weekend classes and reading circles in urban slums.' },
-  { id: 'g3', name: 'Health Saathi', cause: 'Health', members: 97, color: '#dc2626', blurb: 'Camps, blood drives and first-aid trainings.' },
-  { id: 'g4', name: 'Shakti Circle', cause: 'Women Empowerment', members: 128, color: '#db2777', blurb: 'Skills, safety and SHG support for women.' },
-  { id: 'g5', name: 'Creative Crew', cause: 'Design & Media', members: 73, color: '#7c3aed', blurb: 'Posters, photos and stories for every mission.' },
-];
-
-export interface Team {
-  id: string;
-  name: string;
-  cause: string;
-  lead: string;
-  members: number;
-  max: number;
-}
-
-export const TEAMS: Team[] = [
-  { id: 't1', name: 'Sunday Saplings', cause: 'Environment', lead: 'Ananya P.', members: 5, max: 8 },
-  { id: 't2', name: 'Math Mitras', cause: 'Education', lead: 'Rohan M.', members: 7, max: 10 },
-  { id: 't3', name: 'Camp Logistics', cause: 'Health', lead: 'Dr. Meena', members: 4, max: 6 },
-];
-
-export const MEMBER_STORIES = [
-  { id: 's1', name: 'Priya S.', role: 'Student, SOA ITER', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&h=120&fit=crop&crop=face', quote: 'I started with one Sunday class. A year later, four of my students topped their school.', stat: '120 verified hours' },
-  { id: 's2', name: 'Ramesh B.', role: 'Local resident, Khandagiri', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&h=120&fit=crop&crop=face', quote: 'JAAGO helped our lane organise its first clean-up. Now we do it every month ourselves.', stat: '9 clean-ups led' },
-];
-
-export const COMMUNITY_POLL = {
-  id: 'mp1',
-  question: 'Which drive should JAAGO prioritise in December?',
-  options: [
-    { id: 'o1', label: 'Winter clothes collection', votes: 142 },
-    { id: 'o2', label: 'Health & eye camp', votes: 96 },
-    { id: 'o3', label: 'Library set-up in bastis', votes: 118 },
-  ],
-};
-
 /* ─────────────────────────── Leaderboards ─────────────────────────── */
 
 export const LEADERBOARD_PEERS = [

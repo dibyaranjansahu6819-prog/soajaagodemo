@@ -422,3 +422,27 @@ export function buildThread(post: Discussion): Reply[] {
 export function countReplies(list: Reply[]): number {
   return list.reduce((n, r) => n + 1 + countReplies(r.children), 0);
 }
+
+/* ─────────────────────────── Voices groups ─────────────────────────── */
+
+export interface VoiceGroup {
+  id: string;
+  name: string;
+  theme: ThemeKey;
+  members: number;
+  color: string;
+  blurb: string;
+  lead: string;
+  /** Cover photo (header) and profile photo — JAAGO field photos from public/images/helix. */
+  cover: string;
+  avatar: string;
+}
+
+export const VOICE_GROUPS: VoiceGroup[] = [
+  { id: 'vg1', name: 'Creative Crew', theme: 'Self-Refinement', members: 73, color: '#7c3aed', lead: 'Media team', blurb: 'Designers, photographers and writers who tell the story of every mission.', cover: '/images/helix/SaveClip.App_642506116_18073882766154682_838458477175128938_n.webp', avatar: '/images/helix/SaveClip.App_649010028_18081086954360735_4300070943715985404_n.webp' },
+  { id: 'vg2', name: 'Green Odisha', theme: 'Environment', members: 214, color: '#16a34a', lead: 'Eco Club', blurb: 'Plantations, clean-ups and waste audits from campus to Chandaka.', cover: '/images/helix/SaveClip.App_651552727_18145498417471873_4636608831992053109_n.webp', avatar: '/images/helix/SaveClip.App_651348930_18241094647307116_4867720091668544911_n.webp' },
+  { id: 'vg3', name: 'Shakti Circle', theme: 'Women Empowerment', members: 128, color: '#db2777', lead: 'Women Empowerment pillar', blurb: 'Skills, safety and self-help-group support for women.', cover: '/images/helix/SaveClip.App_650081396_18126046816500063_821432827795179504_n.webp', avatar: '/images/helix/SaveClip.App_565713121_18102866878625533_5090506917215687184_n.webp' },
+  { id: 'vg4', name: 'Teach for Basti', theme: 'Education', members: 186, color: '#2563eb', lead: 'Bright Minds', blurb: 'Weekend classes and reading circles in urban slums.', cover: '/images/helix/SaveClip.App_649237557_18174882811387535_1894099333150907913_n.webp', avatar: '/images/helix/SaveClip.App_622420030_18110847520644572_8852242916214993132_n.webp' },
+  { id: 'vg5', name: 'Health Saathi', theme: 'Health', members: 97, color: '#dc2626', lead: 'Health pillar', blurb: 'Health camps, blood drives and first-aid trainings.', cover: '/images/helix/SaveClip.App_574266191_18104978689625533_8739440472249721934_n.webp', avatar: '/images/helix/SaveClip.App_650001650_18085972243980994_7748094363573801615_n.webp' },
+  { id: 'vg6', name: 'Gaon Connect', theme: 'Village Dev', members: 88, color: '#ea580c', lead: 'Village Development pillar', blurb: 'Village development, water literacy and rural libraries.', cover: '/images/helix/SaveClip.App_573337519_18104978716625533_2753160201033225368_n.webp', avatar: '/images/helix/SaveClip.App_632172291_18039652070748347_5592857520736638264_n.webp' },
+];

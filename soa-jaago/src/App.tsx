@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import { isSignedIn } from './member/memberAuth';
 import { AppProvider } from './context/AppContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -12,6 +13,14 @@ import WhyJaagoPage from './pages/WhyJaagoPage';
 import GalleryPage from './pages/GalleryPage';
 import LegendsPage from './pages/LegendsPage';
 import './styles/globals.css';
+
+/** Jaago Voices: members are taken to the same page inside their dashboard, where they can post and reply. */
+function CommunityRoute() {
+  const [params] = useSearchParams();
+  if (!isSignedIn()) return <CommunityPage />;
+  const post = params.get('post');
+  return <Navigate to={`/dashboard?tab=community${post ? `&post=${encodeURIComponent(post)}` : ''}`} replace />;
+}
 
 function App() {
   return (
@@ -32,7 +41,7 @@ function App() {
           <Route path="/events/:id" element={<EventDetailPage />} />
           <Route path="/missions" element={<EventsPage />} />
           <Route path="/donate" element={<LandingPage />} />
-          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community" element={<CommunityRoute />} />
           {/* Our Story and Why JAAGO? are separate pages */}
           <Route path="/about" element={<AboutPage />} />
           <Route path="/why-jaago" element={<WhyJaagoPage />} />
