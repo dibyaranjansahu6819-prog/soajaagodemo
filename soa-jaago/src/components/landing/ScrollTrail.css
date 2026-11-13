@@ -8,17 +8,34 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 14px;
+  gap: 12px;
   opacity: 0;
   pointer-events: none;
-  transform: translate(12px, -50%);
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translate(16px, -50%);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .jaago-trail.is-shown {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%);
+}
+
+/* Live % readout */
+.jaago-trail__pct {
+  min-width: 34px;
+  margin-right: -10px;
+  padding: 3px 7px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.3);
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  backdrop-filter: blur(6px);
 }
 
 .jaago-trail__rail {
@@ -30,27 +47,65 @@
   padding: 6px 0;
 }
 
-/* Vertical track behind the dots */
 .jaago-trail__track {
   position: absolute;
   top: 12px;
   right: 6px;
   bottom: 18px;
-  width: 2px;
+  width: 3px;
   overflow: hidden;
-  border-radius: 2px;
-  background: rgba(148, 163, 184, 0.35);
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.3);
 }
 
 .jaago-trail__fill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #2563eb, #06b6d4 60%, #e11d48);
+  background: linear-gradient(180deg, #2563eb, #06b6d4 55%, #e11d48);
   transform: scaleY(0);
   transform-origin: top;
-  transition: transform 0.15s linear;
+  transition: transform 0.18s linear;
 }
 
+/* Animated shimmer travelling down the filled part */
+.jaago-trail__fill::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%) 0 0 / 100% 60px no-repeat;
+  content: '';
+  animation: trailShimmer 2.4s linear infinite;
+}
+
+/* Comet head riding the leading edge of the fill */
+.jaago-trail__head {
+  position: absolute;
+  top: 0;
+  right: 3.5px;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 2px #06b6d4,
+    0 0 10px 3px rgba(6, 182, 212, 0.75),
+    0 -14px 14px -4px rgba(37, 99, 235, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: top 0.18s linear, opacity 0.3s ease;
+}
+
+.jaago-trail__head::after {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(6, 182, 212, 0.7);
+  content: '';
+  animation: trailHeadPulse 1.4s ease-out infinite;
+}
+
+/* Stops */
 .jaago-trail__stop {
   position: relative;
   display: flex;
@@ -60,20 +115,21 @@
   border: 0;
   background: none;
   cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .jaago-trail__dot {
   position: relative;
   z-index: 1;
   display: grid;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   place-items: center;
   border: 2px solid #cbd5e1;
   border-radius: 50%;
   background: #ffffff;
-  font-size: 11px;
-  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  color: #ffffff;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
 }
 
 .jaago-trail__stop.is-passed .jaago-trail__dot {
@@ -82,62 +138,141 @@
 }
 
 .jaago-trail__stop.is-current .jaago-trail__dot {
+  width: 20px;
+  height: 20px;
+  margin-right: -2.5px;
   border-color: #2563eb;
-  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.15);
-  transform: scale(1.25);
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.16), 0 6px 14px -4px rgba(37, 99, 235, 0.6);
 }
 
-/* Final stop = the reward */
+/* One-shot ripple when a stop becomes passed/current */
+.jaago-trail__ripple {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #3b82f6;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: trailRipple 0.9s ease-out forwards;
+}
+
+/* Magnetic hover: hovered stop grows, neighbours lean in */
+.jaago-trail__stop:hover { transform: translateX(-4px) scale(1.25); }
+.jaago-trail__stop:has(+ .jaago-trail__stop:hover),
+.jaago-trail__stop:hover + .jaago-trail__stop { transform: translateX(-2px) scale(1.1); }
+
+/* Reward stop */
 .jaago-trail__stop.is-reward .jaago-trail__dot {
-  width: 26px;
-  height: 26px;
-  margin-right: -6px;
+  width: 28px;
+  height: 28px;
+  margin-right: -6.5px;
   border-color: #fda4af;
-  background: #fff1f2;
-  animation: trailRewardPulse 2.2s ease-in-out infinite;
+  background: linear-gradient(145deg, #fb7185, #f97316);
+  box-shadow: 0 6px 16px -6px rgba(225, 29, 72, 0.7);
+  animation: trailRewardPulse 2.2s ease-in-out infinite, trailGiftWiggle 3.2s ease-in-out infinite;
 }
 
 .jaago-trail__stop.is-reward.is-current .jaago-trail__dot {
-  border-color: #e11d48;
+  border-color: #ffffff;
   animation: none;
+  box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.2), 0 8px 18px -6px rgba(225, 29, 72, 0.8);
 }
 
+/* Labels */
 .jaago-trail__label {
   position: absolute;
-  right: 26px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.88);
+  right: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 9px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.6);
   color: #ffffff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(6px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transform: translateX(8px) scale(0.96);
+  transform-origin: right center;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(6px);
+}
+
+.jaago-trail__label em {
+  margin-left: 4px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 10.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .jaago-trail__stop.is-reward .jaago-trail__label {
-  right: 32px;
+  right: 36px;
   background: linear-gradient(135deg, #e11d48, #f97316);
 }
 
 .jaago-trail__stop:hover .jaago-trail__label,
-.jaago-trail__stop:focus-visible .jaago-trail__label {
+.jaago-trail__stop:focus-visible .jaago-trail__label,
+.jaago-trail__stop.is-peek .jaago-trail__label {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateX(0) scale(1);
+}
+
+/* Confetti burst at the reward */
+.jaago-trail__confetti {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.jaago-trail__confetti i {
+  --angle: calc(var(--i) * 25.7deg);
+  position: absolute;
+  width: 6px;
+  height: 9px;
+  border-radius: 2px;
+  background: hsl(calc(var(--i) * 26 + 330) 90% 58%);
+  animation: trailConfetti 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes trailShimmer {
+  from { background-position: 0 -60px; }
+  to { background-position: 0 calc(100% + 60px); }
+}
+
+@keyframes trailHeadPulse {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes trailRipple {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(2.6); }
 }
 
 @keyframes trailRewardPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35); }
-  50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4), 0 6px 16px -6px rgba(225, 29, 72, 0.7); }
+  50% { box-shadow: 0 0 0 9px rgba(225, 29, 72, 0), 0 6px 16px -6px rgba(225, 29, 72, 0.7); }
+}
+
+@keyframes trailGiftWiggle {
+  0%, 82%, 100% { transform: rotate(0); }
+  86% { transform: rotate(-14deg); }
+  90% { transform: rotate(12deg); }
+  94% { transform: rotate(-6deg); }
+}
+
+@keyframes trailConfetti {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) rotate(0); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-46px) rotate(260deg); }
 }
 
 @media (max-width: 1100px) {
   .jaago-trail { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jaago-trail__stop.is-reward .jaago-trail__dot { animation: none; }
 }

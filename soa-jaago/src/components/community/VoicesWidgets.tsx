@@ -13,11 +13,17 @@ import {
   Share2,
   Flag,
   X,
+  Heart,
+  CornerDownRight,
+  Send,
 } from 'lucide-react';
 import {
   THEME_COLORS,
   KIND_STYLES,
   timeAgo,
+  buildThread,
+  countReplies,
+  type Reply,
   type Discussion,
   type Poll,
   type Space,
@@ -415,20 +421,10 @@ export function PostRow({
           “{post.title}”
         </button>
 
-        {expanded && (
-          <div className="nb-post__expand">
-            <p>{post.excerpt}</p>
-            <div className="nb-post__reply">
-              <input type="text" placeholder="Add a reply… (10 replies / hour)" aria-label="Reply" />
-              <button type="button" className="nb-btn nb-btn--blue nb-btn--sm">
-                Reply
-              </button>
-            </div>
-          </div>
-        )}
+        {expanded && <p className="nb-post__body">{post.excerpt}</p>}
 
         <div className="nb-post__actions">
-          <button type="button" onClick={onToggle}>
+          <button type="button" onClick={onToggle} aria-expanded={expanded}>
             <MessageSquare size={15} /> {post.replies}
           </button>
           <button type="button" onClick={onSave} className={saved ? 'is-saved' : ''} aria-pressed={saved}>
@@ -443,7 +439,189 @@ export function PostRow({
           <span className="nb-post__views">👁 {post.views.toLocaleString()}</span>
         </div>
       </div>
+
+      {expanded && <ThreadView post={post} />}
     </article>
+  );
+}
+
+/* ─────────────────────────── Thread (X-style replies) ─────────────────────────── */
+
+const ME = { author: 'You', avatar: '/images/jaago-logo.png', org: 'JAAGO Member' };
+
+function addChild(list: Reply[], parentId: string | null, reply: Reply): Reply[] {
+  if (parentId === null) return [...list, reply];
+  return list.map((r) =>
+    r.id === parentId ? { ...r, children: [...r.children, reply] } : { ...r, children: addChild(r.children, parentId, reply) }
+  );
+}
+
+function Composer({
+  placeholder,
+  autoFocus,
+  onSubmit,
+  onCancel,
+}: {
+  placeholder: string;
+  autoFocus?: boolean;
+  onSubmit: (text: string) => void;
+  onCancel?: () => void;
+}) {
+  const [text, setText] = useState('');
+  const send = () => {
+    const t = text.trim();
+    if (t.length < 2) return;
+    onSubmit(t);
+    setText('');
+  };
+  return (
+    <div className="nb-composer">
+      <img src={ME.avatar} alt="" className="nb-composer__avatar" />
+      <textarea
+        rows={1}
+        value={text}
+        autoFocus={autoFocus}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        maxLength={400}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            send();
+          }
+          if (e.key === 'Escape') onCancel?.();
+        }}
+      />
+      {onCancel && (
+        <button type="button" className="nb-btn nb-btn--ghost nb-btn--sm" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
+      <button type="button" className="nb-btn nb-btn--blue nb-btn--sm" disabled={text.trim().length < 2} onClick={send}>
+        <Send size={14} /> Reply
+      </button>
+    </div>
+  );
+}
+
+function ReplyNode({
+  reply,
+  depth,
+  replyingTo,
+  setReplyingTo,
+  onReply,
+}: {
+  reply: Reply;
+  depth: number;
+  replyingTo: string | null;
+  setReplyingTo: (id: string | null) => void;
+  onReply: (parentId: string, text: string) => void;
+}) {
+  const [liked, setLiked] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const hasKids = reply.children.length > 0;
+
+  return (
+    <li className={`nb-reply${hasKids && !collapsed ? ' has-kids' : ''}`} style={{ '--depth': depth } as React.CSSProperties}>
+      <div className="nb-reply__rail">
+        <img src={reply.avatar} alt="" loading="lazy" />
+        {hasKids && !collapsed && <span className="nb-reply__line" aria-hidden="true" />}
+      </div>
+      <div className="nb-reply__main">
+        <div className="nb-reply__head">
+          <strong>{reply.author}</strong>
+          <span>{reply.org}</span>
+          <em>· {timeAgo(reply.hoursAgo)}</em>
+        </div>
+        <p className="nb-reply__text">{reply.text}</p>
+        <div className="nb-reply__actions">
+          <button
+            type="button"
+            onClick={() => setReplyingTo(replyingTo === reply.id ? null : reply.id)}
+            aria-expanded={replyingTo === reply.id}
+          >
+            <MessageSquare size={14} /> Reply
+          </button>
+          <button type="button" className={liked ? 'is-liked' : ''} onClick={() => setLiked((l) => !l)} aria-pressed={liked}>
+            <Heart size={14} fill={liked ? 'currentColor' : 'none'} /> {reply.likes + (liked ? 1 : 0)}
+          </button>
+          {hasKids && (
+            <button type="button" onClick={() => setCollapsed((c) => !c)}>
+              <CornerDownRight size={14} /> {collapsed ? `Show ${countReplies(reply.children)} replies` : 'Hide replies'}
+            </button>
+          )}
+        </div>
+        {replyingTo === reply.id && (
+          <Composer
+            autoFocus
+            placeholder={`Reply to ${reply.author.split(' ')[0]}…`}
+            onCancel={() => setReplyingTo(null)}
+            onSubmit={(t) => {
+              onReply(reply.id, t);
+              setReplyingTo(null);
+              setCollapsed(false);
+            }}
+          />
+        )}
+        {hasKids && !collapsed && (
+          <ul className="nb-thread__list">
+            {reply.children.map((c) => (
+              <ReplyNode
+                key={c.id}
+                reply={c}
+                depth={depth + 1}
+                replyingTo={replyingTo}
+                setReplyingTo={setReplyingTo}
+                onReply={onReply}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function ThreadView({ post }: { post: Discussion }) {
+  const [replies, setReplies] = useState<Reply[]>(() => buildThread(post));
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const shown = countReplies(replies);
+  const hidden = Math.max(0, post.replies - shown);
+
+  const add = (parentId: string | null, text: string) =>
+    setReplies((list) =>
+      addChild(list, parentId, {
+        id: `me-${Date.now()}`,
+        ...ME,
+        text,
+        hoursAgo: 0,
+        likes: 0,
+        children: [],
+      })
+    );
+
+  return (
+    <section className="nb-thread" aria-label={`Replies to ${post.title}`}>
+      <Composer placeholder="Post your reply…" onSubmit={(t) => add(null, t)} />
+      {replies.length === 0 ? (
+        <p className="nb-thread__empty">No replies yet — start the discussion.</p>
+      ) : (
+        <ul className="nb-thread__list nb-thread__list--root">
+          {replies.map((r) => (
+            <ReplyNode
+              key={r.id}
+              reply={r}
+              depth={0}
+              replyingTo={replyingTo}
+              setReplyingTo={setReplyingTo}
+              onReply={(id, t) => add(id, t)}
+            />
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && <p className="nb-thread__more">+ {hidden} earlier replies in this thread</p>}
+    </section>
   );
 }
 

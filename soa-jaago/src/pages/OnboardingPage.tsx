@@ -1,205 +1,227 @@
-// SOA JAAGO — Onboarding Page (Member / Teacher)
-import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+// SOA JAAGO — first-time member onboarding (asked once, right after Google sign-in).
+// Only the essentials; everything else is optional and completed later from the
+// profile (which earns +10 JAAGO score when 100% complete).
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { GraduationCap, House, HandHeart, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  pendingGoogleAccount,
+  saveProfile,
+  makeJaagoId,
+  type MemberType,
+  type GoogleAccount,
+} from '../member/memberAuth';
 import './OnboardingPage.css';
 
-type Profession = 'Student' | 'Working Professional' | 'Local Community' | '';
+const TYPES: { key: MemberType; icon: LucideIcon; title: string; desc: string }[] = [
+  { key: 'student', icon: GraduationCap, title: 'Student', desc: 'College or school student' },
+  { key: 'local', icon: House, title: 'Local resident', desc: 'Living in or near Bhubaneswar' },
+  { key: 'volunteer', icon: HandHeart, title: 'Volunteer', desc: 'Professional or anyone who wants to help' },
+];
+
+const PROFESSIONS = ['Working professional', 'Self-employed', 'Homemaker', 'Teacher', 'Healthcare worker', 'Retired', 'Other'];
+const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'];
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const isTeacher = searchParams.get('role') === 'teacher';
   const { login } = useApp();
+  const [account, setAccount] = useState<GoogleAccount | null>(null);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [memberType, setMemberType] = useState<MemberType | null>(null);
 
-  const [fullName, setFullName] = useState('Rohan');
-  const [email] = useState('rohan@soa.ac.in');
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
+  const [profession, setProfession] = useState('');
   const [mobile, setMobile] = useState('');
-  const [profession, setProfession] = useState<Profession>('');
-
-  // Student fields
   const [college, setCollege] = useState('');
   const [branch, setBranch] = useState('');
   const [year, setYear] = useState('');
-  const [regNo, setRegNo] = useState('');
-
-  // Working Professional
-  const [organization, setOrganization] = useState('');
-
-  // Local Community
   const [area, setArea] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isTeacher) {
-      login('teacher');
-      navigate('/faculty');
-    } else {
-      login('member');
-      navigate('/dashboard');
+  // Onboarding only makes sense right after Google sign-in
+  useEffect(() => {
+    const acc = pendingGoogleAccount();
+    if (!acc) {
+      navigate('/login', { replace: true });
+      return;
     }
+    setAccount(acc);
+    setName(acc.name);
+  }, [navigate]);
+
+  const pickType = (t: MemberType) => {
+    setMemberType(t);
+    setProfession(t === 'student' ? 'Student' : '');
+    setStep(2);
+  };
+
+  const ageNum = Number(age);
+  const valid =
+    name.trim().length > 1 &&
+    ageNum >= 13 &&
+    ageNum <= 100 &&
+    profession &&
+    /^\d{10}$/.test(mobile) &&
+    (memberType === 'student' ? college.trim() && branch.trim() && year : area.trim());
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid || !account || !memberType) return;
+    saveProfile({
+      id: `m-${Date.now()}`,
+      jaagoId: makeJaagoId(),
+      name: name.trim(),
+      email: account.email,
+      avatar: account.avatar,
+      memberType,
+      age: ageNum,
+      profession,
+      mobile,
+      college: memberType === 'student' ? college.trim() : undefined,
+      branch: memberType === 'student' ? branch.trim() : undefined,
+      year: memberType === 'student' ? year : undefined,
+      area: memberType !== 'student' ? area.trim() : undefined,
+      joinedAt: new Date().toISOString(),
+      score: 50, // onboarding bonus
+      profileBonusClaimed: false,
+    });
+    try {
+      localStorage.removeItem('jaago_google_account');
+    } catch {
+      /* ignore */
+    }
+    login('member');
+    navigate('/dashboard?welcome=1');
   };
 
   return (
     <div className="onboarding-page">
-      <div className="onboarding-card">
-        {/* Logo */}
+      <div className="onboarding-card ob-v2">
         <div className="onboarding-logo">
-          <img src="/images/jaago-logo.jpg" alt="JAAGO" style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover' }} />
+          <img src="/images/jaago-logo.png" alt="JAAGO" style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'contain' }} />
           <span className="onboarding-logo-text">JAAGO</span>
+          <span className="ob-steps" aria-label={`Step ${step} of 2`}>
+            <i className={step >= 1 ? 'is-on' : ''} />
+            <i className={step >= 2 ? 'is-on' : ''} />
+          </span>
         </div>
 
-        <h1 className="onboarding-title">Complete Your Profile</h1>
-        <p className="onboarding-subtitle">
-          {isTeacher
-            ? 'Set up your faculty/organization profile to get started.'
-            : 'Tell us a little about yourself to personalize your JAAGO experience.'}
-        </p>
-
-        <form className="onboarding-form" onSubmit={handleSubmit}>
-          {/* Full Name */}
-          <div className="onboarding-field">
-            <label>Full Name</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={e => setFullName(e.target.value)}
-              placeholder="Enter your full name"
-              required
-            />
-          </div>
-
-          {/* Email — disabled */}
-          <div className="onboarding-field">
-            <label>Email</label>
-            <input type="email" value={email} disabled />
-          </div>
-
-          {/* Mobile */}
-          <div className="onboarding-field">
-            <label>Mobile</label>
-            <div className="onboarding-phone-row">
-              <div className="onboarding-phone-prefix">+91</div>
-              <input
-                className="onboarding-phone-input"
-                type="tel"
-                value={mobile}
-                onChange={e => setMobile(e.target.value)}
-                placeholder="98765 43210"
-                required
-              />
+        {step === 1 && (
+          <>
+            <h1 className="onboarding-title">Welcome{account ? `, ${account.name.split(' ')[0]}` : ''}! How are you joining?</h1>
+            <p className="onboarding-subtitle">This shapes the missions and challenges we show you. Takes about 30 seconds.</p>
+            <div className="ob-types">
+              {TYPES.map(({ key, icon: Icon, title, desc }) => (
+                <button key={key} type="button" className={`ob-type${memberType === key ? ' is-on' : ''}`} onClick={() => pickType(key)}>
+                  <span className="ob-type__icon">
+                    <Icon size={22} />
+                  </span>
+                  <strong>{title}</strong>
+                  <span>{desc}</span>
+                </button>
+              ))}
             </div>
-          </div>
+          </>
+        )}
 
-          {/* Profession */}
-          <div className="onboarding-field">
-            <label>Profession</label>
-            <select
-              value={profession}
-              onChange={e => setProfession(e.target.value as Profession)}
-              required
-            >
-              <option value="" disabled>Select your profession</option>
-              <option value="Student">Student</option>
-              <option value="Working Professional">Working Professional</option>
-              <option value="Local Community">Local Community</option>
-            </select>
-          </div>
+        {step === 2 && memberType && (
+          <form className="onboarding-form" onSubmit={submit}>
+            <button type="button" className="ob-back" onClick={() => setStep(1)}>
+              <ArrowLeft size={15} /> Change ({TYPES.find((t) => t.key === memberType)?.title})
+            </button>
+            <h1 className="onboarding-title">A few essentials</h1>
 
-          {/* Conditional fields based on profession */}
-          {profession === 'Student' && (
-            <>
-              <div className="onboarding-divider" />
-              <span className="onboarding-section-label">Academic Details</span>
-
+            <div className="onboarding-row">
               <div className="onboarding-field">
-                <label>College</label>
-                <select value={college} onChange={e => setCollege(e.target.value)} required>
-                  <option value="" disabled>Select your college</option>
-                  <option value="SOA ITER">SOA ITER</option>
-                  <option value="KIIT">KIIT</option>
-                  <option value="Other">Other</option>
-                </select>
+                <label htmlFor="ob-name">Full name</label>
+                <input id="ob-name" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
+              <div className="onboarding-field">
+                <label htmlFor="ob-age">Age</label>
+                <input id="ob-age" type="number" inputMode="numeric" min={13} max={100} value={age} onChange={(e) => setAge(e.target.value)} placeholder="e.g. 20" required />
+              </div>
+            </div>
 
-              <div className="onboarding-row">
-                <div className="onboarding-field">
-                  <label>Degree / Branch</label>
-                  <select value={branch} onChange={e => setBranch(e.target.value)} required>
-                    <option value="" disabled>Select</option>
-                    <option value="B.Tech CSE">B.Tech CSE</option>
-                    <option value="B.Tech ECE">B.Tech ECE</option>
-                    <option value="B.Tech ME">B.Tech ME</option>
-                    <option value="B.Tech EE">B.Tech EE</option>
-                    <option value="B.Tech Civil">B.Tech Civil</option>
-                    <option value="BBA">BBA</option>
-                    <option value="MBA">MBA</option>
-                    <option value="Other">Other</option>
+            <div className="onboarding-row">
+              <div className="onboarding-field">
+                <label htmlFor="ob-prof">Profession</label>
+                {memberType === 'student' ? (
+                  <input id="ob-prof" value="Student" disabled />
+                ) : (
+                  <select id="ob-prof" value={profession} onChange={(e) => setProfession(e.target.value)} required>
+                    <option value="" disabled>
+                      Select
+                    </option>
+                    {PROFESSIONS.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
                   </select>
-                </div>
-                <div className="onboarding-field">
-                  <label>Year</label>
-                  <select value={year} onChange={e => setYear(e.target.value)} required>
-                    <option value="" disabled>Select</option>
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                  </select>
+                )}
+              </div>
+              <div className="onboarding-field">
+                <label htmlFor="ob-mobile">Mobile</label>
+                <div className="onboarding-phone-row">
+                  <div className="onboarding-phone-prefix">+91</div>
+                  <input
+                    id="ob-mobile"
+                    className="onboarding-phone-input"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                    placeholder="10-digit number"
+                    required
+                  />
                 </div>
               </div>
+            </div>
 
+            {memberType === 'student' ? (
+              <>
+                <div className="onboarding-field">
+                  <label htmlFor="ob-college">College</label>
+                  <input id="ob-college" list="ob-colleges" value={college} onChange={(e) => setCollege(e.target.value)} placeholder="e.g. SOA ITER" required />
+                  <datalist id="ob-colleges">
+                    <option value="SOA ITER" />
+                    <option value="SOA IMS & SUM Hospital" />
+                    <option value="SOA IBCS" />
+                    <option value="SOA SNS" />
+                  </datalist>
+                </div>
+                <div className="onboarding-row">
+                  <div className="onboarding-field">
+                    <label htmlFor="ob-branch">Branch / course</label>
+                    <input id="ob-branch" value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="e.g. B.Tech CSE" required />
+                  </div>
+                  <div className="onboarding-field">
+                    <label htmlFor="ob-year">Year</label>
+                    <select id="ob-year" value={year} onChange={(e) => setYear(e.target.value)} required>
+                      <option value="" disabled>
+                        Select
+                      </option>
+                      {YEARS.map((y) => (
+                        <option key={y}>{y}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </>
+            ) : (
               <div className="onboarding-field">
-                <label>Registration Number</label>
-                <input
-                  type="text"
-                  value={regNo}
-                  onChange={e => setRegNo(e.target.value)}
-                  placeholder="e.g. 2201234567"
-                  required
-                />
+                <label htmlFor="ob-area">Your area / locality</label>
+                <input id="ob-area" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Khandagiri, Bhubaneswar" required />
               </div>
-            </>
-          )}
+            )}
 
-          {profession === 'Working Professional' && (
-            <>
-              <div className="onboarding-divider" />
-              <span className="onboarding-section-label">Professional Details</span>
-              <div className="onboarding-field">
-                <label>Organization</label>
-                <input
-                  type="text"
-                  value={organization}
-                  onChange={e => setOrganization(e.target.value)}
-                  placeholder="Enter your organization name"
-                  required
-                />
-              </div>
-            </>
-          )}
-
-          {profession === 'Local Community' && (
-            <>
-              <div className="onboarding-divider" />
-              <span className="onboarding-section-label">Location Details</span>
-              <div className="onboarding-field">
-                <label>Area / Village</label>
-                <input
-                  type="text"
-                  value={area}
-                  onChange={e => setArea(e.target.value)}
-                  placeholder="e.g. Chandaka, Jatni"
-                  required
-                />
-              </div>
-            </>
-          )}
-
-          <button type="submit" className="onboarding-submit">
-            Complete Sign-Up →
-          </button>
-        </form>
+            <button type="submit" className="ob-submit" disabled={!valid}>
+              <Sparkles size={17} /> Create my profile · +50 JAAGO Score <ArrowRight size={17} />
+            </button>
+            <p className="ob-note">You can add the rest (interests, bio, emergency contact) later from your profile — and earn +10 more.</p>
+          </form>
+        )}
       </div>
     </div>
   );

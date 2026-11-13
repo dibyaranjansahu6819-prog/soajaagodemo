@@ -267,6 +267,9 @@
 }
 
 .jv-spot-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: Impact, "Arial Narrow", sans-serif;
   font-size: 20px;
   line-height: 1;

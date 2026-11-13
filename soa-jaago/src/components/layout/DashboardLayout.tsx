@@ -17,6 +17,8 @@ interface DashboardLayoutProps {
   onNavChange: (key: string) => void;
   brandLabel?: string;
   brandSub?: string;
+  /** Overrides the default context logout (admin portal: clear session + go to /login). */
+  onLogout?: () => void;
   children: React.ReactNode;
 }
 
@@ -26,6 +28,7 @@ export default function DashboardLayout({
   onNavChange,
   brandLabel = 'SOA JAAGO',
   brandSub = 'ADMIN PORTAL',
+  onLogout,
   children,
 }: DashboardLayoutProps) {
   const { currentUser, sidebarCollapsed, toggleSidebar, logout } = useApp();
@@ -36,7 +39,7 @@ export default function DashboardLayout({
       {/* SIDEBAR */}
       <aside className={`dashboard-sidebar${sidebarCollapsed ? ' collapsed' : ''}${mobileOpen ? ' mobile-open' : ''}`}>
         <div className="sidebar-brand">
-          <img src="/images/jaago-logo.jpg" alt="JAAGO" className="sidebar-brand-img" />
+          <img src="/images/jaago-logo.png" alt="JAAGO" className="sidebar-brand-img" />
           <div className="sidebar-brand-text">
             <span>{brandLabel}</span>
             <span>{brandSub}</span>
@@ -96,7 +99,7 @@ export default function DashboardLayout({
             <button className="topbar-icon-btn">
               <Settings size={17} />
             </button>
-            <button className="topbar-icon-btn" onClick={logout} title="Logout">
+            <button className="topbar-icon-btn" onClick={onLogout ?? logout} title="Logout">
               <LogOut size={17} />
             </button>
             {currentUser && (

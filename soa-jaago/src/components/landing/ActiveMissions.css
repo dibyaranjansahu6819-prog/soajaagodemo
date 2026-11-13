@@ -51,3 +51,34 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 3D edge tilt (shares lib/tilt with Magic Bento + Our Impact) */
+.missions-sec__tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 0%;
+  position: relative;
+  border-radius: 14px;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.missions-sec__tilt[data-tilting='true'] {
+  transition: transform 0.12s ease-out;
+}
+.missions-sec__glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.28), transparent 45%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.missions-sec__tilt[data-tilting='true'] .missions-sec__glare { opacity: 1; }
+.missions-sec__tilt .travel-card:hover,
+.missions-sec__tilt .travel-card:focus-within { transform: translateY(-4px); }

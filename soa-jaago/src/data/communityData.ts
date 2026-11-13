@@ -364,3 +364,61 @@ export const COMMUNITY_GUIDELINES = [
   'Report, don’t argue. 3 reports auto-hide a post for admin review.',
   'Rate limits: 5 posts a day, 10 replies an hour.',
 ];
+
+/* ─────────────────────────── Reply threads ─────────────────────────── */
+
+export interface Reply {
+  id: string;
+  author: string;
+  avatar: string;
+  org: string;
+  text: string;
+  hoursAgo: number;
+  likes: number;
+  children: Reply[];
+}
+
+const REPLY_LINES = [
+  'Count me in — I can bring two friends from my hostel this weekend.',
+  'Love this. Have we checked with the local panchayat for permission first?',
+  'We tried something similar last semester; the key was a fixed weekly slot so people show up.',
+  'I can design the posters and a WhatsApp flyer if someone shares the details.',
+  'What materials do we need? Happy to pool funds from our department club.',
+  'This is exactly what the area needs. Tagging the Eco Club coordinators.',
+  'Could we pilot it in one ward first and measure the turnout?',
+  'Agree with this — and let’s log hours so volunteers get verified credit.',
+  'I live nearby and can be the on-ground point of contact.',
+  'Good point. Let’s add it to the agenda for the next JAAGO Space.',
+];
+
+const hashStr = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+
+/** Deterministic seed thread for a discussion (mock data until the API is wired). */
+export function buildThread(post: Discussion): Reply[] {
+  const seed = hashStr(post.id);
+  const pick = (n: number, k: number) => (seed + k * 2654435761) % n;
+  const top = Math.min(post.replies, 2 + (seed % 3));
+  const mk = (k: number, depth: number): Reply => {
+    const person = PEOPLE[pick(PEOPLE.length, k)];
+    const childCount = depth === 0 ? pick(3, k + 7) : depth === 1 ? pick(2, k + 11) : 0;
+    return {
+      id: `${post.id}-r${depth}-${k}`,
+      author: person.name,
+      avatar: person.avatar,
+      org: person.org,
+      text: REPLY_LINES[pick(REPLY_LINES.length, k + depth * 5)],
+      hoursAgo: Math.max(0, post.hoursAgo - 1 - pick(Math.max(1, post.hoursAgo), k)),
+      likes: pick(40, k + 3),
+      children: Array.from({ length: childCount }, (_, j) => mk(k * 10 + j + 1, depth + 1)),
+    };
+  };
+  return Array.from({ length: top }, (_, k) => mk(k + 1, 0));
+}
+
+export function countReplies(list: Reply[]): number {
+  return list.reduce((n, r) => n + 1 + countReplies(r.children), 0);
+}

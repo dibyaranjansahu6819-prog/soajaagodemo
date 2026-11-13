@@ -12,6 +12,8 @@ import PillNav from '../ui/PillNav';
 import type { PillNavItem } from '../ui/PillNav';
 import ImpactMap from '../ui/ImpactMap';
 import MagicBento, { MagicBentoCard } from '../ui/MagicBento';
+import { GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette, Users, Target, Trees, Sparkles } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { pillars, initiatives } from '../../data/initiatives';
 import { VOLUNTEER_GROWTH, GLOBAL_STATS } from '../../data/mockData';
 import './JaagoInAction.css';
@@ -29,6 +31,21 @@ const pillarDescriptions: Record<string, string> = {
   rural: 'Partnerships and skill programmes that directly uplift rural self-help groups.',
   community: 'Local elder care, social inclusion, and volunteer-led community welfare.',
   arts: 'Creative expression, traditional heritage arts, and civic awareness poster campaigns.'
+};
+
+// Professional line icons instead of emoji / glyphs
+const PILLAR_ICONS: Record<string, LucideIcon> = {
+  education: GraduationCap,
+  environment: Sprout,
+  health: HeartPulse,
+  rural: House,
+  community: HandHeart,
+  arts: Palette
+};
+
+const pillarIcon = (id: string) => {
+  const Icon = PILLAR_ICONS[id] ?? Sparkles;
+  return <Icon size={20} strokeWidth={2.2} />;
 };
 
 export default function JaagoInAction() {
@@ -122,7 +139,7 @@ export default function JaagoInAction() {
                     }
                     metric={`${count} verified location${count === 1 ? '' : 's'}`}
                     description={pillarDescriptions[pillar.id]}
-                    icon={pillar.icon}
+                    icon={pillarIcon(pillar.id)}
                     accent={pillar.color}
                     onClick={() => handlePillarCardClick(pillar.id)}
                   />
@@ -159,7 +176,7 @@ export default function JaagoInAction() {
               title="Active student network"
               metric={`${GLOBAL_STATS.activeVolunteers} active members`}
               description={`${GLOBAL_STATS.totalMembers} total registered across ITER, SUM, and partner colleges.`}
-              icon="↗"
+              icon={<Users size={20} strokeWidth={2.2} />}
               accent="#2864C5"
             />
             <MagicBentoCard
@@ -167,7 +184,7 @@ export default function JaagoInAction() {
               title="Missions accomplished"
               metric={`${GLOBAL_STATS.missionsCompleted} verified missions`}
               description="Full compliance with faculty and university social responsibility guidelines."
-              icon="✳"
+              icon={<Target size={20} strokeWidth={2.2} />}
               accent="#E77A22"
             />
             <MagicBentoCard
@@ -175,7 +192,7 @@ export default function JaagoInAction() {
               title="People touched"
               metric={`${GLOBAL_STATS.peopleReached.toLocaleString()}+ beneficiaries`}
               description="Direct impact in health camps, school tutoring, and emergency relief."
-              icon="◎"
+              icon={<HandHeart size={20} strokeWidth={2.2} />}
               accent="#0D9DAE"
             />
             <MagicBentoCard
@@ -183,7 +200,7 @@ export default function JaagoInAction() {
               title="Trees planted"
               metric={`${GLOBAL_STATS.treesPlanted.toLocaleString()} saplings`}
               description="Urban mini-forest restoration around Lingraj belt and Chandaka fringe."
-              icon="✿"
+              icon={<Trees size={20} strokeWidth={2.2} />}
               accent="#20A66A"
             />
           </MagicBento>
@@ -264,7 +281,7 @@ export default function JaagoInAction() {
                 title={pillarDescriptions[pillar.id]}
                 metric="Explore initiatives"
                 description="Select this card to view verified project coordinates and drives on the map."
-                icon={pillar.icon}
+                icon={pillarIcon(pillar.id)}
                 accent={pillar.color}
                 onClick={() => handlePillarCardClick(pillar.id)}
               />

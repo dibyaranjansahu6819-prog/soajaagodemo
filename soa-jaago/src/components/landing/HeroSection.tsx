@@ -33,6 +33,14 @@ const EVENT_HEADLINES: Record<string, HeroHeadlineDef> = {
     accent: 'bigger',
     line2Post: ' tomorrow.'
   },
+  e0: {
+    // Today's Teaching Drive (rural classrooms)
+    full: 'Today, a village classroom learns with us.',
+    line1: 'Today, a village',
+    line2Pre: 'classroom ',
+    accent: 'learns with us.',
+    line2Post: ''
+  },
   e1: {
     // Blood Donation Camp (SUM Hospital)
     full: 'Be the reason someone gets to go home.',

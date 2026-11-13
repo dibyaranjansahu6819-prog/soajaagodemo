@@ -1,12 +1,9 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import OnboardingPage from './pages/OnboardingPage';
 import MemberDashboard from './pages/MemberDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import LocalAdminDashboard from './pages/LocalAdminDashboard';
-import FacultyDashboard from './pages/FacultyDashboard';
 import EventsPage from './pages/EventsPage';
 import EventDetailPage from './pages/EventDetailPage';
 import CommunityPage from './pages/CommunityPage';
@@ -26,9 +23,11 @@ function App() {
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/dashboard" element={<MemberDashboard />} />
           <Route path="/dashboard/*" element={<MemberDashboard />} />
-          <Route path="/admin/*" element={<AdminDashboard />} />
-          <Route path="/local-admin/*" element={<LocalAdminDashboard />} />
-          <Route path="/faculty/*" element={<FacultyDashboard />} />
+          {/* Members only on the public site. Admins use the separate admin portal
+              (npm run dev:admin → http://localhost:5174). Faculty/org dashboard removed. */}
+          <Route path="/admin/*" element={<Navigate to="/" replace />} />
+          <Route path="/local-admin/*" element={<Navigate to="/" replace />} />
+          <Route path="/faculty/*" element={<Navigate to="/" replace />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:id" element={<EventDetailPage />} />
           <Route path="/missions" element={<EventsPage />} />

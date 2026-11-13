@@ -117,7 +117,7 @@ export default function LandingPage() {
       // Hall of Fame
       '.hof-header',
       '.hof-podium-step',
-      '.hof-rankings-table',
+      '.hof-honour-wall',
       // Pledge Wall & Donate
       '.pd-reward-badge',
       '.pd-grid > .pd-pledge',

@@ -7,6 +7,8 @@ import {
   KIND_STYLES,
   type Discussion,
 } from '../../data/communityData';
+import { MessageSquare, Share2, Flame, CircleCheck } from 'lucide-react';
+import { KIND_ICONS, THEME_ICONS } from '../community/voiceIcons';
 import './CommunitySpotlight.css';
 
 /**
@@ -21,6 +23,8 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
   const [notice, setNotice] = useState('');
   const theme = THEME_COLORS[post.theme];
   const kind = KIND_STYLES[post.kind];
+  const KindIcon = KIND_ICONS[post.kind];
+  const ThemeIcon = THEME_ICONS[post.theme];
   const threadUrl = `/community?post=${post.id}`;
 
   const toggleUpvote = (e: React.MouseEvent) => {
@@ -66,12 +70,12 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
 
       <header className="jv-spot-cover" data-rank={`#${rank}`}>
         <span className="jv-spot-kind">
-          <span aria-hidden="true">{kind.emoji}</span> {post.kind}
+          <KindIcon size={13} strokeWidth={2.6} aria-hidden="true" /> {post.kind}
         </span>
         <span className="jv-spot-theme" style={{ color: theme.ink }}>
-          <span aria-hidden="true">{theme.emoji}</span> {post.theme}
+          <ThemeIcon size={13} strokeWidth={2.6} aria-hidden="true" /> {post.theme}
         </span>
-        {post.resolved && <span className="jv-spot-resolved">✓ Resolved</span>}
+        {post.resolved && <span className="jv-spot-resolved"><CircleCheck size={13} strokeWidth={2.6} aria-hidden="true" /> Resolved</span>}
       </header>
 
       <div className="jv-spot-body">
@@ -106,11 +110,11 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
           }}
           aria-label={`${post.replies} replies`}
         >
-          <span className="jv-spot-value">💬 {post.replies}</span>
+          <span className="jv-spot-value"><MessageSquare size={17} strokeWidth={2.6} aria-hidden="true" /> {post.replies}</span>
           <span className="jv-spot-label">Replies</span>
         </button>
         <button type="button" className="jv-spot-action" onClick={share} aria-label={`Share, ${shares} shares`}>
-          <span className="jv-spot-value">↗ {shares}</span>
+          <span className="jv-spot-value"><Share2 size={17} strokeWidth={2.6} aria-hidden="true" /> {shares}</span>
           <span className="jv-spot-label">Share</span>
         </button>
       </div>
@@ -132,7 +136,7 @@ export default function CommunitySpotlight() {
             <div className="jaago-community-title-row">
               <h2 id="community-spotlight-heading">Community Spotlight</h2>
               <span className="jaago-community-highlight">
-                <span aria-hidden="true">🔥</span> Trending ideas this week
+                <Flame size={15} strokeWidth={2.6} aria-hidden="true" /> Trending ideas this week
               </span>
             </div>
           </div>

@@ -342,3 +342,127 @@
     padding: 20px 18px 20px;
   }
 }
+
+
+/* =========================================================
+   DEPTH + 3D EDGE TILT (v2) — overrides the flat card above
+   ========================================================= */
+.live-impact-grid {
+  gap: 22px;
+  perspective: 1100px;
+}
+
+.impact-bento-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 0%;
+  min-height: 228px;
+  padding: 24px 24px 22px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 22px;
+  /* accent hairline on top + soft tinted base */
+  background:
+    linear-gradient(90deg, var(--card-accent), color-mix(in srgb, var(--card-accent) 25%, white)) 24px 0 / calc(100% - 48px) 3px no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #ffffff 55%, color-mix(in srgb, var(--card-tint, #f8fafc) 70%, white) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 18px -10px rgba(15, 23, 42, 0.12),
+    0 26px 48px -28px color-mix(in srgb, var(--card-accent, #2563eb) 45%, transparent);
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  will-change: transform;
+}
+
+.impact-bento-card:hover,
+.impact-bento-card[data-pointer-active='true'] {
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
+  border-color: color-mix(in srgb, var(--card-accent) 35%, #e2e8f0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 18px 34px -14px rgba(15, 23, 42, 0.2),
+    0 34px 60px -26px color-mix(in srgb, var(--card-accent) 60%, transparent);
+  transition: transform 0.12s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* Moving glare */
+.impact-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.55), transparent 45%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.impact-bento-card[data-pointer-active='true'] .impact-card-glare {
+  opacity: 1;
+}
+
+/* Raised layers (parallax depth) */
+.impact-card-topline { transform: translateZ(26px); }
+.impact-card-body { transform: translateZ(18px); }
+
+/* Solid accent icon tile */
+.impact-icon-badge {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(145deg, color-mix(in srgb, var(--card-accent) 82%, white), var(--card-accent));
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.12),
+    0 8px 18px -6px color-mix(in srgb, var(--card-accent) 65%, transparent);
+}
+
+.impact-category-tag {
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 22%, #e2e8f0);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-accent) 7%, white);
+  color: color-mix(in srgb, var(--card-accent) 75%, #0f172a);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.impact-big-stat {
+  background: linear-gradient(120deg, #0f172a 30%, var(--card-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(38px, 3.3vw, 48px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.impact-stat-title {
+  margin: 10px 0 4px;
+  color: #0f172a;
+  font-size: 15.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.impact-stat-subtext {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (hover: none) {
+  .impact-bento-card { transform: none; }
+}

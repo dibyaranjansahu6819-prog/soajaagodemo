@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, ArrowRight, PenLine } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
@@ -23,6 +23,8 @@ import './AboutPage.css';
  */
 
 const photo = (i: number) => GALLERY_ITEMS[i % GALLERY_ITEMS.length];
+
+const HERO_WORDS = ['A', 'movement', 'that', 'awakens', 'people', 'to', 'serve.'];
 
 const SECTIONS = [
   { id: 'story', label: 'Our Story' },
@@ -56,6 +58,58 @@ function SectionHead({ n, kicker, title }: { n: string; kicker: string; title: s
 
 export default function AboutPage() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState('story');
+
+  // Reading progress bar + timeline line that draws itself as you scroll
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      progressRef.current?.style.setProperty('--p', String(max > 0 ? window.scrollY / max : 0));
+      const tl = timelineRef.current;
+      if (tl) {
+        const r = tl.getBoundingClientRect();
+        const t = (window.innerHeight * 0.7 - r.top) / Math.max(1, r.height);
+        tl.style.setProperty('--tl', String(Math.min(1, Math.max(0, t))));
+        tl.querySelectorAll('li').forEach((li) => {
+          const lr = li.getBoundingClientRect();
+          li.classList.toggle('is-lit', lr.top < window.innerHeight * 0.7);
+        });
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Scroll-spy: highlight the section currently being read
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(e.target.id);
+        });
+      },
+      { rootMargin: '-40% 0px -55% 0px' }
+    );
+    SECTIONS.forEach((sec) => {
+      const el = document.getElementById(sec.id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
 
   // New page → start at the top (router keeps the previous scroll position)
   useEffect(() => {
@@ -83,25 +137,53 @@ export default function AboutPage() {
   return (
     <div className="our-story" ref={rootRef}>
       <PublicNavbar />
+      <div className="os-progress" ref={progressRef} aria-hidden="true" />
+
+      {/* Floating section indicator */}
+      <nav className="os-rail" aria-label="Sections">
+        {SECTIONS.map((sec) => (
+          <a key={sec.id} href={`#${sec.id}`} className={active === sec.id ? 'is-active' : undefined}>
+            <span className="os-rail__dot" />
+            <span className="os-rail__label">{sec.label}</span>
+          </a>
+        ))}
+      </nav>
 
       {/* ── Editorial hero ── */}
       <header className="os-hero">
         <div className="os-container os-hero__grid">
           <div className="os-hero__copy">
             <span className="os-kicker">Our Story · SOA JAAGO</span>
-            <h1>
-              A movement that <em>awakens</em> people to serve.
+            <h1 className="os-hero__title" aria-label="A movement that awakens people to serve.">
+              {HERO_WORDS.map((w, i) => (
+                <span key={i} className="os-word" aria-hidden="true">
+                  <span style={{ '--i': i } as React.CSSProperties}>{w === 'awakens' ? <em>{w}</em> : w}</span>
+                </span>
+              ))}
             </h1>
             <p className="os-lede">{WHO_WE_ARE[1]}</p>
             <nav className="os-toc" aria-label="On this page">
               {SECTIONS.map((s, i) => (
-                <a key={s.id} href={`#${s.id}`}>
+                <a key={s.id} href={`#${s.id}`} className={active === s.id ? 'is-active' : undefined}>
                   <span>{String(i + 1).padStart(2, '0')}</span> {s.label}
                 </a>
               ))}
             </nav>
           </div>
-          <div className="os-hero__collage" aria-hidden="true">
+          <div
+            className="os-hero__collage"
+            aria-hidden="true"
+            onPointerMove={(e) => {
+              if (e.pointerType === 'touch') return;
+              const r = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+              e.currentTarget.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+            }}
+            onPointerLeave={(e) => {
+              e.currentTarget.style.setProperty('--mx', '0');
+              e.currentTarget.style.setProperty('--my', '0');
+            }}
+          >
             <figure className="os-photo os-photo--a">
               <img src={photo(6).image} alt="" />
             </figure>
@@ -139,7 +221,7 @@ export default function AboutPage() {
           <SectionHead n="02" kicker="Identity & purpose" title="Who We Are" />
           <div className="os-who__grid">
             <blockquote className="os-pull">
-              JAAGO means <span>“Awaken”</span>.
+              JAAGO means <span className="os-mark">“Awaken”</span>.
             </blockquote>
             <div className="os-prose">
               {WHO_WE_ARE.map((p) => (
@@ -204,7 +286,7 @@ export default function AboutPage() {
         <section id="journey" className="os-section os-reveal">
           <SectionHead n="05" kicker="Milestones" title="Our Journey" />
           {MILESTONES.some((m) => m.placeholder) && <PlaceholderTag />}
-          <ol className="os-timeline">
+          <ol className="os-timeline" ref={timelineRef}>
             {MILESTONES.map((m, i) => (
               <li key={`${m.title}-${i}`} className={m.placeholder ? 'is-placeholder' : ''}>
                 <span className="os-timeline__year">{m.year}</span>

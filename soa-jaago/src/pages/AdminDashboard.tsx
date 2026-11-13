@@ -1,18 +1,22 @@
 import { useState, useEffect } from 'react';
 import {
   Home, Rocket, Calendar, Users, CheckSquare, AlertTriangle, Gift, FileWarning,
-  ClipboardList, Trophy, BarChart3, Settings, Clock, ShieldAlert,
+  ClipboardList, Trophy, BarChart3, Settings, Clock, ShieldAlert, UserCog,
   Search, Upload, RefreshCw
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import type { SidebarItem } from '../components/layout/DashboardLayout';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import LocalAdminManager from '../admin/LocalAdminManager';
+import { endAdminSession } from '../admin/adminAuth';
 import {
   GLOBAL_STATS, ACTIVITY_FEED, ENGAGEMENT_TREEMAP, PAGE_ANALYTICS,
   MISSIONS, EVENTS, DEMO_MEMBERS, DONATION_ITEMS, AI_FLAGGED_POSTS,
   LOCAL_ADMIN_REQUESTS, LEGENDS, EIGHT_PILLARS, type Mission
 } from '../data/mockData';
+import '../components/layout/dashboardShared.css';
 import './AdminDashboard.css';
 
 const SIDEBAR_ITEMS: SidebarItem[] = [
@@ -24,6 +28,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: 'sos', label: 'JAAGO SOS Control', icon: AlertTriangle },
   { key: 'donations', label: 'Donations Management', icon: Gift },
   { key: 'flagged', label: 'AI-Flagged Content', icon: FileWarning, badge: 2 },
+  { key: 'local-admins', label: 'Local Admins', icon: UserCog },
   { key: 'local-requests', label: 'Local Admin Requests', icon: ClipboardList, badge: 3 },
   { key: 'hall-of-fame', label: 'Hall of Fame Generator', icon: Trophy },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
@@ -51,7 +56,8 @@ const heatmapData: number[][] = DAYS.map((_, d) => {
 });
 
 export default function AdminDashboard() {
-  const { isLoggedIn, login, approvals, approveRequest, rejectRequest, sos, toggleSOS, setEventLive } = useApp();
+  const navigate = useNavigate();
+  const { isLoggedIn, login, logout, approvals, approveRequest, rejectRequest, sos, toggleSOS, setEventLive } = useApp();
   const [activeKey, setActiveKey] = useState('overview');
 
   // SOS state
@@ -112,7 +118,12 @@ export default function AdminDashboard() {
       activeKey={activeKey}
       onNavChange={setActiveKey}
       brandLabel="SOA JAAGO"
-      brandSub="ADMIN PORTAL"
+      brandSub="MAIN ADMIN"
+      onLogout={() => {
+        endAdminSession();
+        logout();
+        navigate('/login');
+      }}
     >
       <div className="admin-dash">
         {/* ===================== TAB: OVERVIEW ===================== */}
@@ -937,6 +948,9 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
+        {/* ===================== TAB: LOCAL ADMINS ===================== */}
+        {activeKey === 'local-admins' && <LocalAdminManager />}
 
         {/* ===================== TAB: SETTINGS ===================== */}
         {activeKey === 'settings' && (

@@ -19,7 +19,9 @@ SOA_JAAGOO/
 ├── ARCHITECTURE_a.md             ← original long-form product spec
 ├── soa-jaago/                    ← ★ THE APP (edit this copy only)
 │   ├── index.html                ← fonts: Inter, Archivo Black, Bodoni Moda, Playfair Display
-│   ├── package.json              ← Vite + React 19 + TypeScript
+│   ├── package.json              ← Vite + React 19 + TypeScript (`dev` = member site, `dev:admin` = admin portal)
+│   ├── vite.admin.config.ts      ← ★ separate ADMIN PORTAL app (port 5174) — see §13
+│   ├── admin/index.html          ← admin portal entry → src/admin/main.tsx
 │   ├── public/images/            ← drift-wall/ (gallery photos), helix/, kinetic/, footer/, jaago-logo.jpg
 │   ├── docs/                     ← PHASE1_IMPLEMENTATION_CHECKLIST.md
 │   └── src/                      ← see §3
@@ -44,7 +46,7 @@ SOA_JAAGOO/
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Build | **Vite 8** + `@vitejs/plugin-react` | `npm run dev` → http://localhost:5173 |
+| Build | **Vite 8** + `@vitejs/plugin-react` | `npm run dev` → member site http://localhost:5173 · `npm run dev:admin` → admin portal http://localhost:5174 |
 | UI | **React 19**, **TypeScript ~6**, react-router-dom 6 | strict-ish tsconfig (`noUnusedLocals/Parameters`) |
 | Styling | **Plain modular CSS** (one `.css` per component) + `src/styles/globals.css` tokens | **No Tailwind / shadcn** — shadcn-style components are ported to plain CSS (see §6) |
 | Motion | GSAP 3 (+ScrollTrigger, TextPlugin), Framer Motion, CSS keyframes | |
@@ -70,13 +72,21 @@ src/
 │   └── initiatives.ts
 ├── hooks/useWobbleCardEnter.ts   ← GSAP elastic "wobble" entrance on scroll
 ├── lib/utils.ts                  ← cn() className joiner (shadcn-style helper, no deps)
+├── lib/tilt.ts                   ← applyTilt/resetTilt — 3D edge tilt + glare vars for cards
+├── lib/qrcode.ts                 ← zero-dependency QR encoder (byte mode, EC-M, v1–10)
+├── member/memberAuth.ts          ← member Google sign-in (demo), profile, completion, QR payload
+├── member/memberGames.ts         ← tiers, daily quiz, math sprint, daily flags, activity log
+├── member/tabs/                  ← member dashboard tabs (Home, Opportunities, LearnTab, Community, Impact, Profile) + memberContent / memberStore / MemberContext
+├── data/communityThreads.ts · data/communityIcons.ts ← Jaago Voices threaded replies + shared kind/theme icons
+├── components/ui/DoodleCrewFooter.tsx · components/community/ThreadView.tsx
+├── admin/                        ← ADMIN PORTAL app (§13): AdminApp, AdminLogin, adminAuth, LocalAdminManager, AttendanceScanner
 ├── styles/globals.css            ← design tokens (colors, radii, shadows), .btn/.card/.badge utilities
 ├── pages/                        ← one page per route (+ .css)
 └── components/
     ├── landing/                  ← landing-page sections (§5)
     ├── community/                ← Jaago Voices widgets (§7)
     ├── ui/                       ← reusable visual primitives (§6)
-    ├── layout/DashboardLayout    ← dashboard shell
+    ├── layout/DashboardLayout    ← admin dashboard shell (+ dashboardShared.css: md-* sub-view styles)
     └── admin/ auth/ common/ dashboard/ faculty/ localadmin/   ← (reserved)
 ```
 
@@ -87,17 +97,18 @@ src/
 | Path | Page | Who |
 |---|---|---|
 | `/` , `/donate` | `LandingPage` | public |
-| `/login`, `/onboarding` | `LoginPage`, `OnboardingPage` | Google OAuth + Turnstile (planned) |
-| `/dashboard/*` | `MemberDashboard` | member |
-| `/faculty/*` | `FacultyDashboard` | teacher / org |
-| `/local-admin/*` | `LocalAdminDashboard` | local-admin (QR attendance) |
-| `/admin/*` | `AdminDashboard` | main-admin |
+| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public |
+| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/year or area | new member |
+| `/dashboard/*` | `MemberDashboard` — Home · Missions · Play · Profile (QR) | member |
+| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — |
 | `/events`, `/missions`, `/events/:id` | `EventsPage`, `EventDetailPage` | public |
 | `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public |
 | `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public |
 | `/about` | `AboutPage` — **Our Story** (editorial) | public |
 | `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public |
 | `/legends` | `LegendsPage` | public |
+
+**Admin portal routes** (`src/admin/AdminApp.tsx`, port 5174): `/login` → `AdminLogin`; `/admin/*` → `AdminDashboard` (main admin only); `/local-admin/*` → `LocalAdminDashboard` (local admins only). Each is guarded by the admin session.
 
 ---
 
@@ -106,18 +117,18 @@ src/
 | # | Section | Component | Anchor id | Key elements / effects |
 |---|---|---|---|---|
 | bg | Fixed background below hero | `ui/ShaderWaves` *(default)*, `ui/OceanicDrift` or `ui/GradientWaves` | — | switch with `LANDING_BACKGROUND` in `LandingPage.tsx`. ShaderWaves = 21st.dev "Waves" at 30 % speed, drift 0.4, white → sky → blue with dark blue only at the bottom |
-| — | Journey rail (desktop ≥1100px) | `landing/ScrollTrail` | — | right-edge progress rail; 7 stops; last stop = 🎁 +10 reward; hover labels; click to jump |
+| — | Journey rail (desktop ≥1100px) | `landing/ScrollTrail` | — | right-edge progress rail; 7 Lucide-icon stops; **live % readout pill, glowing comet head with pulse ring, shimmer fill, ripple on reached stops, label peek when the active stop changes, magnetic hover (neighbours scale), reward stop wiggles + one-time confetti**; click to jump |
 | 0 | Navbar | `landing/PublicNavbar` (+`ui/PillNav`) | — | language switch, events dropdown, login |
 | 0 | SOS strip | `landing/SOSMarquee` | — | Realtime-driven emergency marquee |
-| 1 | Hero | `landing/HeroSection` | — | typewriter headline synced to **`ui/FocusStackSlider`** (stacked focus carousel: sharp centre poster, blurred/faded neighbours; 5 s auto-slide; no arrows — click side poster / swipe / ←→; **metallic-orange round pause button** with countdown ring), `ui/ElectricBorder` event card, `ui/HeroPosterGallery` strip, primary CTA + rotating curiosity line (white halo for legibility) |
-| 2 | Our live impact | `landing/CompactOurImpact` | `live-impact` | 4 Magic-Bento cards (People / Planet / Community / Action), cursor spotlight, click ripple, **`ui/DecodeNumber` 0.5 s decode** on scroll-in & hover |
-| 3 | JAAGO in Action | `landing/JaagoInAction` | `impact-map` | `ui/ImpactMap` (Leaflet), growth chart (Recharts), `ui/MagicBento` KPIs |
-| 4 | Community Spotlight | `landing/CommunitySpotlight` | `community` | **top 3 trending Jaago Voices discussions (last 7 days by upvotes)** — neo-brutal idea cards, upvote / replies / share, deep-links to `/community?post=id` |
-| 5 | Active Missions | `landing/ActiveMissions` | `missions` | **`ui/card-7` TravelCard** per mission — image zoom, details slide up, volunteers stat + progress + "Join Mission" revealed on hover (always shown on touch); GSAP wobble entrance |
+| 1 | Hero | `landing/HeroSection` | — | **first slide = today's Teaching Drive poster (event `e0`, LIVE, "Explore" → `/events/e0` with *What we taught today* session log from `TODAY_TEACHING_LOG`)**; typewriter headline synced to **`ui/FocusStackSlider`** (stacked focus carousel: sharp centre poster, blurred/faded neighbours; 5 s auto-slide; no arrows — click side poster / swipe / ←→; **metallic-orange round pause button** with countdown ring), `ui/ElectricBorder` event card, `ui/HeroPosterGallery` strip, primary CTA + rotating curiosity line (white halo for legibility) |
+| 2 | Our live impact | `landing/CompactOurImpact` | `live-impact` | 4 Magic-Bento cards (People / Planet / Community / Action), cursor spotlight, click ripple, **`ui/DecodeNumber` 0.5 s decode**, **3D edge tilt (`lib/tilt.ts`) + glare + translateZ parallax layers, layered accent-tinted shadows, gradient icon tiles (Lucide — no emoji), gradient stat type** |
+| 3 | JAAGO in Action | `landing/JaagoInAction` | `impact-map` | `ui/ImpactMap` (Leaflet), growth chart (Recharts), `ui/MagicBento` pillar cards — **same 3D tilt/glare/depth treatment, Lucide pillar icons (GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette) replacing the glyph emojis** |
+| 4 | Community Spotlight | `landing/CommunitySpotlight` | `community` | **"Ideas of the week"** — top 3 trending Jaago Voices discussions (last 7 days by upvotes); kind/theme badges use the same Lucide icons as Jaago Voices (`data/communityIcons.ts`); upvote / reply (`MessageSquare`) / share (`Share2`); reply counts from the real thread; deep-links open the thread |
+| 5 | Active Missions | `landing/ActiveMissions` | `missions` | **`ui/card-7` TravelCard** per mission — image zoom, details slide up, volunteers stat + progress + "Join Mission" revealed on hover (always shown on touch); GSAP wobble entrance; **3D edge tilt + moving glare** (`lib/tilt.ts`, wrapper `.missions-sec__tilt`) |
 | 6 | Hall of Fame | `landing/HallOfFame` | `hall-of-fame` | top legends, yearly reset Aug 1 |
-| 7 | Submission Gallery | `landing/SubmissionGallery` | `gallery` | **`ui/DomeGallery`** using the 79 `public/images/drift-wall/` photos |
+| 7 | Submission Gallery | `landing/SubmissionGallery` | `gallery` | **`ui/DomeGallery`** using the 79 `public/images/drift-wall/` photos — **frameless: the dome fades into the wave background through a radial mask (no box, no blur overlay); a clicked photo fills the whole section frame** (`openedImageWidth/Height="100%"`, `object-fit: cover`) |
 | 8 | Pledge Wall & Donate | `landing/PledgeDonate` | `pledge-donate` | **finish-line reward badge** ("First Step: 10-second pledge → +10"), quick-pledge picker → claimed state (stored in `localStorage.jaago_pending_pledge` until login), in-kind donation tiles, QR pickup card |
-| 9 | CTA + footer | `landing/CTAFooter` | — | |
+| 9 | Footer | `landing/CTAFooter` → **`ui/DoodleCrewFooter`** | — | sketchbook footer: giant dry-brush **JAAGO** wordmark stamped letter by letter, hand-drawn crew living on the letters (eyes follow the pointer, click → they hop and talk), drifting **hearts / stars / leaves** (catch to pop), columns Missions · About · Community · Donate, actions **Join JAAGO** / **Explore Missions**, tagline "Together, We Create Change." Runs even with OS reduced-motion (`respectReducedMotion={false}`) |
 
 Heading reveal: `LandingPage` splits section headings into words and slides them in with GSAP ScrollTrigger (`[data-word-slide]` + listed selectors).
 
@@ -167,12 +178,14 @@ diagonal stripes, halftone). All styles in `pages/CommunityPage.css` under `.nb-
 
 | Area | Element |
 |---|---|
+| Layout (v3) | **X-style**: sidebar + one wide feed (right poll rail removed). Masthead **fades and lifts away** as you scroll; a sticky feed bar (Home · search · Post) stays under the navbar and the search docks into it once the masthead is gone |
+| Threads (v3) | click any post → **`community/ThreadView`**: sticky back bar, full post, reply composer, **nested replies with thread lines**; every reply has upvote + Reply (inline composer) + show/hide children. Data: `data/communityThreads.ts` (`THREADS`, `addReply`, `countReplies`). URL `?post=<id>` (landing spotlight deep-links straight into the thread) |
+| Live poll (v3) | floating **poll notice** card (top-right, bottom on mobile) until the member votes or dismisses it; sidebar Poll item keeps its red blink |
 | Masthead | tilted **JAAGO VOICES** logo block, tagline, plain white search (filters posts live), halftone photo (`public/images/header.png` — watermark removed by trimming the bottom text strip). Cover banner + search-bar image were removed as too cluttered (`jaago-voices-cover.webp` kept in public/ but unused) |
 | Left sidebar | Home · JAAGO Spaces · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
 | Home | Official Updates (collapsible) → **JAAGO Spaces — LIVE NOW** card (pop-art mic art `spaces-mic.webp`) (pulsing LIVE badge, sound rings, live listener count, emoji reactions that float up, Raise Hand, Join/Leave) → **Community Discussions** |
 | Discussion filters | exactly **two dropdown buttons**: **Sort** (Trending / Latest / Popular / Most Viewed) and **Theme** (All + 8 pillars) |
 | Post row | ▲/▼ votes, type + theme flairs, ✓ RESOLVED, author/org/badge/time, expandable body + reply box, Save / Share / Report, views |
-| Right rail (≥1240px) | live **Community Poll** card |
 | Poll view | LIVE and ENDED polls; pick → **Vote Now** → bars animate, "your vote" tag; ENDED shows 👑 winner |
 | Spaces view | LIVE / SCHEDULED (Remind me) / ENDED (greyed, Read summary) |
 | FAB | **Create Post** (bottom-right) with a shine sweep every 3 s → neo-brutal composer (type, theme, title, details) → Publish or Save draft |
@@ -192,6 +205,7 @@ Two different experiences — never route both nav items to the same page.
 | Look | light editorial: serif display (Playfair), numbered sections, documentary photo collage, timeline | dark cinematic: full-screen hero (video slot + Ken-Burns poster), Archivo Black display type, scroll-scrubbed text, sticky photo storytelling |
 | Sections | Our Story · Who We Are · Eight Pillars · Meet Our Team · Our Journey · Our Partners · Contact | Hero · The Reality · Our Belief · Our Principles · Our Approach · The Change We Envision · Final CTA |
 | Content | `data/aboutContent.ts` — unverified items have `placeholder: true` and show an amber **Placeholder** tag on the page | same file; qualitative copy only (no statistics). Hero video slot: `public/videos/why-jaago-hero.mp4` (falls back to poster photo) |
+| Effects (v2) | headline words rise from a mask, "awakens" gets an orange underline sweep; hero photos **wipe open** then **parallax** on scroll; reading-progress bar; side rail with active section (≥1500px); section rules draw and outlined numbers fill; doc photo curtain reveal; highlighter sweep on "Awaken"; **field-photo strip** drifting between sections (hover to pause/colour); pillar **icon tiles** (no emoji) rise in sequence; timeline line fills with scroll | — |
 
 Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → `/why-jaago`. Direct URLs/refresh work in `vite dev`; on Cloudflare Pages, SPA fallback is automatic as long as there is no top-level `404.html`.
 
@@ -223,9 +237,69 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in t
 - Images used by galleries live under `public/images/*` and are referenced by absolute path.
 - No raw DB writes from the client once Supabase is wired; everything through RLS-protected tables / Edge Functions.
 
+## 12. Members — sign-in, onboarding, dashboard, attendance QR
+
+**Who can sign in on the member site:** students, local residents and volunteers. (Faculty/org dashboard was removed; `pages/FacultyDashboard.tsx` is unused and can be deleted.)
+
+1. `/login` → **human check** (`ui/CaptchaCheck`, demo) → **Continue with Google** (enabled only after the check).
+2. **Returning member** → straight to `/dashboard`. **First sign-in** → `/onboarding` (asked once): member type (Student / Local resident / Volunteer), name, age, profession, mobile, and college + branch + year (students) or area (others). Saves the profile with **+50 onboarding** and opens `/dashboard?welcome=1`.
+3. Profile is stored by `member/memberAuth.ts` (`localStorage.jaago_member_profile`, session `jaago_member_session`) — swap for Supabase `profiles` (RLS: own row only).
+
+**Member dashboard v3** — a community participation & volunteering platform (not a game). Shell `pages/MemberDashboard.tsx` + `MemberDashboard.css` (`mdx-`), tabs in `src/member/tabs/`, shared state via `member/MemberContext.ts`.
+
+| Tab | Contents |
+|---|---|
+| **Home** | welcome banner with `public/images/member-welcome.webp` cover (from HEADER.png), verified score + tier progress, quick actions (Find opportunities · Donate items · Offer skills · Upcoming events), profile nudge, recommended missions, upcoming commitments (+ today's teaching drive), recent contributions, community announcements, newly earned achievements |
+| **Opportunities** | Volunteer & events (register → show QR at venue) · Donate & share (books, clothes, stationery, toys, plants, other; hand-over + area) · Skill-based (coding, design, photography, teaching, writing — "Offer to help") · Campaigns · **My activities** (upcoming / pending / completed / certificates with printable PDF) |
+| **Learn & Act** | **Cause spotlight** (replaces riddle) · educational daily quiz (explanations, no points) · **Skill bites** (replaces math sprint) · cause-based learning paths · community **commitments** (replace pledges, verified by team lead) · social & environmental challenges |
+| **Community** | interest groups · discussion boards (→ Jaago Voices threads) · community poll (shares votes with Voices) · create / join volunteer teams · member stories |
+| **My Impact** | lifetime score + 4 reward tiers, verified hours / missions / donations / skills, contribution timeline by month, **monthly vs all-time leaderboard** (separate from tiers), rewards & recognition, achievements, "how points are earned" |
+| **Profile** | membership card with attendance QR (save as SVG), completion bar (+10 once), details, causes, **skills**, settings (email / SMS / reminders / language), sign out |
+
+**Rewards (lifetime, verified points only)** — `member/memberContent.ts`: Active Contributor 100 (digital badge + certificate) · Community Builder 300 (silver medal + certificate) · Changemaker 600 (gold medal + merch eligibility) · JAAGO Champion 1000 (special recognition). Points: attendance +30, +5 per verified hour, donation +15, skill +20, commitment +10, onboarding +50, complete profile +10. Every contribution is stored as **pending** (`member/memberStore.ts`, `localStorage.jaago_member_ledger`) and only counts once verified. In the demo a dashed **"Demo: verify"** button stands in for the local admin / coordinator.
+
+## 13. Admin portal (separate app)
+
+| | |
+|---|---|
+| Run | `npm run dev:admin` → **http://localhost:5174** (member site stays on :5173) · build: `npm run build:admin` → `dist-admin/` |
+| Production | deploy `dist-admin` as its own Cloudflare Pages project on e.g. `admin.soajaago.com`, ideally behind Cloudflare Access; add a `_redirects` rule `/* /admin/index.html 200` |
+| Files | `admin/index.html`, `vite.admin.config.ts`, `src/admin/*` (shares components/data/context with the member site) |
+
+| Role | Login (demo) | Workspace |
+|---|---|---|
+| **Main admin** | `main@soajaago.com` / `Main@2026` → + **face verification** step (camera preview, simulated match) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, AI-flagged content, local admin requests, hall of fame, analytics), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
+| **Local admin — attendance team** | `attendance@soajaago.com` / `Scan@2026` | `LocalAdminDashboard` → **Scan Attendance** (`AttendanceScanner`: camera + `BarcodeDetector` where supported, manual JAAGO-ID entry everywhere, duplicate guard, live check-in list) · Settings |
+| **Local admin — event team** | `events@soajaago.com` / `Event@2026` | `LocalAdminDashboard` → **Hero Poster Updates** (poster JPG/PNG ≤ 5 MB, headline, description, LIVE/Upcoming, button label, date, time, venue, contact, live hero preview) → sent to main admin for approval · My Requests · Settings |
+
+Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), main-admin third factor verified server-side; never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and awards points.
+
+## 14. Security — must be done before launch
+
+> ⚠️ **reCAPTCHA / Cloudflare Turnstile MUST be added.** `ui/CaptchaCheck` is only a demo stand-in.
+
+- Render **Cloudflare Turnstile** (preferred, free) or **Google reCAPTCHA v3/v2** on: member `/login` (before Google sign-in), onboarding submit, admin `/login`, pledge, donation and every public form. Site key from `VITE_TURNSTILE_SITE_KEY`.
+- **Verify the token server-side** (Supabase Edge Function with the secret key) before creating an account or accepting a form — the client check alone is not security.
+- **Rate limiting:** events produce **bursts of 20–30 registrations within a minute** from the same venue Wi-Fi. Allow that (e.g. 40 sign-ups/min per IP, token-bucket) and block anything beyond; add a Cloudflare WAF rate-limit rule on the auth endpoints.
+- Admin portal on its own sub-domain behind Cloudflare Access; enforce role checks with RLS, not just in the UI.
+
 ---
 
 ## Changelog
+
+### 2026-11-13 (2)
+- **Logo:** new transparent JAAGO logo `public/images/jaago-logo.png` (+ `jaago-favicon.png`) everywhere (navbar, footer, login, onboarding, dashboards, admin).
+- **Landing:** Active Missions cards get 3D edge tilt + glare; Community Spotlight → "Ideas of the week" with Lucide badges/actions shared with Jaago Voices; new **Doodle Crew footer** (`ui/DoodleCrewFooter.tsx`, JAAGO edition).
+- **Jaago Voices:** X-style wide feed, right poll rail removed, floating live-poll notice, masthead melts away on scroll, sticky feed bar, threaded nested replies (`ThreadView`, `communityThreads.ts`), emoji → icons.
+- **Our Story:** editorial motion — word reveals, photo wipes + parallax, progress bar, section rail, drawn rules, highlighter, field-photo strip, pillar icon tiles, scroll-filled timeline.
+- **Member dashboard v3:** Home · Opportunities · Learn & Act · Community · My Impact · Profile; verified-only points and 4 reward tiers; header.png welcome cover. Old Play tab (riddle / sprint / pledge) removed.
+
+### 2026-11-13
+- **Landing:** ScrollTrail rebuilt (icons, % pill, comet head, shimmer, ripples, label peek, magnetic hover, reward confetti). Live-impact and pillar (MagicBento) cards get 3D edge tilt, glare, depth layers, Lucide icons instead of emoji. Submission Gallery dome blends into the wave background; opened photo fills the frame. Hero's first poster is today's **Teaching Drive** (`e0`) with an **Explore** page showing today's rural sessions.
+- **Members:** member-only sign-in (students · locals · volunteers) with human check + Google; one-time onboarding (+50); new four-tab dashboard with riddle, quiz, math sprint, pledge, leaderboard, missions; profile **attendance QR** and **completion bar (+10)**.
+- **Admin portal:** new separate app on **:5174** with its own login (main admin + face step; local admins by team). Main admin can manage local admins; attendance team gets a real QR scanner; event team submits hero poster updates for approval.
+- Faculty/org dashboard removed from routes. `/admin`, `/local-admin`, `/faculty` on the member site redirect home.
+- README: §12 Members, §13 Admin portal, §14 Security (**reCAPTCHA/Turnstile + rate limit for 20–30 sign-ups/min required**).
 
 ### 2026-11-11 (4)
 - Fade Up extended to all landing sections (except gallery & footer), 2 s duration.

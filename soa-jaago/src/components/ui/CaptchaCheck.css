@@ -1,0 +1,49 @@
+.captcha-check {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.captcha-check:hover { border-color: #94a3b8; }
+
+.captcha-check__box {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid #94a3b8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #ffffff;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.captcha-check.is-checking .captcha-check__box { border-color: #2563eb; color: #2563eb; }
+.captcha-check.is-done { border-color: #86efac; background: #f0fdf4; cursor: default; }
+.captcha-check.is-done .captcha-check__box { border-color: #16a34a; background: #16a34a; }
+
+.captcha-check__text { flex: 1; }
+
+.captcha-check__brand {
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.captcha-check__spin { animation: captchaSpin 0.8s linear infinite; }
+
+@keyframes captchaSpin { to { transform: rotate(360deg); } }

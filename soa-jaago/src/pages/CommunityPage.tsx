@@ -14,6 +14,8 @@ import {
   ChevronDown,
   MessageSquare,
   Plus,
+  X,
+  ArrowRight,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
@@ -86,6 +88,8 @@ export default function CommunityPage() {
     { kind: 'Question', theme: 'Health', title: 'Can we get a mobile eye-testing van?', excerpt: '' },
   ]);
   const [toast, setToast] = useState('');
+  const [pollNoticeDismissed, setPollNoticeDismissed] = useState(false);
+  const [mastHidden, setMastHidden] = useState(false);
 
   const unvotedLivePoll = POLLS.some((p) => p.status === 'LIVE' && !pollVotes[p.id]);
 
@@ -97,6 +101,28 @@ export default function CommunityPage() {
     }, 250);
     return () => clearTimeout(t);
   }, [deepLinkPost]);
+
+  // X-style focus: once you scroll into the feed, the masthead (logo + search) and the
+  // site navbar slide away so updates, spaces and posts get the whole screen.
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setMastHidden(false);
+      else if (y > last + 2) setMastHidden(true);
+      else if (y < last - 6) setMastHidden(false);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.body.classList.remove('nb-chrome-hidden');
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('nb-chrome-hidden', mastHidden);
+  }, [mastHidden]);
 
   useEffect(() => {
     if (!toast) return;
@@ -150,7 +176,7 @@ export default function CommunityPage() {
       ...p,
       excerpt: p.excerpt || 'No details yet — reply to help shape this idea.',
       author: 'You',
-      avatar: '/images/jaago-logo.jpg',
+      avatar: '/images/jaago-logo.png',
       org: 'JAAGO Member',
       badge: '🌱 Seedling',
       upvotes: 1,
@@ -186,7 +212,7 @@ export default function CommunityPage() {
     { key: 'drafts', label: 'My Drafts', icon: FileText, count: drafts.length || undefined },
     { key: 'idea', label: 'Idea of the Week', icon: Lightbulb },
     { key: 'guidelines', label: 'Community Guidelines', icon: BookOpen },
-    { key: 'poll', label: 'Poll', icon: ChartBar, alert: unvotedLivePoll },
+    { key: 'poll', label: 'Polls', icon: ChartBar, alert: unvotedLivePoll },
   ];
 
   const renderPosts = (list: Discussion[], empty: string) =>
@@ -215,7 +241,7 @@ export default function CommunityPage() {
       <PublicNavbar />
 
       {/* ── Masthead ── */}
-      <header className="nb-mast">
+      <header className={`nb-mast${mastHidden ? ' is-hidden' : ''}`}>
         <div className="nb-mast__inner">
           <div className="nb-mast__brand">
             <div className="nb-logo" aria-label="JAAGO Voices">
@@ -262,7 +288,7 @@ export default function CommunityPage() {
                 <button
                   key={n.key}
                   type="button"
-                  className={`nb-side__item${view === n.key ? ' is-active' : ''}`}
+                  className={`nb-side__item${view === n.key ? ' is-active' : ''}${n.alert ? ' has-alert' : ''}`}
                   onClick={() => setView(n.key)}
                   aria-current={view === n.key ? 'page' : undefined}
                 >
@@ -474,13 +500,34 @@ export default function CommunityPage() {
           )}
         </main>
 
-        {/* ── Right rail (wide screens): live poll ── */}
-        {view !== 'poll' && livePoll && (
-          <aside className="nb-rail" aria-label="Live poll">
-            <PollCard poll={livePoll} votedOption={pollVotes[livePoll.id]} onVote={votePoll} />
-          </aside>
-        )}
       </div>
+
+      {/* Live-poll nudge: floats in from the top until the member votes or dismisses it */}
+      {livePoll && unvotedLivePoll && !pollNoticeDismissed && view !== 'poll' && (
+        <div className={`nb-poll-notice${mastHidden ? ' is-raised' : ''}`} role="status">
+          <span className="nb-poll-notice__icon" aria-hidden="true">
+            <ChartBar size={18} strokeWidth={2.6} />
+            <span className="nb-poll-notice__ping" />
+          </span>
+          <span className="nb-poll-notice__text">
+            <strong>Live poll</strong>
+            <span>{livePoll.question}</span>
+          </span>
+          <button
+            type="button"
+            className="nb-btn nb-btn--blue nb-btn--sm"
+            onClick={() => {
+              setView('poll');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            Vote <ArrowRight size={14} />
+          </button>
+          <button type="button" className="nb-poll-notice__close" onClick={() => setPollNoticeDismissed(true)} aria-label="Dismiss poll alert">
+            <X size={16} strokeWidth={3} />
+          </button>
+        </div>
+      )}
 
       {/* Floating Create Post button with periodic shine */}
       <button type="button" className="nb-fab" onClick={() => setComposerOpen(true)}>

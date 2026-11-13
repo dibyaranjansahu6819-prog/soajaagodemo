@@ -38,7 +38,7 @@ export default function PublicNavbar() {
         {/* Brand / Logo */}
         <Link to="/" className="navbar-brand">
           <img
-            src="/images/jaago-logo.jpg"
+            src="/images/jaago-logo.png"
             alt="JAAGO Logo"
             className="navbar-brand-logo"
             onError={(e) => {
@@ -200,7 +200,7 @@ export default function PublicNavbar() {
         <div className="mobile-drawer-backdrop" onClick={() => setMobileOpen(false)}>
           <div className="mobile-drawer-card" onClick={e => e.stopPropagation()}>
             <div className="mobile-drawer-brand">
-              <img src="/images/jaago-logo.jpg" alt="JAAGO Logo" className="navbar-brand-logo" />
+              <img src="/images/jaago-logo.png" alt="JAAGO Logo" className="navbar-brand-logo" />
               <div className="navbar-brand-text">
                 <span className="navbar-brand-title">Jaago</span>
                 <span className="navbar-brand-tagline">उद्धरेदात्मनात्मानम्</span>

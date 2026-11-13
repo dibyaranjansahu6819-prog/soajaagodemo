@@ -317,7 +317,28 @@ export const DEMO_TEACHER = {
 };
 
 // ============ EVENTS ============
+// Today's date, e.g. "13 Nov 2026" — the teaching drive poster always shows as today's event
+const TODAY_LABEL = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
 export const EVENTS: EventItem[] = [
+  {
+    // ✎ Teaching drive — JAAGO's core activity. Admins update this poster daily (event team / local admin).
+    id: 'e0',
+    title: "Today's Teaching Drive — Rural Classrooms",
+    description:
+      'Volunteers are teaching in rural classrooms today: reading circles, maths games and doubt-clearing for village school children. See what was taught and where, and join the next session.',
+    status: 'LIVE',
+    image: '/images/drift-wall/SaveClip.App_650918892_18153135322444551_4565135710978126583_n.jpg',
+    date: TODAY_LABEL,
+    startTime: '10:00 AM',
+    endTime: '1:00 PM',
+    venue: 'Village schools near Bhubaneswar',
+    contact: '+91 674 272 5113',
+    category: 'Education',
+    actionLabel: 'Explore',
+    actionRoute: '/events/e0',
+    volunteers: { current: 18, total: 25 },
+  },
   {
     id: 'e1',
     title: 'Blood Donation Camp',
@@ -758,3 +779,26 @@ export const SCORE_BREAKDOWN = [
   { pillar: 'Relief & Community', points: 40, details: 'Donations verified (30 pts) + Pledge taken (10 pts)' },
 ];
 
+
+
+// ── Today's teaching log (shown on /events/e0) ──
+// ✎ DEMO DATA — in production local admins / the event team post these entries
+// from the admin app after each session (village, class, topic, volunteers, children).
+export interface TeachingSession {
+  id: string;
+  village: string;
+  school: string;
+  subject: string;
+  topic: string;
+  volunteers: number;
+  children: number;
+  time: string;
+  status: 'DONE' | 'IN_PROGRESS' | 'NEXT';
+}
+
+export const TODAY_TEACHING_LOG: TeachingSession[] = [
+  { id: 't1', village: 'Sundarpada', school: 'Govt. Primary School', subject: 'Maths', topic: 'Fractions with paper folding', volunteers: 5, children: 32, time: '10:00 AM', status: 'DONE' },
+  { id: 't2', village: 'Khandagiri basti', school: 'Community centre', subject: 'English', topic: 'Reading circle — picture stories', volunteers: 4, children: 21, time: '11:00 AM', status: 'DONE' },
+  { id: 't3', village: 'Tankapani', school: 'UP School', subject: 'Science', topic: 'Why plants need sunlight (experiment)', volunteers: 5, children: 27, time: '12:00 PM', status: 'IN_PROGRESS' },
+  { id: 't4', village: 'Jatni', school: 'Govt. High School', subject: 'Digital skills', topic: 'Typing & safe internet basics', volunteers: 4, children: 18, time: '3:00 PM', status: 'NEXT' },
+];

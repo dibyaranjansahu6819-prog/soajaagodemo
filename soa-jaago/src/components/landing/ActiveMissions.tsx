@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { MISSIONS } from '../../data/mockData';
 import { TravelCard } from '../ui/card-7';
 import useWobbleCardEnter from '../../hooks/useWobbleCardEnter';
+import { applyTilt, resetTilt } from '../../lib/tilt';
 import './ActiveMissions.css';
 
 const PILLAR_STYLE: Record<string, { color: string; icon: LucideIcon }> = {
@@ -36,8 +37,21 @@ export default function ActiveMissions() {
             const Icon = style.icon;
             const pct = Math.round((m.volunteers.current / m.volunteers.total) * 100);
             return (
-              <TravelCard
+              <div
                 key={m.id}
+                className="missions-sec__tilt"
+                onPointerMove={(e) => {
+                  if (e.pointerType === 'touch') return;
+                  applyTilt(e.currentTarget, e.clientX, e.clientY, 8);
+                  e.currentTarget.dataset.tilting = 'true';
+                }}
+                onPointerLeave={(e) => {
+                  resetTilt(e.currentTarget);
+                  delete e.currentTarget.dataset.tilting;
+                }}
+              >
+              <span className="missions-sec__glare" aria-hidden="true" />
+              <TravelCard
                 className="missions-sec__card"
                 accent={style.color}
                 imageUrl={m.image}
@@ -62,6 +76,7 @@ export default function ActiveMissions() {
                 onBookNow={() => navigate(`/events/${m.id}`)}
                 aria-label={`${m.title} — ${m.pillar} mission`}
               />
+              </div>
             );
           })}
         </div>

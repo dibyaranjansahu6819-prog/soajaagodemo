@@ -42,11 +42,11 @@ export default function SubmissionGallery() {
           dragDampening={0.8}
           segments={34}
           grayscale={false}
-          overlayBlurColor="#f1f5f9"
+          overlayBlurColor="transparent"
           imageBorderRadius="14px"
-          openedImageBorderRadius="20px"
-          openedImageWidth="min(78vw, 640px)"
-          openedImageHeight="min(70vh, 560px)"
+          openedImageBorderRadius="28px"
+          openedImageWidth="100%"
+          openedImageHeight="100%"
           autoRotateSpeed={3.2}
           parallaxStrength={2.5}
           zoomOnScroll

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Trees, Clock, CheckCircle2 } from 'lucide-react';
 import DecodeNumber from '../ui/DecodeNumber';
+import { applyTilt, resetTilt } from '../../lib/tilt';
 import './CompactOurImpact.css';
 
 interface ImpactCardItem {
@@ -81,10 +82,12 @@ export default function CompactOurImpact() {
     card.style.setProperty('--pointer-x', `${x}px`);
     card.style.setProperty('--pointer-y', `${y}px`);
     card.dataset.pointerActive = 'true';
+    applyTilt(card, e.clientX, e.clientY, 10);
   };
 
   const handleCardPointerLeave = (e: React.PointerEvent<HTMLElement>) => {
     delete e.currentTarget.dataset.pointerActive;
+    resetTilt(e.currentTarget);
   };
 
   // Magic Bento interactive click ripple wave
@@ -133,6 +136,7 @@ export default function CompactOurImpact() {
                 style={
                   {
                     '--card-accent': card.accent,
+                    '--card-tint': card.badgeBg,
                     '--spotlight-color': `${card.accent}18`
                   } as React.CSSProperties
                 }
@@ -145,16 +149,13 @@ export default function CompactOurImpact() {
               >
                 {/* Top Row: Icon Badge on Left, Category Tag on Right */}
                 <div className="impact-card-topline">
-                  <div
-                    className="impact-icon-badge"
-                    style={{ background: card.badgeBg, color: card.badgeColor }}
-                    aria-hidden="true"
-                  >
-                    <IconComponent size={20} strokeWidth={2.2} />
+                  <div className="impact-icon-badge" aria-hidden="true">
+                    <IconComponent size={21} strokeWidth={2.3} />
                   </div>
                   <span className="impact-category-tag">{card.tag}</span>
                 </div>
 
+                <span className="impact-card-glare" aria-hidden="true" />
                 {/* Bottom: Big Stat, Label, Subtext */}
                 <div className="impact-card-body">
                   <DecodeNumber className="impact-big-stat" value={card.number} duration={500} replayKey={replay[card.id] || 0} />

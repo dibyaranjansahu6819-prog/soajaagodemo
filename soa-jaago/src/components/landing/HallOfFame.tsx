@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, Award, Clock, Star, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { LEGENDS, VERIFIED_RECORDS } from '../../data/mockData';
+import { Trophy, Star, UserRound } from 'lucide-react';
+import { LEGENDS } from '../../data/mockData';
+import MagicBento from '../ui/MagicBento';
 import './HallOfFame.css';
 
 interface LeaderboardLegend {
@@ -38,6 +39,14 @@ const ENRICHED_LEGENDS: LeaderboardLegend[] = [
     deptBadge: 'ITER ECE',
     delta: { type: 'up', val: 1 }
   }
+];
+
+/** Portrait slots — fill `image` and `name` as photos of honoured people arrive. */
+const HONOUR_SLOTS: { id: string; role: string; name: string; image?: string; accent: string }[] = [
+  { id: 'h1', role: 'Founding Patron', name: 'To be announced', accent: '#245BC1' },
+  { id: 'h2', role: 'Faculty Mentor', name: 'To be announced', accent: '#f59e0b' },
+  { id: 'h3', role: 'Community Leader', name: 'To be announced', accent: '#16a34a' },
+  { id: 'h4', role: 'Distinguished Guest', name: 'To be announced', accent: '#8b5cf6' }
 ];
 
 export default function HallOfFame() {
@@ -147,7 +156,7 @@ export default function HallOfFame() {
 
                   <div className="hof-champ-metric">
                     <Star size={13} className="hof-star" />
-                    <span>{champ.score} pts</span>
+                    <span>{champ.missions} missions</span>
                   </div>
 
                   {/* Refined Frosted Metallic Pedestal Step */}
@@ -160,169 +169,33 @@ export default function HallOfFame() {
             </div>
           </div>
 
-          {/* Lower Rankings Table / List */}
-          <div className="hof-rankings-table">
-            <div className="hof-table-header">
-              <span className="col-rank">Rank</span>
-              <span className="col-user">Legend & Department</span>
-              <span className="col-hours">Verified Hours</span>
-              <span className="col-points">Impact Score</span>
-            </div>
-
-            <div className="hof-table-rows">
-              {ENRICHED_LEGENDS.map((legend, idx) => (
-                <div key={legend.id} className={`hof-table-row ${idx === 0 ? 'top-row' : ''}`}>
-                  <div className="col-rank">
-                    <div className="rank-wrapper">
-                      {idx === 0 ? (
-                        <span className="rank-badge gold">1</span>
-                      ) : idx === 1 ? (
-                        <span className="rank-badge silver">2</span>
-                      ) : idx === 2 ? (
-                        <span className="rank-badge bronze">3</span>
-                      ) : (
-                        <span className="rank-num">#{idx + 1}</span>
-                      )}
-
-                      {/* Rank Delta Indicator */}
-                      <span className={`rank-delta ${legend.delta.type}`}>
-                        {legend.delta.type === 'up' && (
-                          <>
-                            <TrendingUp size={11} strokeWidth={3} />
-                            <span>{legend.delta.val}</span>
-                          </>
-                        )}
-                        {legend.delta.type === 'down' && (
-                          <>
-                            <TrendingDown size={11} strokeWidth={3} />
-                            <span>{legend.delta.val}</span>
-                          </>
-                        )}
-                        {legend.delta.type === 'same' && (
-                          <Minus size={11} strokeWidth={3} />
-                        )}
+          {/* Honour Wall — portrait slots for distinguished people (images added later) */}
+          <div className="hof-honour-wall">
+            <div className="hof-podium-label">HONOUR WALL</div>
+            <MagicBento columns={4} rowHeight={260} gap={16} radius={18} className="hof-honour-grid">
+              {HONOUR_SLOTS.map((slot) => (
+                <article
+                  key={slot.id}
+                  className="magic-bento-card hof-honour-card"
+                  style={{ '--card-accent': slot.accent } as React.CSSProperties}
+                >
+                  <span className="magic-bento-card__glare" aria-hidden="true" />
+                  <div className="hof-honour-card__frame">
+                    {slot.image ? (
+                      <img src={slot.image} alt={slot.name} loading="lazy" />
+                    ) : (
+                      <span className="hof-honour-card__placeholder" aria-hidden="true">
+                        <UserRound size={34} strokeWidth={1.6} />
                       </span>
-                    </div>
+                    )}
                   </div>
-
-                  <div className="col-user">
-                    <img
-                      src={legend.avatar}
-                      alt={legend.name}
-                      className="row-avatar"
-                      loading="lazy"
-                    />
-                    <div className="row-user-details">
-                      <div className="row-name-line">
-                        <span className="row-name">{legend.name}</span>
-                        <span className="row-dept-chip">{legend.deptBadge}</span>
-                      </div>
-                      <div className="row-quote">{legend.quote}</div>
-                    </div>
+                  <div className="hof-honour-card__meta">
+                    <span className="hof-honour-card__role">{slot.role}</span>
+                    <span className="hof-honour-card__name">{slot.name}</span>
                   </div>
-
-                  <div className="col-hours">
-                    <div className="hours-val">
-                      <Clock size={13} className="text-slate-400" />
-                      <span>{legend.hours} hrs</span>
-                    </div>
-                    {/* Visual Capacity Bar */}
-                    <div className="mini-progress-track">
-                      <div
-                        className="mini-progress-fill hours-fill"
-                        style={{ width: `${Math.min(100, (legend.hours / 400) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="col-points">
-                    <div className="points-val">
-                      <Award size={14} className="text-amber-500" />
-                      <strong>{legend.score}</strong>
-                    </div>
-                    {/* Visual Score Bar */}
-                    <div className="mini-progress-track">
-                      <div
-                        className="mini-progress-fill score-fill"
-                        style={{ width: `${Math.min(100, (legend.score / 1000) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
+                </article>
               ))}
-
-              {/* Verified Records from Faculty Database */}
-              {VERIFIED_RECORDS.slice(0, 2).map((rec, i) => {
-                const rankNum = ENRICHED_LEGENDS.length + i + 1;
-                return (
-                  <div key={`rec-${i}`} className="hof-table-row">
-                    <div className="col-rank">
-                      <div className="rank-wrapper">
-                        <span className="rank-num">#{rankNum}</span>
-                        <span className="rank-delta up">
-                          <TrendingUp size={11} strokeWidth={3} />
-                          <span>{i === 0 ? 3 : 1}</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="col-user">
-                      <div className="row-avatar-initials">
-                        {rec.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')}
-                      </div>
-                      <div className="row-user-details">
-                        <div className="row-name-line">
-                          <span className="row-name">{rec.name}</span>
-                          <span className="row-dept-chip">{rec.categoryOrg}</span>
-                          <span
-                            className="row-pillar-chip"
-                            style={{
-                              backgroundColor: `${rec.topPillarColor}15`,
-                              color: rec.topPillarColor,
-                              borderColor: `${rec.topPillarColor}35`
-                            }}
-                          >
-                            {rec.topPillar}
-                          </span>
-                        </div>
-                        <div className="row-quote">
-                          {rec.categoryOrg} • {rec.initiatives} completed community initiatives
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="col-hours">
-                      <div className="hours-val">
-                        <Clock size={13} className="text-slate-400" />
-                        <span>{rec.verifiedHours} hrs</span>
-                      </div>
-                      <div className="mini-progress-track">
-                        <div
-                          className="mini-progress-fill hours-fill"
-                          style={{ width: `${Math.min(100, (rec.verifiedHours / 400) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="col-points">
-                      <div className="points-val">
-                        <Award size={14} className="text-blue-500" />
-                        <strong>{rec.verifiedHours * 10}</strong>
-                      </div>
-                      <div className="mini-progress-track">
-                        <div
-                          className="mini-progress-fill score-fill"
-                          style={{ width: `${Math.min(100, ((rec.verifiedHours * 10) / 1000) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            </MagicBento>
           </div>
         </div>
       </div>

@@ -1,5 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { ReactNode, KeyboardEvent, MouseEvent } from 'react';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { applyTilt, resetTilt } from '../../lib/tilt';
 import './MagicBento.css';
 
 export interface MagicBentoCardProps {
@@ -19,7 +21,7 @@ export function MagicBentoCard({
   title,
   metric,
   description,
-  icon = '✦',
+  icon = <Sparkles size={20} strokeWidth={2.2} />,
   accent = '#245BC1',
   className = '',
   onClick,
@@ -42,6 +44,7 @@ export function MagicBentoCard({
       } : undefined}
     >
       <span className="magic-bento-card__aura" aria-hidden="true" />
+      <span className="magic-bento-card__glare" aria-hidden="true" />
       <div className="magic-bento-card__topline">
         {eyebrow && <span className="magic-bento-card__eyebrow">{eyebrow}</span>}
         <span className="magic-bento-card__icon" aria-hidden="true">{icon}</span>
@@ -52,7 +55,11 @@ export function MagicBentoCard({
         {description && <p>{description}</p>}
         {children}
       </div>
-      {clickable && <span className="magic-bento-card__corner" aria-hidden="true">↗</span>}
+      {clickable && (
+        <span className="magic-bento-card__corner" aria-hidden="true">
+          <ArrowUpRight size={16} strokeWidth={2.4} />
+        </span>
+      )}
     </article>
   );
 }
@@ -98,11 +105,19 @@ export default function MagicBento({
   theme = 'light',
   className = ''
 }: MagicBentoProps) {
+  const lastCard = useRef<HTMLElement | null>(null);
+
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (!enableBorderGlow && !enableSpotlight) return;
     if (event.pointerType === 'touch') return;
     const card = (event.target as HTMLElement).closest?.('.magic-bento-card') as HTMLElement | null;
+    if (lastCard.current && lastCard.current !== card) {
+      resetTilt(lastCard.current);
+      delete lastCard.current.dataset.pointerActive;
+    }
+    lastCard.current = card;
     if (!card) return;
+    applyTilt(card, event.clientX, event.clientY, 9);
     const rect = card.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
@@ -114,7 +129,11 @@ export default function MagicBento({
 
   const handlePointerLeave = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const cards = event.currentTarget.querySelectorAll('.magic-bento-card');
-    cards.forEach((card) => { delete (card as HTMLElement).dataset.pointerActive; });
+    cards.forEach((card) => {
+      delete (card as HTMLElement).dataset.pointerActive;
+      resetTilt(card as HTMLElement);
+    });
+    lastCard.current = null;
   }, []);
 
   const handleClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {

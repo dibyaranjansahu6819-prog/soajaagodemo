@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
-import { Calendar, MapPin, Phone, ChevronLeft } from 'lucide-react';
+import { Calendar, MapPin, Phone, ChevronLeft, BookOpen, Users, School } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
-import { EVENTS } from '../data/mockData';
+import { EVENTS, TODAY_TEACHING_LOG } from '../data/mockData';
 import './EventDetailPage.css';
 
 export default function EventDetailPage() {
@@ -41,6 +41,41 @@ export default function EventDetailPage() {
               <div className="ed-meta-item"><Phone size={16} /> <span>{event.contact}</span></div>
             </div>
             <p className="ed-desc">{event.description}</p>
+
+            {event.id === 'e0' && (
+              <section className="ed-teach" aria-labelledby="ed-teach-title">
+                <div className="ed-teach__head">
+                  <h2 id="ed-teach-title">
+                    <BookOpen size={18} /> What we taught today
+                  </h2>
+                  <span>
+                    {TODAY_TEACHING_LOG.reduce((n, t) => n + t.children, 0)} children ·{' '}
+                    {TODAY_TEACHING_LOG.reduce((n, t) => n + t.volunteers, 0)} volunteers
+                  </span>
+                </div>
+                <ol className="ed-teach__list">
+                  {TODAY_TEACHING_LOG.map((t) => (
+                    <li key={t.id} className={`is-${t.status.toLowerCase()}`}>
+                      <span className="ed-teach__time">{t.time}</span>
+                      <div className="ed-teach__body">
+                        <strong>
+                          {t.subject} — {t.topic}
+                        </strong>
+                        <span>
+                          <School size={13} /> {t.school}, {t.village}
+                        </span>
+                        <span>
+                          <Users size={13} /> {t.volunteers} volunteers · {t.children} children
+                        </span>
+                      </div>
+                      <span className="ed-teach__status">
+                        {t.status === 'DONE' ? 'Done' : t.status === 'IN_PROGRESS' ? 'In class now' : 'Up next'}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             {event.volunteers && (
               <div className="ed-volunteers">
                 <span className="ed-vol-label">Volunteers: {event.volunteers.current} / {event.volunteers.total}</span>

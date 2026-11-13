@@ -515,6 +515,7 @@ export default function ElectricBorder({
     };
 
     const spawnArc = (now: number, near: number | null) => {
+      const s = settingsRef.current;
       const span = Math.min(path.perimeter * 0.3, 60 + Math.random() * 90);
       const start = near ?? Math.random() * path.perimeter;
       const from = start - span * (0.2 + Math.random() * 0.6);
