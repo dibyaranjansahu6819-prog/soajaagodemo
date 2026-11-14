@@ -1,8 +1,7 @@
 import { Compass, CalendarDays, ChevronRight, Megaphone, Clock, QrCode, MapPin, Users } from 'lucide-react';
 import EyesButton from '../../components/ui/EyesButton';
 import { OFFICIAL_UPDATES } from '../../data/communityData';
-import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
-import PillarRadar from './PillarRadar';
+import { tierFor, COMMITMENTS } from '../memberImpact';
 import { completionPercent } from '../memberAuth';
 import { MEMBER_LABEL, SectionHead, greeting, STATUS_LABEL } from './shared';
 import type { DashCtx, OppView } from './shared';
@@ -123,20 +122,6 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
           </section>
         );
       })()}
-
-      {/* Your balance across JAAGO's eight pillars */}
-      <section className="mdp-card mdp-home__radar">
-        <SectionHead
-          title="Your 8-pillar balance"
-          sub="Verified points in each of JAAGO's eight pillars — fill the gaps with the opportunities below"
-          action={
-            <button className="mdp-link" onClick={() => go('impact')}>
-              My impact <ChevronRight size={14} />
-            </button>
-          }
-        />
-        <PillarRadar points={pillarPoints(stats.verified)} />
-      </section>
 
       {/* Opportunities live on Home — no separate tab */}
       <OpportunitiesTab ctx={ctx} view={view} setView={setView} embedded />

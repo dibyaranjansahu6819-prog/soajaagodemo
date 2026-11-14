@@ -270,11 +270,11 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in t
 
 | Role | Login (demo) | Workspace |
 |---|---|---|
-| **Main admin** | `main@soajaago.com` / `Main@2026` → + **face verification** step (camera preview, simulated match) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, AI-flagged content, local admin requests, hall of fame, analytics), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
+| **Main admin** | `main@soajaago.com` / `Main@2026` + **reCAPTCHA** (face verification removed) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, AI-flagged content, local admin requests, hall of fame, analytics), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
 | **Local admin — attendance team** | `attendance@soajaago.com` / `Scan@2026` | `LocalAdminDashboard` → **Scan Attendance** (`AttendanceScanner`: camera + `BarcodeDetector` where supported, manual JAAGO-ID entry everywhere, duplicate guard, live check-in list) · Settings |
 | **Local admin — event team** | `events@soajaago.com` / `Event@2026` | `LocalAdminDashboard` → **Hero Poster Updates** (poster JPG/PNG ≤ 5 MB, headline, description, LIVE/Upcoming, button label, date, time, venue, contact, live hero preview) → sent to main admin for approval · My Requests · Settings |
 
-Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), main-admin third factor verified server-side; never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and awards points.
+Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), reCAPTCHA token verified server-side (set `VITE_RECAPTCHA_SITE_KEY`; without it a demo check box is shown); never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and awards points.
 
 ## 14. Security — must be done before launch
 

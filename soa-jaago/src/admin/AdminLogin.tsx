@@ -1,8 +1,8 @@
 // SOA JAAGO — Admin portal login (separate app, port 5174 in development).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, ScanFace, ShieldCheck, Crown, QrCode, Megaphone, ArrowRight, Loader2 } from 'lucide-react';
-import CaptchaCheck from '../components/ui/CaptchaCheck';
+import { Lock, Mail, Eye, EyeOff, Crown, QrCode, Megaphone, ArrowRight, Loader2 } from 'lucide-react';
+import ReCaptcha from '../components/ui/ReCaptcha';
 import { useApp } from '../context/AppContext';
 import { checkCredentials, startAdminSession, getAdminSession, homeFor } from './adminAuth';
 import type { AdminAccount } from './adminAuth';
@@ -29,7 +29,6 @@ export default function AdminLogin() {
   const [human, setHuman] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [faceFor, setFaceFor] = useState<AdminAccount | null>(null);
 
   useEffect(() => {
     const s = getAdminSession();
@@ -50,7 +49,7 @@ export default function AdminLogin() {
     e.preventDefault();
     setError('');
     if (!human) {
-      setError('Please complete the human check first.');
+      setError('Please complete the reCAPTCHA check first.');
       return;
     }
     setBusy(true);
@@ -61,8 +60,8 @@ export default function AdminLogin() {
         setError(r.error);
         return;
       }
-      if (r.account.role === 'main-admin') setFaceFor(r.account);
-      else finish(r.account);
+      // reCAPTCHA replaces the old face-verification step for every role (incl. main admin)
+      finish(r.account);
     }, 500);
   };
 
@@ -98,9 +97,7 @@ export default function AdminLogin() {
       </div>
 
       <div className="al-main">
-        {faceFor ? (
-          <FaceStep name={faceFor.name} onDone={() => finish(faceFor)} onBack={() => setFaceFor(null)} />
-        ) : (
+        {(
           <form className="al-card" onSubmit={submit} noValidate>
             <span className="al-lock">
               <Lock size={20} />
@@ -132,7 +129,7 @@ export default function AdminLogin() {
               </div>
             </label>
 
-            <CaptchaCheck onVerified={() => setHuman(true)} />
+            <ReCaptcha onVerified={() => setHuman(true)} onExpired={() => setHuman(false)} />
 
             {error && <p className="al-error" role="alert">{error}</p>}
 
@@ -161,64 +158,6 @@ export default function AdminLogin() {
           </form>
         )}
       </div>
-    </div>
-  );
-}
-
-/** Third factor for the main admin. DEMO: camera preview + simulated match.
- *  PRODUCTION: verify a face template / passkey in a Supabase Edge Function. */
-function FaceStep({ name, onDone, onBack }: { name: string; onDone: () => void; onBack: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [cam, setCam] = useState<'off' | 'on' | 'denied'>('off');
-  const [state, setState] = useState<'idle' | 'scan' | 'ok'>('idle');
-
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    if (navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: 'user' } })
-        .then((s) => {
-          stream = s;
-          if (videoRef.current) videoRef.current.srcObject = s;
-          setCam('on');
-        })
-        .catch(() => setCam('denied'));
-    } else setCam('denied');
-    return () => stream?.getTracks().forEach((t) => t.stop());
-  }, []);
-
-  const verify = () => {
-    setState('scan');
-    window.setTimeout(() => {
-      setState('ok');
-      window.setTimeout(onDone, 700);
-    }, 1600);
-  };
-
-  return (
-    <div className="al-card al-face">
-      <span className="al-lock">
-        <ScanFace size={20} />
-      </span>
-      <h2>Face verification</h2>
-      <p className="al-sub">Step 3 of 3 for {name}. Look at the camera.</p>
-      <div className={`al-face__view is-${state}`}>
-        {cam === 'on' ? <video ref={videoRef} autoPlay muted playsInline /> : <ScanFace size={64} />}
-        <i className="al-face__ring" />
-        <i className="al-face__line" />
-        {state === 'ok' && (
-          <span className="al-face__ok">
-            <ShieldCheck size={28} />
-          </span>
-        )}
-      </div>
-      {cam === 'denied' && <p className="al-note">Camera unavailable — demo mode will simulate the match.</p>}
-      <button className="al-submit" onClick={verify} disabled={state !== 'idle'}>
-        {state === 'idle' ? 'Verify my face' : state === 'scan' ? 'Matching…' : 'Verified'}
-      </button>
-      <button className="al-back" onClick={onBack} disabled={state !== 'idle'}>
-        Use a different account
-      </button>
     </div>
   );
 }

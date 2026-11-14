@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import ShaderWaves from '../components/ui/ShaderWaves';
+import GoldButton from '../components/ui/GoldButton';
 import { GALLERY_ITEMS } from '../data/galleryData';
 import { WHY_HERO_VIDEO, REALITIES, PRINCIPLES, APPROACH, ENVISION } from '../data/aboutContent';
 import './WhyJaagoPage.css';
@@ -279,12 +280,10 @@ export default function WhyJaagoPage() {
           </h2>
           <p>Join JAAGO, pick a mission, and start with one hour.</p>
           <div className="wj-cta__actions">
-            <Link to="/login" className="wj-btn wj-btn--primary">
-              Join JAAGO <ArrowRight size={18} />
-            </Link>
-            <Link to="/events" className="wj-btn wj-btn--ghost">
-              Explore missions
-            </Link>
+            <GoldButton to="/login" icon={<ArrowRight size={17} />}>
+              Join JAAGO
+            </GoldButton>
+            <GoldButton to="/events">Explore missions</GoldButton>
             <Link to="/about" className="wj-btn wj-btn--link">
               Read our story →
             </Link>

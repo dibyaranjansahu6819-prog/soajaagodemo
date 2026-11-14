@@ -328,6 +328,22 @@ export default function EventsPage() {
   const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
   const now = useNow();
   const heroRef = useRef<HTMLElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [barHidden, setBarHidden] = useState(false);
+
+  // The view bar tucks away while you scroll down through events and slides back on the way up
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const stuck = (toolbarRef.current?.getBoundingClientRect().top ?? 999) <= 70;
+      if (!stuck || y < last - 4) setBarHidden(false);
+      else if (y > last + 4) setBarHidden(true);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const pastAll = useMemo(() => [...EVENTS.filter((e) => e.status === 'COMPLETED'), ...EVENT_ARCHIVE], []);
   const liveAll = EVENTS.filter((e) => e.status === 'LIVE');
@@ -475,7 +491,7 @@ export default function EventsPage() {
       </header>
 
       {/* ═══ Toolbar: view bar (left) · theme (middle) · search (right) ═══ */}
-      <div className="ev5-toolbar" id="ev5-board">
+      <div className={`ev5-toolbar${barHidden ? ' is-hidden' : ''}`} id="ev5-board" ref={toolbarRef}>
         <div className="container ev5-toolbar__inner">
           <div className="ev5-bar" role="tablist" aria-label="Show events">
             {VIEWS.map((v) => (
@@ -500,7 +516,13 @@ export default function EventsPage() {
           </label>
 
           <div className="ev5-searchbox">
-            <input placeholder="Search..." className="ev5-input" name="text" type="text" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events or places" />
+            {/* Uiverse (jubayer-10): a blue circle that opens into a search bar */}
+            <label className={`ev5-orb${q ? ' is-filled' : ''}`}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M18.9,16.776A10.539,10.539,0,1,0,16.776,18.9l5.1,5.1L24,21.88ZM10.5,18A7.5,7.5,0,1,1,18,10.5,7.507,7.507,0,0,1,10.5,18Z" />
+              </svg>
+              <input type="text" placeholder="Search events…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events or places" />
+            </label>
             {filtering && (
               <button
                 type="button"

@@ -63,7 +63,7 @@ export default function AboutPage() {
   const progressRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState('story');
-  // Day (clouds) / night (stars) sky — remembered per visitor
+  // Day (clouds) / night (stars) sky — Our Story only, remembered per visitor
   const [night, setNight] = useState(() => {
     try {
       return localStorage.getItem('jaago_story_sky') === 'night';
@@ -79,6 +79,7 @@ export default function AboutPage() {
       /* ignore */
     }
   };
+
 
   // Reading progress bar + timeline line that draws itself as you scroll
   useEffect(() => {

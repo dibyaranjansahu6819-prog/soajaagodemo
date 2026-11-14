@@ -427,3 +427,75 @@
     min-height: 420px;
   }
 }
+
+/* ═══ v2: no blue glow on the map — a hand-cursor badge follows the pointer instead ═══ */
+.impact-map-frame::before,
+.impact-map-frame::after { display: none; }
+.impact-map-frame .jaago-leaflet-map,
+.impact-map-frame .leaflet-container { cursor: pointer; }
+.impact-map-frame .leaflet-marker-icon { cursor: pointer; }
+.map-hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 6px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(calc(var(--pointer-x) + 14px), calc(var(--pointer-y) + 14px)) scale(0.85);
+  transition: opacity 0.2s ease, transform 0.08s linear;
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.6);
+}
+.map-hand em { font-style: normal; }
+.map-hand svg { animation: mapTap 1.4s ease-in-out infinite; }
+@keyframes mapTap { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(3px) scale(0.92); } }
+.impact-map-frame[data-pointer-active='true'] .map-hand { opacity: 1; transform: translate(calc(var(--pointer-x) + 14px), calc(var(--pointer-y) + 14px)) scale(1); }
+@media (hover: none) { .map-hand { display: none; } }
+
+/* ═══ v2: Explore by theme — Uiverse "form" style (aboalsim114), in white ═══ */
+.pillar-panel {
+  perspective: 1000px;
+  transform-style: preserve-3d;
+  border: 1px solid #e3e9f3;
+  background: linear-gradient(to bottom, #ffffff, #f4f7fd);
+  box-shadow: rgba(15, 23, 42, 0.08) 0 2px 4px, rgba(15, 23, 42, 0.08) 0 7px 13px -3px, rgba(15, 23, 42, 0.06) 0 -3px 0 inset;
+  animation: pillarFormIn 0.5s ease-in-out;
+}
+@keyframes pillarFormIn { from { opacity: 0; transform: rotateX(-30deg); } to { opacity: 1; transform: rotateX(0); } }
+.pillar-filter {
+  border: 2px solid #dbe6fb;
+  border-radius: 9px;
+  background: #ffffff;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  box-shadow: rgba(15, 23, 42, 0.08) 0 2px 4px, rgba(15, 23, 42, 0.06) 0 7px 13px -3px, rgba(15, 23, 42, 0.05) 0 -3px 0 inset;
+  transition: border-color 0.3s ease-in-out, background-color 0.3s ease-in-out, transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+.pillar-filter::before,
+.pillar-filter::after { display: none; }
+.pillar-filter:hover,
+.pillar-filter:focus-visible,
+.pillar-filter[data-pointer-active='true'] {
+  border-color: #3b8df2;
+  background: rgba(59, 141, 242, 0.06);
+  transform: scale(1.04) rotateY(14deg);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12);
+  outline: none;
+}
+.pillar-filter.is-active {
+  border-color: var(--pillar-color);
+  background: color-mix(in srgb, var(--pillar-color) 9%, #ffffff);
+  box-shadow: rgba(15, 23, 42, 0.12) 0 2px 4px, 0 0 0 1.5px var(--pillar-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pillar-panel { animation: none; }
+  .pillar-filter:hover { transform: none; }
+}

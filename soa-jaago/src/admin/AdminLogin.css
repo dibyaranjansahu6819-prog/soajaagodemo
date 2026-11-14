@@ -80,3 +80,8 @@
   .al-brand { left: 24px; top: 28px; }
   .al-roles { display: none; }
 }
+
+/* reCAPTCHA (replaces main-admin face verification) */
+.recaptcha-demo { display: flex; flex-direction: column; gap: 6px; }
+.recaptcha-demo small { color: #94a3b8; font-size: 11.5px; }
+.recaptcha-box { min-height: 78px; }

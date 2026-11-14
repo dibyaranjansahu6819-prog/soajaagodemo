@@ -1,148 +1,143 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { GraduationCap, Leaf, HeartPulse, House, Users, ShieldCheck, Sparkles, Scale, RotateCcw, Timer, MousePointerClick } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Brain, Heart, RotateCcw, Play, Target, Trophy } from 'lucide-react';
 import { useStored } from './shared';
 
-/** The 8 pillars of JAAGO as card faces. */
-const PILLAR_CARDS: { id: string; name: string; icon: LucideIcon; color: string }[] = [
-  { id: 'edu', name: 'Education', icon: GraduationCap, color: '#2563eb' },
-  { id: 'env', name: 'Environment', icon: Leaf, color: '#16a34a' },
-  { id: 'hea', name: 'Health', icon: HeartPulse, color: '#dc2626' },
-  { id: 'vil', name: 'Village Development', icon: House, color: '#b45309' },
-  { id: 'wom', name: 'Women Empowerment', icon: Users, color: '#db2777' },
-  { id: 'add', name: 'Deliverance from Addiction', icon: ShieldCheck, color: '#0891b2' },
-  { id: 'sel', name: 'Self-Refinement', icon: Sparkles, color: '#7c3aed' },
-  { id: 'cus', name: 'Eradication of Evil Customs', icon: Scale, color: '#475569' },
-];
+/**
+ * Memory Match — pattern recall.
+ * A few tiles light up for a moment; then tap the same tiles from memory.
+ * Every cleared level adds one tile (and the board grows), you have 3 lives,
+ * and only your own best level is kept — "beat yesterday's you" brings people back.
+ */
+const LIVES = 3;
+const sizeFor = (level: number) => (level <= 3 ? 3 : level <= 7 ? 4 : 5); // 3×3 → 4×4 → 5×5
+const countFor = (level: number) => Math.min(level + 2, sizeFor(level) ** 2 - 2);
+const showMsFor = (n: number) => 900 + n * 160;
 
-interface Card {
-  key: number;
-  pid: string;
+function pickPattern(level: number): number[] {
+  const cells = sizeFor(level) ** 2;
+  const set = new Set<number>();
+  while (set.size < countFor(level)) set.add(Math.floor(Math.random() * cells));
+  return [...set];
 }
 
-const shuffle = (): Card[] => {
-  const deck = PILLAR_CARDS.flatMap((p, i) => [
-    { key: i * 2, pid: p.id },
-    { key: i * 2 + 1, pid: p.id },
-  ]);
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  return deck;
-};
+const MILESTONES = [5, 8, 12, 15];
 
-/** Memory game: find the 8 pillar pairs. Only your own best is kept. */
 export default function MemoryGame({ onWin }: { onWin: () => void }) {
-  const [deck, setDeck] = useState<Card[]>(shuffle);
-  const [up, setUp] = useState<number[]>([]); // indexes currently face-up (max 2)
-  const [matched, setMatched] = useState<Set<string>>(new Set());
-  const [moves, setMoves] = useState(0);
-  const [start, setStart] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const [lastMatch, setLastMatch] = useState<string | null>(null);
-  const [best, setBest] = useStored<number>('jaago_memory_best', 0);
-  const lock = useRef(false);
-  const won = matched.size === PILLAR_CARDS.length;
-  const byId = useMemo(() => Object.fromEntries(PILLAR_CARDS.map((p) => [p.id, p])), []);
+  const [phase, setPhase] = useState<'ready' | 'show' | 'input' | 'cleared' | 'over'>('ready');
+  const [level, setLevel] = useState(1);
+  const [lives, setLives] = useState(LIVES);
+  const [pattern, setPattern] = useState<number[]>([]);
+  const [hits, setHits] = useState<number[]>([]);
+  const [miss, setMiss] = useState<number | null>(null);
+  const [best, setBest] = useStored<number>('jaago_memory_level', 0);
+  const timer = useRef<number | undefined>(undefined);
+  const size = sizeFor(level);
 
-  useEffect(() => {
-    if (!start || won) return;
-    const t = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(t);
-  }, [start, won]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  useEffect(() => {
-    if (!won) return;
-    if (!best || moves < best) setBest(moves);
-    onWin();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [won]);
+  const showLevel = (lv: number) => {
+    const p = pickPattern(lv);
+    setLevel(lv);
+    setPattern(p);
+    setHits([]);
+    setMiss(null);
+    setPhase('show');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setPhase('input'), showMsFor(p.length));
+  };
 
-  const flip = (i: number) => {
-    if (lock.current || up.includes(i) || matched.has(deck[i].pid) || won) return;
-    if (!start) setStart(Date.now());
-    const next = [...up, i];
-    setUp(next);
-    if (next.length < 2) return;
-    setMoves((m) => m + 1);
-    const [a, b] = next;
-    if (deck[a].pid === deck[b].pid) {
-      setMatched((s) => new Set(s).add(deck[a].pid));
-      setLastMatch(deck[a].pid);
-      setUp([]);
+  const start = () => {
+    setLives(LIVES);
+    showLevel(1);
+  };
+
+  const tap = (i: number) => {
+    if (phase !== 'input' || hits.includes(i)) return;
+    if (pattern.includes(i)) {
+      const next = [...hits, i];
+      setHits(next);
+      if (next.length === pattern.length) {
+        setPhase('cleared');
+        if (level > best) setBest(level);
+        timer.current = window.setTimeout(() => showLevel(level + 1), 900);
+      }
     } else {
-      lock.current = true;
-      window.setTimeout(() => {
-        setUp([]);
-        lock.current = false;
-      }, 850);
+      setMiss(i);
+      const left = lives - 1;
+      setLives(left);
+      if (left <= 0) {
+        setPhase('over');
+        onWin(); // a finished run counts toward today's streak
+      } else {
+        // replay the same level with a fresh pattern
+        timer.current = window.setTimeout(() => showLevel(level), 750);
+        setPhase('cleared');
+      }
     }
   };
 
-  const restart = () => {
-    setDeck(shuffle());
-    setUp([]);
-    setMatched(new Set());
-    setMoves(0);
-    setStart(null);
-    setLastMatch(null);
-  };
+  const goal = Math.max(best + 1, 3);
+  const nextMilestone = MILESTONES.find((m) => m > best);
 
-  const secs = start ? Math.round(((won ? now : Date.now()) - start) / 1000) : 0;
+  if (phase === 'ready' || phase === 'over') {
+    const reached = phase === 'over' ? level - (hits.length === pattern.length ? 0 : 1) : 0;
+    return (
+      <div className="pr2 pr2--ready">
+        <span className="pr2-badge">
+          <Brain size={30} />
+        </span>
+        {phase === 'over' ? (
+          <>
+            <strong className="pr2-big">Level {Math.max(1, reached)}</strong>
+            <p>{reached >= best && reached > 0 ? 'A new personal best!' : `Your best is level ${best}.`} Come back tomorrow and beat it.</p>
+          </>
+        ) : (
+          <p>Tiles light up for a moment. Tap the same tiles from memory. Each level adds one more tile — you have {LIVES} lives.</p>
+        )}
+        <div className="pr2-goals">
+          <span>
+            <Target size={14} /> Today’s goal: level {goal}
+          </span>
+          {nextMilestone && (
+            <span>
+              <Trophy size={14} /> Next badge at level {nextMilestone}
+            </span>
+          )}
+        </div>
+        <button className="mdx-btn" onClick={start}>
+          {phase === 'over' ? <RotateCcw size={15} /> : <Play size={15} />} {phase === 'over' ? 'Play again' : 'Start'}
+        </button>
+        {best > 0 && <small>Personal best: level {best}</small>}
+      </div>
+    );
+  }
 
   return (
-    <div className="mg">
-      <div className="mg-top">
-        <span>
-          <MousePointerClick size={15} /> {moves} moves
+    <div className="pr2">
+      <div className="pr2-top">
+        <span>Level {level}</span>
+        <span className="pr2-lives" aria-label={`${lives} lives left`}>
+          {Array.from({ length: LIVES }, (_, k) => (
+            <Heart key={k} size={16} className={k < lives ? 'is-on' : ''} />
+          ))}
         </span>
-        <span>
-          <Timer size={15} /> {secs}s
-        </span>
-        <span>
-          {matched.size}/{PILLAR_CARDS.length} pillars
-        </span>
-        <button className="mdp-link" onClick={restart}>
-          <RotateCcw size={14} /> Shuffle
-        </button>
+        <span className="pr2-hint">{phase === 'show' ? 'Watch…' : phase === 'input' ? `Tap ${pattern.length - hits.length} more` : hits.length === pattern.length ? 'Perfect!' : 'Oops — new pattern'}</span>
       </div>
-
-      <div className="mg-grid" role="grid" aria-label="Memory cards">
-        {deck.map((c, i) => {
-          const p = byId[c.pid];
-          const open = up.includes(i) || matched.has(c.pid);
+      <div className={`pr2-grid is-${phase}`} style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }} role="grid" aria-label="Memory pattern">
+        {Array.from({ length: size * size }, (_, i) => {
+          const lit = (phase === 'show' && pattern.includes(i)) || hits.includes(i);
           return (
             <button
-              key={c.key}
+              key={`${level}-${i}`}
               type="button"
-              className={`mg-card${open ? ' is-open' : ''}${matched.has(c.pid) ? ' is-matched' : ''}`}
-              style={{ ['--c' as string]: p.color }}
-              onClick={() => flip(i)}
-              aria-label={open ? p.name : 'Hidden card'}
-              aria-pressed={open}
-            >
-              <span className="mg-card__inner">
-                <span className="mg-card__back">
-                  <img src="/images/jaago-logo.png" alt="" />
-                </span>
-                <span className="mg-card__front">
-                  <p.icon size={26} />
-                  <small>{p.name}</small>
-                </span>
-              </span>
-            </button>
+              className={`pr2-cell${lit ? ' is-lit' : ''}${miss === i ? ' is-miss' : ''}`}
+              onClick={() => tap(i)}
+              disabled={phase !== 'input'}
+              aria-label={`Tile ${i + 1}`}
+            />
           );
         })}
       </div>
-
-      <p className="mg-msg" aria-live="polite">
-        {won
-          ? `All eight pillars matched in ${moves} moves and ${secs}s${best === moves ? ' — a new personal best!' : best ? ` · your best is ${best} moves` : ''}`
-          : lastMatch
-            ? `Matched: ${byId[lastMatch].name}`
-            : 'Flip two cards to find a matching pillar.'}
-      </p>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import 'leaflet/dist/leaflet.css';
 import { initiatives, pillars } from '../../data/initiatives';
 import type { InitiativeItem } from '../../data/initiatives';
+import { Pointer } from 'lucide-react';
 import './ImpactMap.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -170,6 +171,12 @@ export default function ImpactMap({ activePillar, onSelectPillar }: ImpactMapPro
             );
           })}
         </MapContainer>
+
+        {/* Hand cursor badge that follows the pointer over the map (replaces the blue glow) */}
+        <span className="map-hand" aria-hidden="true">
+          <Pointer size={18} strokeWidth={2.4} />
+          <em>Tap a pin</em>
+        </span>
 
         <div className="map-bottom-note">
           <span>Drag to explore</span>

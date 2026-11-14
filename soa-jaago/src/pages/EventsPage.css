@@ -361,3 +361,13 @@
 .ev5-stage { max-width: 560px; }
 .ev5-stage__floor { display: none; }
 @media (max-width: 980px) { .ev5-hero { min-height: 0; } .ev5-hero__photo { object-position: 55% bottom; } }
+
+/* ═══ v3: view bar hides on scroll down · expanding search orb ═══ */
+.ev5-toolbar { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; }
+.ev5-toolbar.is-hidden { transform: translateY(-120%); opacity: 0; pointer-events: none; }
+.ev5-orb { display: flex; width: 54px; height: 54px; align-items: center; overflow: hidden; padding: 0 16px; border-radius: 999px; background: #4070f4; box-shadow: 2px 2px 20px rgba(0, 0, 0, 0.08), 0 10px 22px -12px rgba(64, 112, 244, 0.9); cursor: text; transition: width 0.3s ease; }
+.ev5-orb svg { flex: none; fill: #fff; }
+.ev5-orb input { width: 100%; min-width: 0; padding: 0 12px; border: 0; outline: none; background: transparent; color: #fff; font: inherit; font-size: 17px; }
+.ev5-orb input::placeholder { color: rgba(255, 255, 255, 0.75); }
+.ev5-orb:hover, .ev5-orb:focus-within, .ev5-orb.is-filled { width: 270px; }
+@media (max-width: 640px) { .ev5-orb, .ev5-orb:hover, .ev5-orb:focus-within, .ev5-orb.is-filled { width: 100%; } }

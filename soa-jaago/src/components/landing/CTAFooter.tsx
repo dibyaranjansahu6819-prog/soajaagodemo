@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowUp, Mail, Phone, MapPin } from 'lucide-react';
-import SlideButton from '../ui/SlideButton';
+import { ArrowUp, ArrowRight, Mail, Phone, MapPin } from 'lucide-react';
+import GoldButton from '../ui/GoldButton';
 import './CTAFooter.css';
 
 interface FooterLink {
@@ -87,7 +87,7 @@ export default function CTAFooter() {
       <section className="cta-banner">
         <div className="container cta-banner__inner">
           <h2>Join <span>800+</span> JAAGO volunteers and make a real difference in people's lives.</h2>
-          <Link to="/login" className="btn btn-primary btn-lg">Join JAAGO Now →</Link>
+          <GoldButton to="/login" icon={<ArrowRight size={17} />}>Join JAAGO now</GoldButton>
         </div>
       </section>
 
@@ -157,9 +157,9 @@ export default function CTAFooter() {
           </div>
 
           <div className="jf-totop-wrap">
-            <SlideButton tone="navy" shine onClick={toTop} icon={<ArrowUp size={18} />}>
+            <GoldButton onClick={toTop} icon={<ArrowUp size={17} />}>
               Back to top
-            </SlideButton>
+            </GoldButton>
           </div>
         </div>
       </footer>

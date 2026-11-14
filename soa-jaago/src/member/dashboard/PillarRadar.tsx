@@ -78,20 +78,41 @@ export default function PillarRadar({ points }: { points: Record<Pillar, number>
       <div className="pr-chart">
         <svg viewBox="0 0 400 400" role="img" aria-label={`Contribution across JAAGO's eight pillars. Strongest: ${strongest.p}.`}>
           <defs>
-            <radialGradient id="pr-fill" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.15" />
-              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.42" />
+            {/* cyan → royal blue */}
+            <linearGradient id="pr-fill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.55" />
+              <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id="pr-stroke" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#06b6d4" />
+              <stop offset="100%" stopColor="#1d4ed8" />
+            </linearGradient>
+            <radialGradient id="pr-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.22" />
+              <stop offset="60%" stopColor="#38bdf8" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="pr-beam" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
               <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.55" />
             </linearGradient>
-            <filter id="pr-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="5" result="b" />
-              <feComposite in="SourceGraphic" in2="b" operator="over" />
+            <filter id="pr-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b" />
+              <feFlood floodColor="#22d3ee" floodOpacity="0.55" />
+              <feComposite in2="b" operator="in" result="g" />
+              <feMerge>
+                <feMergeNode in="g" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
             </filter>
           </defs>
 
+          {/* soft cyan halo + alternating bands */}
+          <circle cx={C} cy={C} r={R + 24} fill="url(#pr-halo)" />
+          {[...RINGS].reverse().map((f, k) => (
+            <polygon key={`band-${f}`} className={`pr-band${k % 2 ? ' is-alt' : ''}`} points={PILLARS.map((_, i) => pt(i, R * f)).map((p) => `${p.x},${p.y}`).join(' ')} />
+          ))}
           {/* grid */}
           {RINGS.map((f) => (
             <polygon key={f} className="pr-ring" points={PILLARS.map((_, i) => pt(i, R * f)).map((p) => `${p.x},${p.y}`).join(' ')} />
@@ -113,7 +134,7 @@ export default function PillarRadar({ points }: { points: Record<Pillar, number>
           {/* the member's shape */}
           {shown && (
             <>
-              <polygon className="pr-shape" points={poly} fill="url(#pr-fill)" filter="url(#pr-glow)" />
+              <polygon className="pr-shape" points={poly} fill="url(#pr-fill)" stroke="url(#pr-stroke)" filter="url(#pr-glow)" />
               {shape.map((p, i) => (
                 <circle
                   key={PILLARS[i]}

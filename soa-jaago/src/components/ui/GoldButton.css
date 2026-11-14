@@ -1,0 +1,42 @@
+/* Gold sweep button (Uiverse.io by vinodjangid07): a moving gold gradient rim around a black face */
+.gold-btn {
+  position: relative;
+  display: inline-flex;
+  min-width: 150px;
+  height: 48px;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 2.5px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(to right, #77530a, #ffd277, #77530a, #77530a, #ffd277, #77530a);
+  background-size: 250%;
+  background-position: left;
+  color: #ffd277;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-position 1s, transform 0.15s;
+  box-shadow: 0 12px 26px -14px rgba(119, 83, 10, 0.9);
+}
+.gold-btn__face {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  border-radius: 9.5px;
+  background-color: rgba(0, 0, 0, 0.86);
+  color: #ffd277;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: background-color 1s;
+}
+.gold-btn:hover { background-position: right; }
+.gold-btn:hover .gold-btn__face { background-color: rgba(0, 0, 0, 0.76); }
+.gold-btn:active { transform: scale(0.95); }
+.gold-btn:focus-visible { outline: 3px solid #ffd277; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .gold-btn { transition-duration: 0.2s; } }
