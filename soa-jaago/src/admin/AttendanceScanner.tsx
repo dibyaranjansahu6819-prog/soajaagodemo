@@ -6,10 +6,30 @@ import { Camera, CameraOff, CheckCircle2, XCircle, Keyboard, Users } from 'lucid
 import { parseAttendanceQR } from './adminAuth';
 import './adminPanels.css';
 
-interface Checkin {
+export interface Checkin {
   jaagoId: string;
   at: string;
   points: number;
+}
+
+const CHECKINS_KEY = 'jaago_checkins';
+const dayKey = () => new Date().toISOString().slice(0, 10);
+
+/** Today's check-ins on this device (kept so the attendance team's Today screen can show them). */
+export function readCheckins(): Checkin[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}');
+    return raw.date === dayKey() ? raw.list || [] : [];
+  } catch {
+    return [];
+  }
+}
+function saveCheckins(list: Checkin[]) {
+  try {
+    localStorage.setItem(CHECKINS_KEY, JSON.stringify({ date: dayKey(), list }));
+  } catch {
+    /* ignore */
+  }
 }
 
 interface BarcodeDetectorLike {
@@ -21,12 +41,12 @@ const POINTS = 30;
 export default function AttendanceScanner({ eventName, capacity }: { eventName: string; capacity: number }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const seen = useRef<Set<string>>(new Set());
+  const seen = useRef<Set<string>>(new Set(readCheckins().map((c) => c.jaagoId)));
   const [camOn, setCamOn] = useState(false);
   const [camMsg, setCamMsg] = useState('');
   const [manual, setManual] = useState('');
   const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
-  const [list, setList] = useState<Checkin[]>([]);
+  const [list, setList] = useState<Checkin[]>(readCheckins);
 
   const record = (raw: string) => {
     const parsed = parseAttendanceQR(raw);
@@ -40,7 +60,11 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
     }
     seen.current.add(parsed.jaagoId);
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    setList((l) => [{ jaagoId: parsed.jaagoId, at: time, points: POINTS }, ...l]);
+    setList((l) => {
+      const next = [{ jaagoId: parsed.jaagoId, at: time, points: POINTS }, ...l];
+      saveCheckins(next);
+      return next;
+    });
     setLast({ ok: true, text: `${parsed.jaagoId} marked present · +${POINTS} pts` });
     try {
       navigator.vibrate?.(80);

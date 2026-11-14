@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GraduationCap, House, HandHeart, ArrowLeft, Loader2, ShieldCheck, Quote, CircleCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import CaptchaCheck from '../components/ui/CaptchaCheck';
+import AuroraBackground from '../components/ui/AuroraBackground';
 import { googleSignIn, startSession } from '../member/memberAuth';
 import './LoginPage.css';
 
@@ -83,7 +84,7 @@ export default function LoginPage() {
       </aside>
 
       {/* ===== Form panel ===== */}
-      <main className="lp-form">
+      <AuroraBackground className="lp-form" role="main">
         <div className="lp-card">
           <Link to="/" className="lp-back">
             <ArrowLeft size={15} /> Back to home
@@ -145,7 +146,7 @@ export default function LoginPage() {
             their dashboard.
           </p>
         </div>
-      </main>
+      </AuroraBackground>
     </div>
   );
 }

@@ -7,9 +7,12 @@
   --os-blue: #2563eb;
   --os-paper: #fbfaf7;
   --os-serif: 'Playfair Display', 'Bodoni Moda', Georgia, serif;
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background: var(--os-paper);
+  background: transparent; /* the sky shader shows through */
   color: var(--os-ink);
+  transition: color 0.6s ease;
 }
 
 .os-container {
@@ -822,15 +825,54 @@
   .os-timeline::after { left: 70px; }
 }
 
+/* Reduced motion: the one-time entrance reveals (words rising, photos unmasking) still play
+   when you open Our Story; only the endless loops (shimmer, slow photo drift) stop. */
 @media (prefers-reduced-motion: reduce) {
-  .os-hero__title .os-word > span,
-  .os-photo,
-  .os-photo img,
-  .os-hero .os-kicker,
-  .os-lede,
-  .os-toc,
-  .os-hero__caption,
-  .os-hero__title em { animation: none; transform: none; clip-path: none; }
-  .os-doc-photo img { clip-path: none; transform: none; }
-  .os-timeline li > * { opacity: 1; }
+  .os-photo img { animation: osKenBurns 2.2s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: inherit; }
+  .os-hero__title em { animation: none; }
 }
+
+
+/* ═══ Sky background (day clouds / night stars) + switch ═══ */
+.os-sky { position: fixed; inset: 0; z-index: -1; background: #8fcde6; }
+.our-story.is-night .os-sky { background: #070d22; }
+.os-theme { position: fixed; top: 84px; right: 22px; z-index: 60; filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.25)); }
+.os-theme .theme-switch { --toggle-size: 20px; }
+@media (max-width: 640px) { .os-theme { top: 76px; right: 12px; } .os-theme .theme-switch { --toggle-size: 16px; } }
+
+/* Day: soften the clouds behind long text so it stays easy to read */
+.os-section, .os-hero__copy { position: relative; }
+.os-prose p, .os-hero__caption { text-shadow: 0 1px 12px rgba(255, 255, 255, 0.55); }
+
+/* Night: light text on the night sky, dark glass cards */
+.our-story.is-night {
+  --os-ink: #eef2ff;
+  --os-muted: #c3cde3;
+  --os-line: rgba(226, 232, 240, 0.16);
+  --os-blue: #93c5fd;
+  --os-paper: #0d1633;
+}
+.our-story.is-night .os-prose p,
+.our-story.is-night .os-hero__caption { color: #d6deef; text-shadow: 0 1px 14px rgba(2, 6, 23, 0.6); }
+.our-story.is-night .os-doc-photo figcaption,
+.our-story.is-night .os-toc a span,
+.our-story.is-night .os-pillars__num,
+.our-story.is-night .os-partner__logo,
+.our-story.is-night .os-timeline li.is-placeholder .os-timeline__year { color: #94a3c4; }
+.our-story.is-night .os-pillars li,
+.our-story.is-night .os-partner,
+.our-story.is-night .os-contact__item,
+.our-story.is-night .os-btn {
+  border-color: rgba(226, 232, 240, 0.14);
+  background: rgba(13, 22, 51, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.our-story.is-night .os-pillars li:hover { background: rgba(30, 41, 82, 0.75); }
+.our-story.is-night .os-member__avatar { background: repeating-linear-gradient(-45deg, rgba(30, 41, 82, 0.7) 0 8px, rgba(13, 22, 51, 0.7) 8px 16px); color: #94a3c4; }
+.our-story.is-night .os-prose.is-placeholder { background: rgba(250, 204, 21, 0.08); }
+.our-story.is-night .os-ph { background: rgba(250, 204, 21, 0.14); color: #fde68a; }
+.our-story.is-night .os-contact__cta { background: #1d4ed8; }
+.our-story.is-night .os-rail__label { background: #1d4ed8; }
+.our-story.is-night .os-rail__dot { border-color: #94a3c4; }
+.our-story.is-night .os-mark { color: #0f172a; }

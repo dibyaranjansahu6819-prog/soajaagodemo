@@ -446,3 +446,58 @@ export const VOICE_GROUPS: VoiceGroup[] = [
   { id: 'vg5', name: 'Health Saathi', theme: 'Health', members: 97, color: '#dc2626', lead: 'Health pillar', blurb: 'Health camps, blood drives and first-aid trainings.', cover: '/images/helix/SaveClip.App_574266191_18104978689625533_8739440472249721934_n.webp', avatar: '/images/helix/SaveClip.App_650001650_18085972243980994_7748094363573801615_n.webp' },
   { id: 'vg6', name: 'Gaon Connect', theme: 'Village Dev', members: 88, color: '#ea580c', lead: 'Village Development pillar', blurb: 'Village development, water literacy and rural libraries.', cover: '/images/helix/SaveClip.App_573337519_18104978716625533_2753160201033225368_n.webp', avatar: '/images/helix/SaveClip.App_632172291_18039652070748347_5592857520736638264_n.webp' },
 ];
+
+/* ── Live-feed demo: posts that "arrive" while the page is open (X-style "new posts" pill) ── */
+export const INCOMING_POSTS: Discussion[] = [
+  {
+    id: 'in1',
+    kind: 'Question',
+    theme: 'Environment',
+    title: 'Who has spare gloves for Sunday’s campus clean-up?',
+    excerpt: 'We are 40 volunteers and have 25 pairs. If your hostel wing has extras, drop them at the JAAGO desk by Saturday evening.',
+    author: 'Priya',
+    avatar: AV.priya,
+    org: 'ITER CSE',
+    badge: '🎯 Contributor',
+    upvotes: 3,
+    replies: 1,
+    views: 18,
+    shares: 0,
+    hoursAgo: 0,
+  },
+  {
+    id: 'in2',
+    kind: 'Story',
+    theme: 'Education',
+    title: 'Riya read her first full page aloud today',
+    excerpt: 'Six weeks of Saturday sessions at Sundarpada and she finished the whole page without help. The class clapped for a full minute.',
+    author: 'Eshani',
+    avatar: AV.eshani,
+    org: 'KIIT University',
+    badge: '🧑‍🏫 Mentor',
+    upvotes: 9,
+    replies: 2,
+    views: 41,
+    shares: 1,
+    hoursAgo: 0,
+  },
+  {
+    id: 'in3',
+    kind: 'Idea Pitch',
+    theme: 'Health',
+    title: 'Blood-group cards for every hostel floor',
+    excerpt: 'A laminated card per floor listing willing donors by blood group, so emergencies do not depend on one WhatsApp forward.',
+    author: 'Rohan',
+    avatar: AV.rohan,
+    org: 'Local Volunteer',
+    badge: '💎 JAAGO Gem',
+    upvotes: 5,
+    replies: 0,
+    views: 22,
+    shares: 0,
+    hoursAgo: 0,
+  },
+];
+
+/** Short lines for the live activity ticker. */
+export const ACTIVITY_VERBS = ['replied to', 'upvoted', 'saved', 'shared'] as const;

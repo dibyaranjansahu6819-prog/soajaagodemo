@@ -1,59 +1,27 @@
 import { useState, useEffect } from 'react';
 import {
   Home, Rocket, Calendar, Users, CheckSquare, AlertTriangle, Gift, FileWarning,
-  ClipboardList, Trophy, BarChart3, Settings, Clock, ShieldAlert, UserCog,
-  Search, Upload, RefreshCw
+  ClipboardList, Trophy, BarChart3, Settings, ShieldAlert, UserCog,
+  Search, Upload, RefreshCw, Clapperboard
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
-import DashboardLayout from '../components/layout/DashboardLayout';
-import type { SidebarItem } from '../components/layout/DashboardLayout';
+import AdminShell from '../admin/AdminShell';
+import type { NavGroup, AdminNotice } from '../admin/AdminShell';
+import MainOverview from '../admin/MainOverview';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import LocalAdminManager from '../admin/LocalAdminManager';
-import { endAdminSession } from '../admin/adminAuth';
+import VideoLibraryManager from '../admin/VideoLibraryManager';
+import { endAdminSession, getAdminSession } from '../admin/adminAuth';
 import {
-  GLOBAL_STATS, ACTIVITY_FEED, ENGAGEMENT_TREEMAP, PAGE_ANALYTICS,
+  ENGAGEMENT_TREEMAP, PAGE_ANALYTICS,
   MISSIONS, EVENTS, DEMO_MEMBERS, DONATION_ITEMS, AI_FLAGGED_POSTS,
   LOCAL_ADMIN_REQUESTS, LEGENDS, EIGHT_PILLARS, type Mission
 } from '../data/mockData';
 import '../components/layout/dashboardShared.css';
 import './AdminDashboard.css';
 
-const SIDEBAR_ITEMS: SidebarItem[] = [
-  { key: 'overview', label: 'Overview', icon: Home },
-  { key: 'missions', label: 'Manage Missions', icon: Rocket },
-  { key: 'events', label: 'Hero & Poster Manager', icon: Calendar },
-  { key: 'members', label: 'Members & Volunteers', icon: Users },
-  { key: 'verify', label: 'Verification Queue', icon: CheckSquare, badge: 14 },
-  { key: 'sos', label: 'JAAGO SOS Control', icon: AlertTriangle },
-  { key: 'donations', label: 'Donations Management', icon: Gift },
-  { key: 'flagged', label: 'AI-Flagged Content', icon: FileWarning, badge: 2 },
-  { key: 'local-admins', label: 'Local Admins', icon: UserCog },
-  { key: 'local-requests', label: 'Local Admin Requests', icon: ClipboardList, badge: 3 },
-  { key: 'hall-of-fame', label: 'Hall of Fame Generator', icon: Trophy },
-  { key: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { key: 'settings', label: 'Platform Settings', icon: Settings },
-];
 
-const KPI_CARDS = [
-  { label: 'Total Members', value: GLOBAL_STATS.totalMembers, trend: '▲ +23 this month', color: '#2563eb', icon: Users },
-  { label: 'Active Missions', value: GLOBAL_STATS.activeMissions, trend: '🔐 3 pending verification', color: '#f97316', icon: Rocket },
-  { label: 'Events Conducted', value: GLOBAL_STATS.eventsConducted, trend: '▲ +12 this month', color: '#22c55e', icon: Calendar },
-  { label: 'Volunteer Hours', value: GLOBAL_STATS.volunteerHoursLogged.toLocaleString(), trend: '▲ +18% this month', color: '#06b6d4', icon: Clock },
-  { label: 'Items Donated', value: `${GLOBAL_STATS.itemsDonated}+`, trend: '▲ +230 this month', color: '#8b5cf6', icon: Gift },
-];
-
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const heatmapData: number[][] = DAYS.map((_, d) => {
-  const row: number[] = [];
-  for (let h = 6; h <= 23; h++) {
-    const isEvening = h >= 18 && h <= 22;
-    const isWeekend = d >= 5;
-    const base = isEvening ? 70 : (h >= 10 && h <= 16 ? 40 : 15);
-    row.push(Math.min(100, base + (isWeekend ? 20 : 0) + Math.floor(Math.random() * 25)));
-  }
-  return row;
-});
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -89,6 +57,57 @@ export default function AdminDashboard() {
   }, [isLoggedIn, login]);
 
   const pendingApprovals = approvals.filter(a => a.status === 'PENDING');
+  const session = getAdminSession();
+  const pendingPosters = localRequests.filter((r) => r.status === 'PENDING').length;
+
+  /** Grouped navigation — what a main admin actually needs, in the order they use it. */
+  const NAV_GROUPS: NavGroup[] = [
+    { label: 'Today', items: [{ key: 'overview', label: 'Overview', icon: Home }] },
+    {
+      label: 'Approvals',
+      items: [
+        { key: 'verify', label: 'Verify hours & proofs', icon: CheckSquare, badge: pendingApprovals.length, tone: 'red', hint: 'verification queue attendance donations' },
+        { key: 'local-requests', label: 'Poster requests', icon: ClipboardList, badge: pendingPosters, tone: 'red', hint: 'local admin event team hero' },
+        { key: 'flagged', label: 'Voices moderation', icon: FileWarning, badge: flaggedPosts.length, tone: 'red', hint: 'ai flagged reported community posts' },
+      ],
+    },
+    {
+      label: 'Run JAAGO',
+      items: [
+        { key: 'events', label: 'Events & hero posters', icon: Calendar, hint: 'live poster carousel landing' },
+        { key: 'missions', label: 'Missions', icon: Rocket },
+        { key: 'sos', label: 'SOS control', icon: AlertTriangle, badge: sos.active ? 'ON' : undefined, tone: 'red', hint: 'emergency alert' },
+        { key: 'donations', label: 'Donations', icon: Gift },
+      ],
+    },
+    {
+      label: 'People',
+      items: [
+        { key: 'members', label: 'Members & volunteers', icon: Users },
+        { key: 'local-admins', label: 'Local admins', icon: UserCog, hint: 'attendance events team accounts' },
+      ],
+    },
+    {
+      label: 'Content',
+      items: [
+        { key: 'videos', label: 'Video library', icon: Clapperboard, hint: 'youtube explore more videos' },
+        { key: 'hall-of-fame', label: 'Honour wall', icon: Trophy, hint: 'hall of fame' },
+      ],
+    },
+    {
+      label: 'Insights & system',
+      items: [
+        { key: 'analytics', label: 'Analytics', icon: BarChart3 },
+        { key: 'settings', label: 'Platform settings', icon: Settings },
+      ],
+    },
+  ];
+
+  const notices: AdminNotice[] = [
+    ...localRequests.filter((r) => r.status === 'PENDING').map((r) => ({ id: r.id, title: 'Poster request', body: `${r.title} — from ${r.submittedBy}`, when: r.submittedOn, go: 'local-requests' })),
+    ...pendingApprovals.slice(0, 3).map((a) => ({ id: a.id, title: `Verify: ${a.title}`, body: a.details, when: a.submittedOn, go: 'verify' })),
+    ...(sos.active ? [{ id: 'sos', title: 'SOS is active', body: sos.message, when: 'Now', go: 'sos' }] : []),
+  ];
 
   // Create new mission
   const handleAddMission = (e: React.FormEvent) => {
@@ -113,12 +132,13 @@ export default function AdminDashboard() {
   };
 
   return (
-    <DashboardLayout
-      sidebarItems={SIDEBAR_ITEMS}
-      activeKey={activeKey}
-      onNavChange={setActiveKey}
-      brandLabel="SOA JAAGO"
-      brandSub="MAIN ADMIN"
+    <AdminShell
+      groups={NAV_GROUPS}
+      active={activeKey}
+      onNav={setActiveKey}
+      roleLabel="Main admin"
+      user={{ name: session?.name ?? 'Main admin', email: session?.email ?? '' }}
+      notices={notices}
       onLogout={() => {
         endAdminSession();
         logout();
@@ -127,225 +147,7 @@ export default function AdminDashboard() {
     >
       <div className="admin-dash">
         {/* ===================== TAB: OVERVIEW ===================== */}
-        {activeKey === 'overview' && (
-          <>
-            <div className="ad-header">
-              <div>
-                <h1 className="ad-heading">Overview</h1>
-                <p className="ad-sub">Track impact, manage activities, and keep JAAGO growing.</p>
-              </div>
-              <div className="ad-month">📅 Oct 2026</div>
-            </div>
-
-            {/* KPI Row */}
-            <div className="ad-kpis">
-              {KPI_CARDS.map(k => {
-                const Icon = k.icon;
-                return (
-                  <div key={k.label} className="card ad-kpi">
-                    <div className="ad-kpi-icon" style={{ background: `${k.color}15`, color: k.color }}>
-                      <Icon size={20} />
-                    </div>
-                    <span className="ad-kpi-value">{k.value}</span>
-                    <span className="ad-kpi-label">{k.label}</span>
-                    <span className="ad-kpi-trend">{k.trend}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Row 2: Verification Queue + SOS */}
-            <div className="ad-two-col">
-              <div className="card ad-panel">
-                <div className="md-card-header">
-                  <h3 className="md-card-title">
-                    Verification Queue <span className="ad-red-badge">{pendingApprovals.length}</span>
-                  </h3>
-                  <button className="section-link" onClick={() => setActiveKey('verify')}>
-                    View All →
-                  </button>
-                </div>
-                <table className="ad-table">
-                  <thead>
-                    <tr><th>Type</th><th>Details</th><th>Submitted On</th><th>Actions</th></tr>
-                  </thead>
-                  <tbody>
-                    {pendingApprovals.slice(0, 5).map(a => (
-                      <tr key={a.id}>
-                        <td><span className="badge badge-upcoming">{a.type}</span></td>
-                        <td>
-                          <strong>{a.title}</strong><br />
-                          <small style={{ color: '#94a3b8' }}>{a.details}</small>
-                        </td>
-                        <td style={{ fontSize: 12, color: '#64748b' }}>{a.submittedOn}</td>
-                        <td className="ad-actions">
-                          <button className="btn btn-success btn-sm" onClick={() => approveRequest(a.id)}>✓</button>
-                          <button className="btn btn-danger btn-sm" onClick={() => rejectRequest(a.id)}>✗</button>
-                        </td>
-                      </tr>
-                    ))}
-                    {pendingApprovals.length === 0 && (
-                      <tr><td colSpan={4} style={{ textAlign: 'center', color: '#94a3b8', padding: 20 }}>All requests verified!</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="card ad-panel">
-                <div className="md-card-header">
-                  <h3 className="md-card-title">JAAGO SOS Control</h3>
-                  <button className="section-link" onClick={() => setActiveKey('sos')}>
-                    View SOS History →
-                  </button>
-                </div>
-                <div className="ad-sos-toggle">
-                  <span>Emergency SOS:</span>
-                  <label className="ad-switch">
-                    <input type="checkbox" checked={sos.active} onChange={toggleSOS} />
-                    <span className="ad-slider"></span>
-                  </label>
-                  <span style={{ color: sos.active ? '#22c55e' : '#94a3b8', fontWeight: 600 }}>
-                    {sos.active ? 'ON (ACTIVE)' : 'OFF'}
-                  </span>
-                </div>
-                <select className="ad-select" value={sosType} onChange={e => setSosType(e.target.value)}>
-                  <option>Blood Emergency</option>
-                  <option>Disaster Relief</option>
-                  <option>Medical Emergency</option>
-                  <option>Security Alert</option>
-                </select>
-                <textarea
-                  className="ad-textarea"
-                  placeholder="Emergency broadcast message..."
-                  maxLength={300}
-                  value={sosMsg}
-                  onChange={e => setSosMsg(e.target.value)}
-                />
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>{sosMsg.length}/300</span>
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%', marginTop: 8 }}
-                  onClick={() => alert(`⚡ Emergency beacon activated: ${sosType} broadcast to 800+ volunteers!`)}
-                >
-                  ⚡ Activate SOS Broadcast →
-                </button>
-                <div className="ad-sos-last">
-                  <small>
-                    Active Beacon: <strong>{sos.message}</strong> — {sos.respondedCount} volunteers mobilized
-                  </small>
-                </div>
-              </div>
-            </div>
-
-            {/* Row 3: Engagement + Page Analytics */}
-            <div className="ad-two-col">
-              <div className="card ad-panel">
-                <h3 className="md-card-title">Activity Engagement Breakdown</h3>
-                <p className="section-subtitle" style={{ marginBottom: 16 }}>
-                  Participant distribution across different activity categories.
-                </p>
-                <div className="ad-treemap">
-                  {ENGAGEMENT_TREEMAP.map(item => (
-                    <div
-                      key={item.name}
-                      className="ad-treemap-cell"
-                      style={{ background: item.color, flexGrow: item.value / 200 }}
-                    >
-                      <span className="ad-treemap-name">{item.name}</span>
-                      <span className="ad-treemap-val">{item.value.toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card ad-panel">
-                <h3 className="md-card-title">Page & Feature Analytics</h3>
-                <p className="section-subtitle" style={{ marginBottom: 16 }}>
-                  Most visited pages and platform features.
-                </p>
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={PAGE_ANALYTICS} layout="vertical" margin={{ left: 20 }}>
-                    <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 12 }} width={130} />
-                    <Bar dataKey="views" radius={[0, 4, 4, 0]}>
-                      {PAGE_ANALYTICS.map((_, i) => (
-                        <Cell key={i} fill="#2563eb" />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Row 4: Heatmap + Activity Feed */}
-            <div className="ad-two-col">
-              <div className="card ad-panel">
-                <h3 className="md-card-title">User Engagement Heatmap</h3>
-                <p className="section-subtitle" style={{ marginBottom: 16 }}>
-                  When are students most active?
-                </p>
-                <div className="ad-heatmap">
-                  <div className="ad-heatmap-row ad-heatmap-header">
-                    <span></span>
-                    {Array.from({ length: 18 }, (_, i) => (
-                      <span key={i}>{i + 6}</span>
-                    ))}
-                  </div>
-                  {DAYS.map((day, d) => (
-                    <div key={day} className="ad-heatmap-row">
-                      <span className="ad-heatmap-label">{day}</span>
-                      {heatmapData[d].map((val, h) => (
-                        <span
-                          key={h}
-                          className="ad-heatmap-cell"
-                          style={{ background: `rgba(37, 99, 235, ${val / 100})` }}
-                          title={`${day} ${h + 6}:00 — ${val}%`}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-                <div className="ad-heatmap-legend">
-                  <span>Low Activity</span>
-                  <div className="ad-heatmap-scale" />
-                  <span>High Activity</span>
-                </div>
-              </div>
-
-              <div className="card ad-panel">
-                <div className="md-card-header">
-                  <h3 className="md-card-title">Recent Activity Feed</h3>
-                  <a href="#" className="section-link">View All Activity →</a>
-                </div>
-                <div className="ad-feed">
-                  {ACTIVITY_FEED.map(a => (
-                    <div key={a.id} className="ad-feed-item">
-                      <span className="ad-feed-dot" style={{ background: a.color }} />
-                      <div>
-                        <p className="ad-feed-text">{a.text}</p>
-                        <small className="ad-feed-meta">{a.meta}</small>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Row 5: Quick Actions */}
-            <div className="card ad-quick">
-              <h3 className="md-card-title">
-                ⚡ Quick Actions <span style={{ fontWeight: 400, fontSize: 13, color: '#94a3b8' }}>— Common admin tasks for faster management.</span>
-              </h3>
-              <div className="ad-quick-btns">
-                <button className="btn btn-primary" onClick={() => setShowAddMissionModal(true)}>+ Create Mission</button>
-                <button className="btn btn-primary" onClick={() => setActiveKey('events')}>Manage Hero Posters</button>
-                <button className="btn" style={{ background: '#f97316', color: 'white' }} onClick={() => setActiveKey('local-requests')}>Review Local Requests</button>
-                <button className="btn btn-success" onClick={() => alert('Batch certificates generated for all completed drives!')}>Generate Certificates</button>
-                <button className="btn btn-outline" onClick={() => alert('Exporting NAAC Criterion 3.6 Extension Activities Report (PDF)...')}>Export NAAC Report</button>
-              </div>
-            </div>
-          </>
-        )}
+        {activeKey === 'overview' && <MainOverview go={setActiveKey} posterRequests={localRequests} adminName={session?.name ?? 'Admin'} />}
 
         {/* ===================== TAB: MANAGE MISSIONS ===================== */}
         {activeKey === 'missions' && (
@@ -952,6 +754,9 @@ export default function AdminDashboard() {
         {/* ===================== TAB: LOCAL ADMINS ===================== */}
         {activeKey === 'local-admins' && <LocalAdminManager />}
 
+        {/* ===================== TAB: VIDEO LIBRARY ===================== */}
+        {activeKey === 'videos' && <VideoLibraryManager />}
+
         {/* ===================== TAB: SETTINGS ===================== */}
         {activeKey === 'settings' && (
           <div className="md-subview">
@@ -1055,6 +860,6 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
-    </DashboardLayout>
+    </AdminShell>
   );
 }

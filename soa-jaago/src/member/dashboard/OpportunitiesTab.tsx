@@ -38,14 +38,29 @@ const SKILL_ICONS: Record<string, LucideIcon> = {
   'Content writing': FileText,
 };
 
-export default function OpportunitiesTab({ ctx, view, setView }: { ctx: DashCtx; view: OppView; setView: (v: OppView) => void }) {
+export default function OpportunitiesTab({
+  ctx,
+  view,
+  setView,
+  embedded = false,
+}: {
+  ctx: DashCtx;
+  view: OppView;
+  setView: (v: OppView) => void;
+  /** Shown inside Home: a short heading instead of the full page head. */
+  embedded?: boolean;
+}) {
   return (
-    <div className="mdp-opps">
-      <PageHead
-        eyebrow="Opportunities"
-        title="Find where you can help"
-        sub="Volunteer on the ground, donate useful items, or contribute a skill. Points are credited only after a coordinator verifies your contribution."
-      />
+    <div className={`mdp-opps${embedded ? ' is-embedded' : ''}`} id="mdp-opps">
+      {embedded ? (
+        <h2 className="mdp-opps__title">Get involved</h2>
+      ) : (
+        <PageHead
+          eyebrow="Opportunities"
+          title="Find where you can help"
+          sub="Volunteer on the ground, donate useful items, or contribute a skill. Points are credited only after a coordinator verifies your contribution."
+        />
+      )}
       <nav className="mdp-subnav" aria-label="Opportunity types">
         {VIEWS.map((v) => (
           <button key={v.key} className={view === v.key ? 'is-on' : ''} onClick={() => setView(v.key)} aria-current={view === v.key ? 'page' : undefined}>

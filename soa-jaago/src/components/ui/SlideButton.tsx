@@ -10,7 +10,7 @@ export interface SlideButtonProps extends ButtonHTMLAttributes<HTMLButtonElement
   icon: ReactNode;
   children: ReactNode;
   /** `ink` = near-black (default), `navy` = dark blue, `light` = white (for dark photos). */
-  tone?: 'ink' | 'navy' | 'light';
+  tone?: 'ink' | 'navy' | 'light' | 'royal';
   /** Adds a periodic light sweep across the button. */
   shine?: boolean;
 }

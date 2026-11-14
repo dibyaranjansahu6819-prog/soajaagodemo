@@ -1,10 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight, Play, Users, Theater, HeartHandshake } from 'lucide-react';
 import { applyTilt, resetTilt } from '../../lib/tilt';
 import './WhatIsJaago.css';
 
 const VIDEO_ID = 'zkwhYNRW0NA';
-const CHANNEL_URL = 'https://www.youtube.com/@soajaago3577/videos';
 
 const POINTS = [
   { icon: Users, title: 'Student-led', text: 'Run by SOA students, faculty mentors and local volunteers.' },
@@ -25,9 +25,9 @@ export default function WhatIsJaago() {
             What is JAAGO?
           </h2>
         </div>
-        <a className="wij-cta" href={CHANNEL_URL} target="_blank" rel="noreferrer">
+        <Link className="wij-cta" to="/videos">
           Explore more videos <ArrowUpRight size={16} />
-        </a>
+        </Link>
       </header>
 
       <div className="wij-grid">

@@ -1,36 +1,21 @@
-import {
-  Compass, Gift, Wrench, CalendarDays, ChevronRight, MapPin, Megaphone, ShieldCheck, Clock, Award,
-  CircleCheck, Hourglass, QrCode,
-} from 'lucide-react';
-import { MISSIONS } from '../../data/mockData';
+import { Compass, CalendarDays, ChevronRight, Megaphone, Clock, QrCode, MapPin, Users } from 'lucide-react';
+import EyesButton from '../../components/ui/EyesButton';
 import { OFFICIAL_UPDATES } from '../../data/communityData';
-import { TIERS, tierFor } from '../memberImpact';
+import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
+import PillarRadar from './PillarRadar';
 import { completionPercent } from '../memberAuth';
-import { MEMBER_LABEL, SectionHead, fmtDate, greeting, STATUS_LABEL } from './shared';
-import type { DashCtx } from './shared';
+import { MEMBER_LABEL, SectionHead, greeting, STATUS_LABEL } from './shared';
+import type { DashCtx, OppView } from './shared';
+import OpportunitiesTab from './OpportunitiesTab';
 
-const QUICK = [
-  { label: 'Find Opportunities', sub: 'Missions & events near you', icon: Compass, tint: '#2563eb', tab: 'opportunities', sub2: 'volunteer' },
-  { label: 'Donate Items', sub: 'Books, clothes, stationery…', icon: Gift, tint: '#ea580c', tab: 'opportunities', sub2: 'donate' },
-  { label: 'Offer Skills', sub: 'Code, design, teach, write', icon: Wrench, tint: '#7c3aed', tab: 'opportunities', sub2: 'skills' },
-  { label: 'Upcoming Events', sub: 'Your registrations', icon: CalendarDays, tint: '#16a34a', tab: 'opportunities', sub2: 'mine' },
-] as const;
-
-export default function HomeTab({ ctx }: { ctx: DashCtx }) {
+export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: OppView; setView: (v: OppView) => void }) {
   const { profile, stats, activities, go } = ctx;
   const first = profile.name.split(' ')[0];
   const t = tierFor(stats.lifetime);
   const TierIcon = t.current.icon;
   const complete = completionPercent(profile);
 
-  const interests = (profile.interests ?? []).join(' ').toLowerCase();
-  const recommended = [...MISSIONS]
-    .sort((a, b) => Number(interests.includes(b.pillar.toLowerCase().split(' ')[0])) - Number(interests.includes(a.pillar.toLowerCase().split(' ')[0])))
-    .slice(0, 3);
   const upcoming = activities.filter((a) => a.status === 'upcoming').slice(0, 4);
-  const earned = TIERS.slice(1, t.index + 1).reverse();
-  const firstDonation = stats.verified.find((c) => c.type === 'donation');
-  const firstSkill = stats.verified.find((c) => c.type === 'skill');
 
   return (
     <div className="mdp-home">
@@ -92,22 +77,6 @@ export default function HomeTab({ ctx }: { ctx: DashCtx }) {
         </div>
       </section>
 
-      {/* Quick actions */}
-      <section className="mdp-quick">
-        {QUICK.map((q) => (
-          <button key={q.label} className="mdp-quick__item" style={{ ['--tint' as string]: q.tint }} onClick={() => go(q.tab, q.sub2)}>
-            <span className="mdp-quick__icon">
-              <q.icon size={20} />
-            </span>
-            <span className="mdp-quick__text">
-              <strong>{q.label}</strong>
-              <small>{q.sub}</small>
-            </span>
-            <ChevronRight size={16} className="mdp-quick__arrow" />
-          </button>
-        ))}
-      </section>
-
       {complete < 100 && (
         <button className="mdx-nudge" onClick={() => go('profile')}>
           <div className="mdx-nudge__ring" style={{ ['--p' as string]: complete }}>
@@ -121,39 +90,58 @@ export default function HomeTab({ ctx }: { ctx: DashCtx }) {
         </button>
       )}
 
-      <div className="mdp-grid mdp-grid--main">
-        <section className="mdp-card">
-          <SectionHead
-            title="Recommended for you"
-            sub="Based on the causes you follow"
-            action={
-              <button className="mdp-link" onClick={() => go('opportunities', 'volunteer')}>
-                All opportunities <ChevronRight size={14} />
-              </button>
-            }
-          />
-          <div className="mdp-reco">
-            {recommended.map((m) => {
-              const fill = Math.min(100, Math.round((m.volunteers.current / m.volunteers.total) * 100));
-              return (
-                <button key={m.id} className="mdp-reco__item" onClick={() => go('opportunities', 'volunteer')}>
-                  <img src={m.image} alt="" loading="lazy" />
-                  <div>
-                    <span className="mdx-pill">{m.pillar}</span>
-                    <strong>{m.title}</strong>
-                    <small>
-                      <MapPin size={12} /> {m.location}
-                    </small>
-                    <div className="mdx-meter mdx-meter--thin">
-                      <span style={{ width: `${fill}%` }} />
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+      {/* "Are you ready?" — one concrete commitment people are counting on */}
+      {(() => {
+        const next = COMMITMENTS.find((c) => !ctx.hasActivity(c.id));
+        return (
+          <section className="mdp-ready">
+            <div className="mdp-ready__text">
+              <span className="mdp-ready__eyebrow">Are you ready?</span>
+              {next ? (
+                <>
+                  <h2>{next.title}</h2>
+                  <p>
+                    <Clock size={14} /> {next.when} · <MapPin size={14} /> {next.where} · <Users size={14} /> {next.spots} spots left
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>You’ve taken every open commitment.</h2>
+                  <p>Thank you — people are counting on you. New slots appear here each week.</p>
+                </>
+              )}
+            </div>
+            <EyesButton
+              onClick={() => {
+                if (!next) return ctx.go('opportunities', 'mine');
+                ctx.addActivity({ refId: next.id, kind: 'commitment', title: next.title, when: `${next.when} · ${next.where}`, status: 'upcoming' });
+                ctx.notify('You’re in!', `${next.title} — it’s now in your upcoming commitments.`);
+              }}
+            >
+              {next ? 'Yes, I’m in' : 'See my commitments'}
+            </EyesButton>
+          </section>
+        );
+      })()}
 
+      {/* Your balance across JAAGO's eight pillars */}
+      <section className="mdp-card mdp-home__radar">
+        <SectionHead
+          title="Your 8-pillar balance"
+          sub="Verified points in each of JAAGO's eight pillars — fill the gaps with the opportunities below"
+          action={
+            <button className="mdp-link" onClick={() => go('impact')}>
+              My impact <ChevronRight size={14} />
+            </button>
+          }
+        />
+        <PillarRadar points={pillarPoints(stats.verified)} />
+      </section>
+
+      {/* Opportunities live on Home — no separate tab */}
+      <OpportunitiesTab ctx={ctx} view={view} setView={setView} embedded />
+
+      <div className="mdp-grid mdp-grid--half mdp-home__side">
         <section className="mdp-card">
           <SectionHead title="Upcoming commitments" sub="What you've signed up for" />
           {upcoming.length === 0 ? (
@@ -181,39 +169,6 @@ export default function HomeTab({ ctx }: { ctx: DashCtx }) {
             </ul>
           )}
         </section>
-      </div>
-
-      <div className="mdp-grid mdp-grid--three">
-        <section className="mdp-card">
-          <SectionHead
-            title="Recent contributions"
-            action={
-              <button className="mdp-link" onClick={() => go('impact')}>
-                Timeline <ChevronRight size={14} />
-              </button>
-            }
-          />
-          <ul className="mdp-list">
-            {stats.all.slice(0, 4).map((c) => (
-              <li key={c.id}>
-                <span className={`mdp-list__icon ${c.status === 'verified' ? 'is-ok' : 'is-wait'}`}>
-                  {c.status === 'verified' ? <CircleCheck size={16} /> : <Hourglass size={16} />}
-                </span>
-                <div>
-                  <strong>{c.title}</strong>
-                  <small>
-                    {fmtDate(c.date)}
-                    {c.hours ? ` · ${c.hours} hrs` : ''}
-                  </small>
-                </div>
-                <b className={c.status === 'verified' ? 'mdp-pts' : 'mdp-pts is-wait'}>
-                  {c.status === 'verified' ? `+${c.points}` : 'Pending'}
-                </b>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="mdp-card">
           <SectionHead title="Announcements" />
           <ul className="mdp-news">
@@ -232,49 +187,6 @@ export default function HomeTab({ ctx }: { ctx: DashCtx }) {
           </ul>
         </section>
 
-        <section className="mdp-card">
-          <SectionHead title="Achievements" sub="Earned through verified work" />
-          <ul className="mdp-achieve">
-            {earned.map((tier) => (
-              <li key={tier.name} style={{ ['--tier' as string]: tier.color }}>
-                <span>
-                  <tier.icon size={16} />
-                </span>
-                <div>
-                  <strong>{tier.name}</strong>
-                  <small>{tier.reward}</small>
-                </div>
-              </li>
-            ))}
-            {firstDonation && (
-              <li style={{ ['--tier' as string]: '#ea580c' }}>
-                <span>
-                  <Gift size={16} />
-                </span>
-                <div>
-                  <strong>First donation verified</strong>
-                  <small>{firstDonation.title}</small>
-                </div>
-              </li>
-            )}
-            {firstSkill && (
-              <li style={{ ['--tier' as string]: '#7c3aed' }}>
-                <span>
-                  <Award size={16} />
-                </span>
-                <div>
-                  <strong>Skill contributor</strong>
-                  <small>{firstSkill.title}</small>
-                </div>
-              </li>
-            )}
-            {earned.length === 0 && !firstDonation && !firstSkill && (
-              <li className="mdp-achieve__empty">
-                <ShieldCheck size={16} /> Your first verified contribution unlocks Active Contributor progress.
-              </li>
-            )}
-          </ul>
-        </section>
       </div>
     </div>
   );

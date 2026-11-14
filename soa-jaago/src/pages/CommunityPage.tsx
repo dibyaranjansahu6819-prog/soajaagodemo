@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isSignedIn } from '../member/memberAuth';
 import {
@@ -32,6 +32,7 @@ import {
   type FilterOption,
   type NewPostInput,
 } from '../components/community/VoicesWidgets';
+import { LivePulse, NewPostsPill } from '../components/community/LiveFeed';
 import {
   DISCUSSIONS,
   SPACES,
@@ -40,6 +41,7 @@ import {
   PEOPLE,
   COMMUNITY_GUIDELINES,
   VOICE_GROUPS,
+  INCOMING_POSTS,
   THEME_COLORS,
   trendingScore,
   type Discussion,
@@ -63,6 +65,38 @@ const THEME_OPTIONS: FilterOption<ThemeFilter>[] = [
   { value: 'all', label: 'All themes', emoji: '🌐' },
   ...(Object.keys(THEME_COLORS) as ThemeKey[]).map((t) => ({ value: t, label: t, emoji: THEME_COLORS[t].emoji })),
 ];
+
+/** Masthead photos — the yellow box flips to the next one every 3 s. */
+const H = '/images/helix/SaveClip.App_';
+const MAST_PHOTOS = [
+  '/images/header.png',
+  `${H}572694766_18104978677625533_4176930881751211380_n.webp`,
+  `${H}621644391_18119353207581621_5427761722700010897_n.webp`,
+  `${H}641978589_18094323914317103_6034422064168887355_n.webp`,
+  `${H}574266191_18104978689625533_8739440472249721934_n.webp`,
+];
+
+/** Two-faced card: shows face A, flips to face B, and the hidden face loads the next photo. */
+function FlipPhoto() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => !document.hidden && setN((x) => x + 1), 3000);
+    return () => window.clearInterval(id);
+  }, []);
+  const L = MAST_PHOTOS.length;
+  const front = MAST_PHOTOS[(n % 2 === 0 ? n : n + 1) % L];
+  const back = MAST_PHOTOS[(n % 2 === 1 ? n : n + 1) % L];
+  return (
+    <div className="nb-flip" style={{ ['--turn' as string]: `${n * 180}deg` }}>
+      <div className="nb-flip__face">
+        <img src={front} alt="" />
+      </div>
+      <div className="nb-flip__face is-back">
+        <img src={back} alt="" />
+      </div>
+    </div>
+  );
+}
 
 const VOTES_KEY = 'jaago_poll_votes';
 const POST_QUOTA_KEY = 'jaago_voices_post_quota';
@@ -103,7 +137,10 @@ function readPollVotes(): Record<string, string> {
  */
 export default function CommunityPage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
-  const isMember = embedded || isSignedIn();
+  // The public page (/community, linked from the landing page) is read-only for everyone.
+  // Posting, replying and joining groups happen inside the member dashboard.
+  const isMember = embedded;
+  const signedIn = isSignedIn();
   const [params] = useSearchParams();
   const deepLinkPost = params.get('post');
 
@@ -129,6 +166,11 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
   const [loginGate, setLoginGate] = useState<string | null>(null);
   const [joinedGroups, setJoinedGroups] = useState<string[]>(readJoinedGroups);
   const postsLeft = Math.max(0, DAILY_POST_LIMIT - postsToday);
+  // Live feed (demo): new posts queue up while you read; counts tick on existing posts
+  const [pending, setPending] = useState<Discussion[]>([]);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const incomingIdx = useRef(0);
+  const feedRef = useRef<HTMLElement>(null);
 
   const requireLogin = (reason: string) => setLoginGate(reason);
 
@@ -165,10 +207,10 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
     return () => clearTimeout(t);
   }, [deepLinkPost]);
 
-  // X-style focus: once you scroll into the feed, the masthead (logo + search) and the
-  // site navbar slide away so updates, spaces and posts get the whole screen.
+  // X-style focus: once you scroll into the feed, the masthead (logo + search) fades and
+  // zooms away (and on the public page the site navbar slides up) so posts and the sidebar
+  // get the whole screen. Scrolling back up brings it back.
   useEffect(() => {
-    if (embedded) return;
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
@@ -185,14 +227,52 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
   }, [embedded]);
 
   useEffect(() => {
-    document.body.classList.toggle('nb-chrome-hidden', mastHidden);
-  }, [mastHidden]);
+    // the site navbar only exists on the public page; the dashboard keeps its own top bar
+    if (!embedded) document.body.classList.toggle('nb-chrome-hidden', mastHidden);
+  }, [mastHidden, embedded]);
 
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // New posts "arrive" every ~16 s while the home feed is open
+  useEffect(() => {
+    if (view !== 'home') return;
+    const id = window.setInterval(() => {
+      if (document.hidden || incomingIdx.current >= INCOMING_POSTS.length) return;
+      const next = INCOMING_POSTS[incomingIdx.current++];
+      setPending((p) => [{ ...next, id: `${next.id}-${Date.now()}` }, ...p]);
+    }, 16000);
+    return () => window.clearInterval(id);
+  }, [view]);
+
+  // Views and upvotes tick up on a random post every few seconds
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      setPosts((list) => {
+        if (!list.length) return list;
+        const i = Math.floor(Math.random() * list.length);
+        return list.map((p, k) =>
+          k === i ? { ...p, views: p.views + 1 + Math.floor(Math.random() * 6), upvotes: p.upvotes + (Math.random() < 0.4 ? 1 : 0) } : p
+        );
+      });
+    }, 4200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const showPending = () => {
+    setPosts((list) => [...pending, ...list]);
+    setFresh(pending.map((p) => p.id));
+    setPending([]);
+    setSort('latest');
+    setTheme('all');
+    setQuery('');
+    feedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => setFresh([]), 4500);
+  };
 
   const visiblePosts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -295,9 +375,11 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
   const renderPosts = (list: Discussion[], empty: string) =>
     list.length ? (
       <div className="nb-post-list">
-        {list.map((p) => (
+        {list.map((p, i) => (
           <PostRow
             key={p.id}
+            index={i}
+            isNew={fresh.includes(p.id)}
             post={p}
             vote={votes[p.id] ?? 0}
             saved={saved.has(p.id)}
@@ -351,7 +433,7 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
           </label>
 
           <div className="nb-mast__photo" aria-hidden="true">
-            <img src="/images/header.png" alt="" />
+            <FlipPhoto />
             <span className="nb-mast__stripes" />
           </div>
         </div>
@@ -387,6 +469,8 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
         <main className="nb-main">
           {view === 'home' && (
             <>
+              <LivePulse posts={posts} people={PEOPLE} />
+
               {/* Official updates */}
               <section className={`nb-updates${updatesOpen ? ' is-open' : ''}`}>
                 <button type="button" className="nb-updates__bar" onClick={() => setUpdatesOpen((o) => !o)} aria-expanded={updatesOpen}>
@@ -420,7 +504,8 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
               </section>
 
               {/* Discussions */}
-              <section className="nb-block">
+              <section className="nb-block nb-feed" ref={feedRef}>
+                <NewPostsPill posts={pending} onShow={showPending} />
                 <h2 className="nb-block__head nb-block__head--yellow">
                   <MessageSquare size={20} strokeWidth={2.6} /> COMMUNITY DISCUSSIONS
                 </h2>
@@ -683,7 +768,7 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
 
       {/* Floating Create Post button with periodic shine */}
       <button type="button" className="nb-fab" onClick={openComposer}>
-        <Plus size={20} strokeWidth={3} /> Create Post
+        <Plus size={20} strokeWidth={3} /> {isMember ? 'Create Post' : 'New Post'}
         {isMember && <span className="nb-fab__quota">{postsLeft}/{DAILY_POST_LIMIT}</span>}
       </button>
 
@@ -695,13 +780,15 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
         <div className="nb-modal" role="dialog" aria-modal="true" aria-labelledby="nb-gate-title" onClick={() => setLoginGate(null)}>
           <div className="nb-modal__card nb-gate" onClick={(e) => e.stopPropagation()}>
             <header className="nb-modal__head">
-              <h3 id="nb-gate-title">MEMBERS ONLY</h3>
+              <h3 id="nb-gate-title">{signedIn ? 'POST FROM YOUR DASHBOARD' : 'JOIN AS A MEMBER'}</h3>
               <button type="button" onClick={() => setLoginGate(null)} aria-label="Close">
                 <X size={20} strokeWidth={3} />
               </button>
             </header>
             <div className="nb-modal__body">
-              <p className="nb-gate__lead">Sign in as a JAAGO member to {loginGate}.</p>
+              <p className="nb-gate__lead">
+                {signedIn ? `You're signed in — ${loginGate} from Jaago Voices in your member dashboard.` : `Join JAAGO as a member to ${loginGate}.`}
+              </p>
               <p className="nb-hint">
                 Anyone can read Jaago Voices. Members can post up to {DAILY_POST_LIMIT} times a day and reply as often as they
                 like — straight from their member dashboard.
@@ -711,8 +798,12 @@ export default function CommunityPage({ embedded = false }: { embedded?: boolean
               <button type="button" className="nb-btn nb-btn--ghost" onClick={() => setLoginGate(null)}>
                 Keep reading
               </button>
-              <button type="button" className="nb-btn nb-btn--blue" onClick={() => navigate('/login')}>
-                <LogIn size={16} /> Sign in as member
+              <button
+                type="button"
+                className="nb-btn nb-btn--blue"
+                onClick={() => navigate(signedIn ? '/dashboard?tab=community' : '/login')}
+              >
+                <LogIn size={16} /> {signedIn ? 'Open my dashboard' : 'Join / sign in as member'}
               </button>
             </footer>
           </div>

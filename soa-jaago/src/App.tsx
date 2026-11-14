@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
-import { isSignedIn } from './member/memberAuth';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -10,22 +10,27 @@ import EventDetailPage from './pages/EventDetailPage';
 import CommunityPage from './pages/CommunityPage';
 import AboutPage from './pages/AboutPage';
 import WhyJaagoPage from './pages/WhyJaagoPage';
+import VideosPage from './pages/VideosPage';
 import GalleryPage from './pages/GalleryPage';
 import LegendsPage from './pages/LegendsPage';
 import './styles/globals.css';
 
-/** Jaago Voices: members are taken to the same page inside their dashboard, where they can post and reply. */
-function CommunityRoute() {
-  const [params] = useSearchParams();
-  if (!isSignedIn()) return <CommunityPage />;
-  const post = params.get('post');
-  return <Navigate to={`/dashboard?tab=community${post ? `&post=${encodeURIComponent(post)}` : ''}`} replace />;
+/** Every new page opens at the top (the router otherwise keeps the old scroll position)
+ *  and with the site navbar visible again (Jaago Voices hides it while you scroll its feed). */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.body.classList.remove('nb-chrome-hidden');
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
 }
 
 function App() {
   return (
     <AppProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -41,12 +46,13 @@ function App() {
           <Route path="/events/:id" element={<EventDetailPage />} />
           <Route path="/missions" element={<EventsPage />} />
           <Route path="/donate" element={<LandingPage />} />
-          <Route path="/community" element={<CommunityRoute />} />
+          <Route path="/community" element={<CommunityPage />} />
           {/* Our Story and Why JAAGO? are separate pages */}
           <Route path="/about" element={<AboutPage />} />
           <Route path="/why-jaago" element={<WhyJaagoPage />} />
           <Route path="/legends" element={<LegendsPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/videos" element={<VideosPage />} />
         </Routes>
         <div className="demo-banner">🔬 Demo Mode</div>
       </BrowserRouter>

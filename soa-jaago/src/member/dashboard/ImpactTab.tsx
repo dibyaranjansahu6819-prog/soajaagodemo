@@ -3,9 +3,11 @@ import {
   Clock, Compass, Gift, Wrench, CircleCheck, Hourglass, ShieldCheck, Lock, Award, Download, Info,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { TIERS, tierFor, POINT_RULES, LEADERBOARD_PEERS } from '../memberImpact';
+import { TIERS, tierFor, POINT_RULES, LEADERBOARD_PEERS, pillarPoints } from '../memberImpact';
 import type { ContributionType } from '../memberImpact';
 import { PageHead, SectionHead, fmtDate, MEMBER_LABEL } from './shared';
+import PillarRadar from './PillarRadar';
+import PickerDrum from '../../components/ui/PickerDrum';
 import type { DashCtx } from './shared';
 
 const TYPE_ICON: Record<ContributionType, LucideIcon> = {
@@ -71,28 +73,49 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
         ))}
       </div>
 
-      {/* Tier ladder */}
+      {/* Balance across JAAGO's eight pillars */}
       <section className="mdp-card">
-        <SectionHead title="Achievement tiers" sub="Lifetime — they never reset, and are separate from monthly rankings" />
-        <ol className="mdp-ladder">
-          {TIERS.slice(1).map((tier, i) => {
-            const reached = t.index >= i + 1;
-            const isNext = t.index + 1 === i + 1;
+        <SectionHead title="Your 8-pillar balance" sub="Verified points in each of JAAGO's eight pillars" />
+        <PillarRadar points={pillarPoints(stats.verified)} />
+      </section>
+
+      {/* Tier reel: spin through every rank and preview its badge & reward */}
+      <section className="mdp-card">
+        <SectionHead title="Achievement tiers" sub="Spin the reel to preview every rank, its badge and reward · lifetime, never resets" />
+        <PickerDrum
+          label="Achievement tiers"
+          start={t.index}
+          items={TIERS.map((tier, i) => ({
+            key: tier.name,
+            title: tier.name,
+            sub: i === 0 ? 'Where everyone starts' : `From ${tier.min.toLocaleString()} pts`,
+            thumb: (
+              <span className="tr-thumb" style={{ ['--tier' as string]: tier.color }}>
+                <tier.icon size={20} />
+              </span>
+            ),
+          }))}
+          renderPreview={(i) => {
+            const tier = TIERS[i];
+            const reached = t.index >= i;
+            const here = t.index === i;
+            const toGo = Math.max(0, tier.min - stats.lifetime);
             return (
-              <li key={tier.name} className={`${reached ? 'is-reached' : ''} ${isNext ? 'is-next' : ''}`} style={{ ['--tier' as string]: tier.color }}>
-                <span className="mdp-ladder__icon">{reached ? <tier.icon size={20} /> : <Lock size={16} />}</span>
+              <div className={`tr-card${reached ? ' is-reached' : ''}`} style={{ ['--tier' as string]: tier.color }}>
+                <span className="tr-card__badge">{reached ? <tier.icon size={44} /> : <Lock size={34} />}</span>
+                <small>Tier {i + 1} of {TIERS.length}</small>
                 <strong>{tier.name}</strong>
-                <small>{tier.min.toLocaleString()} pts</small>
                 <p>{tier.reward}</p>
-                {isNext && (
+                <span className="tr-card__status">{here ? 'You are here' : reached ? 'Unlocked ✓' : `${toGo.toLocaleString()} pts to go`}</span>
+                {!reached && (
                   <div className="mdx-meter mdx-meter--thin">
-                    <span style={{ width: `${t.pct}%` }} />
+                    <span style={{ width: `${Math.min(100, (stats.lifetime / Math.max(1, tier.min)) * 100)}%` }} />
                   </div>
                 )}
-              </li>
+              </div>
             );
-          })}
-        </ol>
+          }}
+        />
       </section>
 
       <div className="mdp-grid mdp-grid--main">
@@ -134,10 +157,10 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
         </section>
 
         <div className="mdp-stack">
-          {/* Leaderboards */}
-          <section className="mdp-card">
+          {/* Leaderboard: top 5 + your rank */}
+          <section className="mdp-card" id="mdp-leaderboard">
             <SectionHead
-              title="Leaderboard"
+              title="Leaderboard · top 5"
               action={
                 <div className="mdp-seg mdp-seg--sm" role="tablist">
                   <button role="tab" aria-selected={board === 'monthly'} className={board === 'monthly' ? 'is-on' : ''} onClick={() => setBoard('monthly')}>
@@ -149,19 +172,43 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
                 </div>
               }
             />
-            <ol className="mdp-board">
-              {rows.map((r, i) => (
-                <li key={r.id} className={r.me ? 'is-me' : ''}>
-                  <span className="mdp-board__rank">{i + 1}</span>
+            {(() => {
+              const myRank = rows.findIndex((r) => r.me) + 1;
+              const top = rows.slice(0, 5);
+              const me = rows[myRank - 1];
+              const val = (r: (typeof rows)[number]) => (board === 'monthly' ? r.monthly : r.lifetime);
+              const row = (r: (typeof rows)[number], rank: number) => (
+                <li key={r.id} className={`${r.me ? 'is-me' : ''}${rank <= 3 ? ` is-top${rank}` : ''}`}>
+                  <span className="mdp-board__rank">{rank}</span>
                   <img src={r.avatar} alt="" loading="lazy" />
                   <div>
                     <strong>{r.name}</strong>
                     <small>{r.org}</small>
                   </div>
-                  <b>{(board === 'monthly' ? r.monthly : r.lifetime).toLocaleString()}</b>
+                  <b>{val(r).toLocaleString()}</b>
                 </li>
-              ))}
-            </ol>
+              );
+              const gap = myRank > 5 ? val(rows[4]) - val(me) : 0;
+              return (
+                <>
+                  <ol className="mdp-board">{top.map((r, i) => row(r, i + 1))}</ol>
+                  {myRank > 5 && (
+                    <>
+                      <div className="mdp-board__gap" aria-hidden="true">
+                        ⋯
+                      </div>
+                      <ol className="mdp-board" start={myRank}>
+                        {row(me, myRank)}
+                      </ol>
+                    </>
+                  )}
+                  <p className="mdp-board__you">
+                    Your rank: <b>#{myRank}</b> of {rows.length}
+                    {myRank > 5 ? ` · ${gap.toLocaleString()} pts to reach the top 5` : ' · you’re in the top 5!'}
+                  </p>
+                </>
+              );
+            })()}
             <p className="mdp-note">
               <Info size={13} /> Monthly ranks reset on the 1st. Your lifetime tier is never affected.
             </p>

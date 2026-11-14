@@ -10,9 +10,12 @@
   --wj-serif: 'Playfair Display', Georgia, serif;
   /* clip (not hidden) so position: sticky in "The Reality" keeps working */
   overflow-x: clip;
-  background: var(--wj-bg);
+  position: relative;
+  isolation: isolate;
+  background: transparent; /* the dark waves shader (.wj-waves) shows through */
   color: var(--wj-ink);
 }
+.wj-waves { position: fixed; inset: 0; z-index: -1; background: var(--wj-bg); }
 
 .wj-wrap {
   width: 100%;
@@ -225,7 +228,7 @@
 /* ── 3. Belief ── */
 .wj-belief {
   padding: clamp(90px, 14vw, 180px) 0;
-  background: linear-gradient(180deg, var(--wj-bg), #0a1636 50%, var(--wj-bg));
+  background: linear-gradient(180deg, rgba(5, 11, 31, 0.55), rgba(10, 22, 54, 0.2) 50%, rgba(5, 11, 31, 0.55));
 }
 
 .wj-belief__text {

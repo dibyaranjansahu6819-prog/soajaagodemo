@@ -66,3 +66,15 @@
 .la-preview-badge.is-live { background: #dc2626; }
 .la-preview-cta { margin-top: 6px; font-size: 12px; font-weight: 800; background: #f97316; padding: 6px 12px; border-radius: 999px; }
 @media (max-width: 960px) { .la-grid { grid-template-columns: 1fr; } }
+
+/* refined request list + preferences (inside AdminShell) */
+.la-reqs { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.la-reqs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e6eaf1; border-radius: 12px; }
+.la-reqs strong { display: block; font-size: 14px; }
+.la-reqs small { color: #64748b; font-size: 12.5px; }
+.la-pref { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #eef1f6; }
+.la-pref p { margin: 2px 0 0; color: #64748b; font-size: 12.5px; }
+.la-prefs { max-width: 620px; }
+.la-prefs .as-muted { margin-top: 12px; }
+.la-dash { display: flex; flex-direction: column; gap: 18px; }
+.la-dash .la-right { display: flex; flex-direction: column; gap: 18px; }

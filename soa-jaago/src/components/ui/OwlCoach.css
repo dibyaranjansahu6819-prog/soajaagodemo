@@ -1,0 +1,13 @@
+/* Owl coach (based on NinA AI Toolkit "meekijk-uil") */
+.owl { position: relative; width: 100%; overflow: hidden; border-radius: 20px; background: #020617; touch-action: pan-y; user-select: none; }
+.owl-layer { position: absolute; will-change: transform; }
+.owl-layer.is-sky { inset: -20px; }
+.owl-layer.is-woods { inset: -16px; }
+.owl-layer svg, .owl-bird { display: block; width: 100%; height: 100%; }
+.owl-bird { position: absolute; inset: 0; }
+.owl-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 75% at 50% 42%, transparent 50%, rgba(2, 5, 16, 0.6) 100%); pointer-events: none; }
+.owl-hit { position: absolute; top: 8%; left: 50%; width: 26%; height: 80%; border: 0; border-radius: 45%; background: transparent; cursor: pointer; transform: translateX(-50%); outline: none; }
+.owl-hit:focus-visible { box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.7); }
+.owl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.owl-say { position: absolute; top: 14px; left: 16px; max-width: min(46%, 300px); margin: 0; padding: 9px 13px; border-radius: 14px 14px 14px 4px; background: rgba(255, 255, 255, 0.94); color: #0f172a; font-size: 13.5px; font-weight: 700; line-height: 1.4; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); pointer-events: none; animation: owlSay 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes owlSay { from { opacity: 0; transform: translateY(6px) scale(0.96); } }

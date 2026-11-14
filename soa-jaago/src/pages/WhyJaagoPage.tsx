@@ -4,9 +4,13 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import PublicNavbar from '../components/landing/PublicNavbar';
+import ShaderWaves from '../components/ui/ShaderWaves';
 import { GALLERY_ITEMS } from '../data/galleryData';
 import { WHY_HERO_VIDEO, REALITIES, PRINCIPLES, APPROACH, ENVISION } from '../data/aboutContent';
 import './WhyJaagoPage.css';
+
+/** Bottom → top: deep navy with a brighter blue band so the waves read on the dark page. */
+const WJ_WAVES = ['#02061a', '#061235', '#0b2257', '#16397a', '#22528f', '#0f2552', '#050b1f'];
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -129,6 +133,10 @@ export default function WhyJaagoPage() {
 
   return (
     <div className="why-jaago" ref={rootRef}>
+      {/* Landing-page waves shader in a deep-navy tone, behind everything after the hero */}
+      <div className="wj-waves" aria-hidden="true">
+        <ShaderWaves speed={0.3} drift={0.4} colors={WJ_WAVES} vignette={0.32} grain={0.08} />
+      </div>
       <PublicNavbar />
 
       {/* 1 — Cinematic hero */}

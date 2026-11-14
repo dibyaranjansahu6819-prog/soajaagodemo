@@ -140,3 +140,12 @@
     animation-duration: 60s;
   }
 }
+
+/* Calm mode — no SOS: same ribbon, JAAGO navy with blue/orange accents */
+.jaago-sos-bending-marquee.is-calm { box-shadow: 0 4px 16px rgba(37, 99, 235, 0.12); }
+.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__ribbon { color: #0b1a3a; }
+.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__tag { background: #2563eb; }
+.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__spark { color: #fb923c; }
+.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__action { color: #fdba74; }
+.jaago-sos-bending-marquee.is-calm:focus-visible { outline-color: #2563eb; }
+.jaago-sos-bending-marquee__kind { padding: 3px 9px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; color: #bfdbfe; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }

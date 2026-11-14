@@ -1,9 +1,10 @@
 // SOA JAAGO — Member dashboard (v3): a community participation & volunteering platform.
-// Six sections: Home · Opportunities · Learn & Act · Community · My Impact · Profile.
+// Four sections in the nav: Home (with opportunities) · Learn & Act · Community · My Impact.
+// Profile opens from the avatar; ?tab=opportunities still deep-links to Home's opportunity panel.
 // Points come only from verified contributions (QR attendance, checked donations, approved skill work).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Home, Compass, BookOpenCheck, Users, BarChart3, UserRound, LogOut, X, CircleCheck } from 'lucide-react';
+import { ArrowLeft, Home, BookOpenCheck, Users, BarChart3, LogOut, X, CircleCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getProfile, isSignedIn, saveProfile, signOut } from '../member/memberAuth';
 import type { MemberProfile } from '../member/memberAuth';
@@ -11,7 +12,6 @@ import { impactStats, readActivities, writeActivities } from '../member/memberIm
 import { MISSIONS } from '../data/mockData';
 import type { MyActivity } from '../member/memberImpact';
 import HomeTab from '../member/dashboard/HomeTab';
-import OpportunitiesTab from '../member/dashboard/OpportunitiesTab';
 import LearnTab from '../member/dashboard/LearnTab';
 import CommunityPage from './CommunityPage';
 import ImpactTab from '../member/dashboard/ImpactTab';
@@ -22,14 +22,14 @@ import './MemberDashboard.css';
 const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
   // Community = Jaago Voices itself (same page as /community, signed in)
   { key: 'home', label: 'Home', icon: Home },
-  { key: 'opportunities', label: 'Opportunities', icon: Compass },
   { key: 'learn', label: 'Learn & Act', icon: BookOpenCheck },
   { key: 'community', label: 'Community', icon: Users },
   { key: 'impact', label: 'My Impact', icon: BarChart3 },
-  { key: 'profile', label: 'Profile', icon: UserRound },
 ];
 
-const TAB_KEYS = TABS.map((t) => t.key);
+/** Every tab reachable by ?tab= (profile via the avatar; opportunities lives on Home). */
+const TAB_KEYS: Tab[] = ['home', 'opportunities', 'learn', 'community', 'impact', 'profile'];
+const normalizeTab = (t: Tab): Tab => (t === 'opportunities' ? 'home' : t);
 
 /** One-time migration: missions joined in the previous dashboard become registrations. */
 function migrateJoined(list: MyActivity[]): MyActivity[] {
@@ -64,7 +64,9 @@ export default function MemberDashboard() {
   const { login, logout } = useApp();
   const [profile, setProfile] = useState<MemberProfile | null>(() => getProfile());
   const initialTab = params.get('tab') as Tab | null;
-  const [tab, setTab] = useState<Tab>(initialTab && TAB_KEYS.includes(initialTab) ? initialTab : 'home');
+  const [tab, setTab] = useState<Tab>(initialTab && TAB_KEYS.includes(initialTab) ? normalizeTab(initialTab) : 'home');
+  // set when something asks for the opportunities panel, so Home scrolls to it instead of the top
+  const scrollToOpps = useRef(initialTab === 'opportunities');
   const [oppView, setOppView] = useState<OppView>('volunteer');
   const [activities, setActivities] = useState<MyActivity[]>(() => migrateJoined(readActivities()));
   const [toast, setToast] = useState<{ title: string; body?: string } | null>(null);
@@ -86,6 +88,11 @@ export default function MemberDashboard() {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
+    if (scrollToOpps.current && tab === 'home') {
+      scrollToOpps.current = false;
+      window.setTimeout(() => document.getElementById('mdp-opps')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      return;
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [tab]);
 
@@ -114,7 +121,12 @@ export default function MemberDashboard() {
     hasActivity: (refId) => activities.find((a) => a.refId === refId),
     go: (t, sub) => {
       if (sub) setOppView(sub);
-      setTab(t);
+      const next = normalizeTab(t);
+      if (t === 'opportunities') {
+        if (next === tab) document.getElementById('mdp-opps')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else scrollToOpps.current = true;
+      }
+      setTab(next);
     },
     notify,
     saveProfile: (p) => {
@@ -157,7 +169,7 @@ export default function MemberDashboard() {
             ))}
           </nav>
           <div className="mdx-me">
-            <button className="mdx-avatar" onClick={() => setTab('profile')} aria-label="Open profile">
+            <button className={`mdx-avatar${tab === 'profile' ? ' is-on' : ''}`} onClick={() => setTab('profile')} aria-label="Open profile" title="My profile">
               <img src={profile.avatar} alt="" />
             </button>
             <button className="mdx-signout" onClick={handleSignOut} aria-label="Sign out" title="Sign out">
@@ -168,8 +180,7 @@ export default function MemberDashboard() {
       </header>
 
       <main className="mdx-main" key={tab}>
-        {tab === 'home' && <HomeTab ctx={ctx} />}
-        {tab === 'opportunities' && <OpportunitiesTab ctx={ctx} view={oppView} setView={setOppView} />}
+        {tab === 'home' && <HomeTab ctx={ctx} view={oppView} setView={setOppView} />}
         {tab === 'learn' && <LearnTab ctx={ctx} />}
         {tab === 'community' && <CommunityPage embedded />}
         {tab === 'impact' && <ImpactTab ctx={ctx} />}

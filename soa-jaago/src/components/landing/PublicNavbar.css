@@ -558,3 +558,15 @@
   }
 }
 .events-trigger-btn { text-decoration: none; }
+
+/* Phones: icon-only Events / Login so the bar fits a 360–390px screen without sideways scroll */
+@media (max-width: 560px) {
+  .navbar-right-controls { gap: 6px; }
+  .events-trigger-btn > span:not(.events-counter-pill),
+  .navbar-login-btn > span { display: none; }
+  .events-trigger-btn, .navbar-login-btn { padding-left: 11px; padding-right: 11px; }
+  .events-counter-pill { margin-left: 2px; }
+}
+@media (max-width: 400px) {
+  .events-counter-pill { display: none; }
+}

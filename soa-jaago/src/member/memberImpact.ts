@@ -48,6 +48,42 @@ export interface Contribution {
   points: number;
   status: ContributionStatus;
   verifiedBy?: string;
+  /** Which of JAAGO's eight pillars this work served. */
+  pillar?: Pillar;
+}
+
+/** JAAGO's eight pillars (ARCHITECTURE: "8 Pillars of JAAGO"). */
+export const PILLARS = [
+  'Self-Refinement',
+  'Village Development',
+  'Education',
+  'Environment',
+  'Health',
+  'Deliverance from Addiction',
+  'Eradication of Evil Customs',
+  'Women Empowerment',
+] as const;
+export type Pillar = (typeof PILLARS)[number];
+
+/** Short labels for tight spaces (radar axes, chips). */
+export const PILLAR_SHORT: Record<Pillar, string> = {
+  'Self-Refinement': 'Self-Refinement',
+  'Village Development': 'Village Dev.',
+  Education: 'Education',
+  Environment: 'Environment',
+  Health: 'Health',
+  'Deliverance from Addiction': 'De-Addiction',
+  'Eradication of Evil Customs': 'Evil Customs',
+  'Women Empowerment': 'Women Empower.',
+};
+
+/** Verified points per pillar (0 where you have not contributed yet). */
+export function pillarPoints(verified: Contribution[]): Record<Pillar, number> {
+  const out = Object.fromEntries(PILLARS.map((p) => [p, 0])) as Record<Pillar, number>;
+  verified.forEach((c) => {
+    out[c.pillar ?? 'Self-Refinement'] += c.points;
+  });
+  return out;
 }
 
 /** Points are awarded only once a local admin / coordinator verifies the contribution. */
@@ -62,12 +98,12 @@ export const POINT_RULES: { type: ContributionType; label: string; rule: string 
 const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString();
 
 const SEED_CONTRIBUTIONS: Contribution[] = [
-  { id: 'c1', type: 'mission', title: 'Bright Minds after-school class — Khandagiri', date: iso(3), hours: 3, points: 30, status: 'verified', verifiedBy: 'Local admin · QR scan' },
-  { id: 'c2', type: 'donation', title: 'Donated 12 storybooks to the village library', date: iso(9), hours: 0, points: 40, status: 'verified', verifiedBy: 'Donation desk' },
-  { id: 'c3', type: 'event', title: 'Blood donation camp — registration desk', date: iso(16), hours: 4, points: 40, status: 'verified', verifiedBy: 'Event coordinator' },
-  { id: 'c4', type: 'skill', title: 'Designed posters for the anti-addiction rally', date: iso(24), hours: 5, points: 60, status: 'verified', verifiedBy: 'Media team lead' },
-  { id: 'c5', type: 'mission', title: 'Chandaka plantation drive', date: iso(41), hours: 4, points: 40, status: 'verified', verifiedBy: 'Local admin · QR scan' },
-  { id: 'c6', type: 'donation', title: 'Winter clothes bundle (8 items)', date: iso(1), hours: 0, points: 30, status: 'pending' },
+  { id: 'c1', type: 'mission', title: 'Bright Minds after-school class — Khandagiri', date: iso(3), hours: 3, points: 30, status: 'verified', verifiedBy: 'Local admin · QR scan', pillar: 'Education' },
+  { id: 'c2', type: 'donation', title: 'Donated 12 storybooks to the village library', date: iso(9), hours: 0, points: 40, status: 'verified', verifiedBy: 'Donation desk', pillar: 'Education' },
+  { id: 'c3', type: 'event', title: 'Blood donation camp — registration desk', date: iso(16), hours: 4, points: 40, status: 'verified', verifiedBy: 'Event coordinator', pillar: 'Health' },
+  { id: 'c4', type: 'skill', title: 'Designed posters for the anti-addiction rally', date: iso(24), hours: 5, points: 60, status: 'verified', verifiedBy: 'Media team lead', pillar: 'Deliverance from Addiction' },
+  { id: 'c5', type: 'mission', title: 'Chandaka plantation drive', date: iso(41), hours: 4, points: 40, status: 'verified', verifiedBy: 'Local admin · QR scan', pillar: 'Environment' },
+  { id: 'c6', type: 'donation', title: 'Winter clothes bundle (8 items)', date: iso(1), hours: 0, points: 30, status: 'pending', pillar: 'Village Development' },
 ];
 
 export function contributionsFor(profile: MemberProfile): Contribution[] {
@@ -82,6 +118,7 @@ export function contributionsFor(profile: MemberProfile): Contribution[] {
       points: profile.score,
       status: 'verified',
       verifiedBy: 'JAAGO records',
+      pillar: 'Self-Refinement',
     });
   }
   return list.sort((a, b) => b.date.localeCompare(a.date));
@@ -268,4 +305,10 @@ export const LEADERBOARD_PEERS = [
   { id: 'p3', name: 'Dr. Meena', org: 'SOA Faculty', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&h=120&fit=crop&crop=face', lifetime: 820, monthly: 60 },
   { id: 'p4', name: 'Eshani Rath', org: 'SOA IMS', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=face', lifetime: 430, monthly: 120 },
   { id: 'p5', name: 'Arjun Sahu', org: 'Local resident', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&h=120&fit=crop&crop=face', lifetime: 260, monthly: 90 },
+  // ✎ SAMPLE peers so the board shows a realistic "your rank" — replace with real totals from the database.
+  { id: 'p6', name: 'Priya Sahu', org: 'ITER CSE', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&h=120&fit=crop&crop=face', lifetime: 720, monthly: 150 },
+  { id: 'p7', name: 'Aditya Rao', org: 'SOA ITER, ECE', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&h=120&fit=crop&crop=face', lifetime: 610, monthly: 170 },
+  { id: 'p8', name: 'Neha Behera', org: 'SOA IBCS', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&h=120&fit=crop&crop=face', lifetime: 380, monthly: 140 },
+  { id: 'p9', name: 'Subham Das', org: 'Local volunteer', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=face', lifetime: 300, monthly: 110 },
+  { id: 'p10', name: 'Ritika Panda', org: 'SOA SUM Nursing', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&h=120&fit=crop&crop=face', lifetime: 180, monthly: 70 },
 ];

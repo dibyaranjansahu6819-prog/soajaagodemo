@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, ArrowRight, PenLine } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
+import SkyShader from '../components/ui/SkyShader';
+import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { EIGHT_PILLARS } from '../data/mockData';
 import { GALLERY_ITEMS } from '../data/galleryData';
 import {
@@ -61,6 +63,22 @@ export default function AboutPage() {
   const progressRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState('story');
+  // Day (clouds) / night (stars) sky — remembered per visitor
+  const [night, setNight] = useState(() => {
+    try {
+      return localStorage.getItem('jaago_story_sky') === 'night';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSky = (v: boolean) => {
+    setNight(v);
+    try {
+      localStorage.setItem('jaago_story_sky', v ? 'night' : 'day');
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Reading progress bar + timeline line that draws itself as you scroll
   useEffect(() => {
@@ -135,8 +153,14 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <div className="our-story" ref={rootRef}>
+    <div className={`our-story${night ? ' is-night' : ''}`} ref={rootRef}>
+      <div className="os-sky" aria-hidden="true">
+        <SkyShader night={night} />
+      </div>
       <PublicNavbar />
+      <div className="os-theme">
+        <ThemeSwitch checked={night} onChange={toggleSky} />
+      </div>
       <div className="os-progress" ref={progressRef} aria-hidden="true" />
 
       {/* Floating section indicator */}

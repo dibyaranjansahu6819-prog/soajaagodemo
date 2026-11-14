@@ -140,3 +140,13 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-visual__photo, .lp-visual__copy, .lp-card { animation: none; }
 }
+
+/* Aurora lights behind the sign-up card (AuroraBackground fills .lp-form) */
+.lp-form { position: relative; isolation: isolate; background: #fafafa; }
+.lp-form > .lp-card { position: relative; z-index: 1; background: rgba(255, 255, 255, 0.84); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+/* The source is tuned for a full-screen hero; in this narrower panel it is boosted so the lights read */
+.lp-form .aurora-bg__lights { opacity: 0.85; }
+.lp-form .aurora-bg__lights.has-mask {
+  -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 22%, transparent 82%);
+  mask-image: radial-gradient(ellipse at 100% 0%, black 22%, transparent 82%);
+}

@@ -349,7 +349,13 @@ export function PostRow({
   onReport,
   canReply = true,
   onRequireLogin,
+  index = 0,
+  isNew = false,
 }: {
+  /** Position in the list — staggers the entry animation. */
+  index?: number;
+  /** Just arrived via the "new posts" pill — highlighted briefly. */
+  isNew?: boolean;
   post: Discussion;
   vote: -1 | 0 | 1;
   saved: boolean;
@@ -381,7 +387,11 @@ export function PostRow({
   };
 
   return (
-    <article id={`post-${post.id}`} className={`nb-post${expanded ? ' is-expanded' : ''}`}>
+    <article
+      id={`post-${post.id}`}
+      className={`nb-post${expanded ? ' is-expanded' : ''}${isNew ? ' is-new' : ''}`}
+      style={{ ['--i' as string]: Math.min(index, 8) }}
+    >
       <div className="nb-post__votes">
         <button
           type="button"
@@ -392,7 +402,9 @@ export function PostRow({
         >
           ▲
         </button>
-        <strong>{post.upvotes + vote}</strong>
+        <strong key={post.upvotes + vote} className="nb-pop">
+          {post.upvotes + vote}
+        </strong>
         <button
           type="button"
           className={vote === -1 ? 'is-down' : ''}
@@ -441,7 +453,9 @@ export function PostRow({
           <button type="button" onClick={onReport}>
             <Flag size={15} /> Report
           </button>
-          <span className="nb-post__views">👁 {post.views.toLocaleString()}</span>
+          <span className="nb-post__views">
+            👁 <span key={post.views} className="nb-pop">{post.views.toLocaleString()}</span>
+          </span>
         </div>
       </div>
 

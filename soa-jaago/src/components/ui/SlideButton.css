@@ -27,6 +27,7 @@
   transition: box-shadow 0.3s ease, transform 0.15s ease;
 }
 .sbtn.is-navy { --sb-bg: #172554; --sb-seg: #1e3a8a; --sb-seg-hover: #2546a8; }
+.sbtn.is-royal { --sb-bg: #1d4ed8; --sb-seg: #2f62ec; --sb-seg-hover: #3b6ff5; }
 .sbtn.is-light { --sb-bg: #ffffff; --sb-seg: #e4e4e7; --sb-seg-hover: #d4d4d8; --sb-ink: #18181b; }
 
 .sbtn__icon {
