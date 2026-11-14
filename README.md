@@ -265,6 +265,8 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in t
 | Run | `npm run dev:admin` → **http://localhost:5174** (member site stays on :5173) · build: `npm run build:admin` → `dist-admin/` |
 | Production | deploy `dist-admin` as its own Cloudflare Pages project on e.g. `admin.soajaago.com`, ideally behind Cloudflare Access; add a `_redirects` rule `/* /admin/index.html 200` |
 | Files | `admin/index.html`, `vite.admin.config.ts`, `src/admin/*` (shares components/data/context with the member site) |
+| Layout | `src/admin/AdminShell.tsx` — shared shell for every admin role (grouped sidebar, role badge, jump-to search, notifications, View site). Main admin home: `src/admin/MainOverview.tsx`; local admins get a team home (attendance "Today" / events "Overview") in `LocalAdminDashboard`. Content: `VideoLibraryManager` (links for the public `/videos` page). |
+| Where to run | Always from `D:\SA jaago\SOA_JAAGOO\soa-jaago`. On Windows `…\SOA_JAAGOO\SOA-JAAGO\soa-jaago` is the same path as `soa-jaago\soa-jaago` (case-insensitive) — that old nested copy was removed on 2026-11-14. If port 5174 is taken, run `npm run dev:admin -- --port 5176`. |
 
 | Role | Login (demo) | Workspace |
 |---|---|---|
@@ -286,6 +288,12 @@ Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_loca
 ---
 
 ## Changelog
+
+### 2026-11-14
+- Admin portal refined: `AdminShell` for main + local admins, main-admin Overview, team homes for the attendance and event local admins, check-ins saved per day, Video Library.
+- Member dashboard: Home / Learn & Act / Community / My Impact; 8-pillar radar (Home + My Impact), "Are you ready?" eyes button, Learn & Act tiles (quiz with owl coach, riddle, sprint, memory match, skill bites, Field Library bookshelf, take action) with daily streaks, tier picker drum, top-5 leaderboard with your rank.
+- Public: Events redesign (photo hero + 3D logo), public read-only Jaago Voices with live feed, Our Story day/night sky, `/videos`, aurora sign-in, "JAAGO NOW" strip.
+- Removed the stale nested `soa-jaago/soa-jaago` copy and the duplicate `soa-jaago/SOA_JAAGOO` README; `dist-admin/` is git-ignored.
 
 ### 2026-11-13 (2)
 - **Logo:** new transparent JAAGO logo `public/images/jaago-logo.png` (+ `jaago-favicon.png`) everywhere (navbar, footer, login, onboarding, dashboards, admin).
