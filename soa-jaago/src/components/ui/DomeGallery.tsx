@@ -3,7 +3,7 @@ import './DomeGallery.css';
 
 /**
  * DomeGallery — 3D curved image dome (React Bits DomeGallery, JS-CSS fallback
- * from /domegallery.source, ported to TypeScript and extended for JAAGO):
+ * (React Bits JS-CSS version), ported to TypeScript and extended for JAAGO):
  *
  *  • Drag left/right → rotate the dome; drag up/down → tilt (clamped)
  *  • Release → inertia coast, then the dome settles

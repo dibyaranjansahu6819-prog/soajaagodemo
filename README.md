@@ -15,30 +15,27 @@ Eradication of Evil Customs, Women Empowerment).
 
 ```
 SOA_JAAGOO/
-├── README.md                     ← this file
-├── ARCHITECTURE_a.md             ← original long-form product spec
-├── soa-jaago/                    ← ★ THE APP (edit this copy only)
-│   ├── index.html                ← fonts: Inter, Archivo Black, Bodoni Moda, Playfair Display
-│   ├── package.json              ← Vite + React 19 + TypeScript (`dev` = member site, `dev:admin` = admin portal)
-│   ├── vite.admin.config.ts      ← ★ separate ADMIN PORTAL app (port 5174) — see §13
-│   ├── admin/index.html          ← admin portal entry → src/admin/main.tsx
-│   ├── public/images/            ← drift-wall/ (gallery photos), helix/, kinetic/, footer/, jaago-logo.jpg
-│   ├── docs/                     ← PHASE1_IMPLEMENTATION_CHECKLIST.md
-│   └── src/                      ← see §3
-│
-├── domegallery.source/           ← source kit for DomeGallery (React Bits JS-CSS fallback)
-├── JAAGO_Active_Missions_Wobble_Kit/, JAAGO_Community_Spotlight_Kit/,
-│   JAAGO_DriftWall_ReactBits_Kit/, JAAGO_Submission_Gallery_Coverflow/,
-│   jaago_hero_effects_prompt_pack/, JAAGO_Landing_Text_Animations_Kit/,
-│   our_impact_design_package_GSAP_draggable_updated/, trophy-leaderboard-antigravity-kit/,
-│   helix-gallery-kit/, kinetic-image-grid/, jaago-radial-progress/, JAAGOINACTION/,
-│   JaagoSOSMarquee.source/       ← design/source kits (reference only, not imported at runtime)
-├── *.source.txt                  ← raw sources for ElectricBorder, GradientWaves, MagicBento, PillNav, VoyageSlider
-└── *.png                         ← page mock-ups (landing 1–3, dashboards, login, admin)
+├── README.md                     ← this file (architecture, component map, changelog)
+├── docs/
+│   ├── PRODUCT_SPEC.md           ← original long-form product spec (points, roles, moderation…)
+│   └── PHASE1_IMPLEMENTATION_CHECKLIST.md
+└── soa-jaago/                    ← ★ THE APP — everything that ships lives here
+    ├── index.html                ← site entry · fonts · loads public/theme-init.js before paint
+    ├── admin/index.html          ← admin portal entry → src/admin/main.tsx
+    ├── package.json              ← dev = site :5173 · dev:admin = admin portal :5174 · build · build:admin · lint
+    ├── vite.config.ts            ← site build → dist/
+    ├── vite.admin.config.ts      ← admin build → dist-admin/ (see §13)
+    ├── public/
+    │   ├── theme-init.js         ← applies the saved / system theme before first paint (§15)
+    │   └── images/               ← drift-wall/ (gallery), helix/ + kinetic/ (posters), community/, events/, footer/, why-jaago/, header.png, jaago-logo.png
+    └── src/                      ← see §3
 ```
 
-> ⚠️ There is also a sibling `D:\SA jaago\soa-jaago`. **The working copy is
-> `D:\SA jaago\SOA_JAAGOO\soa-jaago`.**
+The design kits, raw `*.source.txt` dumps and page mock-up screenshots that the components were
+ported from were removed on 2026-11-15 (they were never imported at runtime). They remain in git
+history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever need one back.
+
+> ⚠️ Always work in `D:\SA jaago\SOA_JAAGOO\soa-jaago` (run `npm` commands there).
 
 ---
 
@@ -48,9 +45,10 @@ SOA_JAAGOO/
 |---|---|---|
 | Build | **Vite 8** + `@vitejs/plugin-react` | `npm run dev` → member site http://localhost:5173 · `npm run dev:admin` → admin portal http://localhost:5174 |
 | UI | **React 19**, **TypeScript ~6**, react-router-dom 6 | strict-ish tsconfig (`noUnusedLocals/Parameters`) |
-| Styling | **Plain modular CSS** (one `.css` per component) + `src/styles/globals.css` tokens | **No Tailwind / shadcn** — shadcn-style components are ported to plain CSS (see §6) |
+| Styling | **Plain modular CSS** (one `.css` per component) + `src/styles/tokens.css` (light/dark theme tokens) + `src/styles/globals.css` | **No Tailwind / shadcn** — shadcn-style components are ported to plain CSS (see §6) |
+| Theme | **next-themes 0.4.6** (pinned) — light · dark · system | see §15 |
 | Motion | GSAP 3 (+ScrollTrigger, TextPlugin), Framer Motion, CSS keyframes | |
-| 3D / WebGL | OGL + raw WebGL shaders | GradientWaves, OceanicDrift |
+| 3D / WebGL | OGL + raw WebGL shaders, three / @react-three/fiber | ShaderWaves, GradientWaves, OceanicDrift, SkyShader, 3D JAAGO logo |
 | Charts / maps | Recharts, Leaflet + react-leaflet | JaagoInAction, dashboards |
 | Icons | lucide-react | |
 | Lint | oxlint | `npm run lint` |
@@ -62,32 +60,34 @@ SOA_JAAGOO/
 
 ```
 src/
-├── main.tsx · App.tsx            ← router (see §4) + AppProvider
+├── main.tsx                      ← ThemeProvider (next-themes) → App
+├── App.tsx                       ← router (see §4) + AppProvider
 ├── context/AppContext.tsx        ← language, events, demo auth/role state
 ├── data/
 │   ├── mockData.ts               ← members, events, missions, legends, pledges, map markers, stats…
 │   ├── communityData.ts          ← Jaago Voices: discussions, spaces, polls, updates, people, guidelines
-│   ├── galleryData.ts            ← 79 gallery photos + groupGalleryByEvent() (✎ set `event` per photo)
-│   └── aboutContent.ts           ← Our Story / Why JAAGO copy — ✎ PLACEHOLDERS for history, team, partners, milestones, hero video
-│   └── initiatives.ts
+│   ├── communityThreads.ts · communityIcons.ts ← threaded replies + shared kind/theme icons
+│   ├── galleryData.ts            ← gallery photos + groupGalleryByEvent() (✎ set `event` per photo)
+│   ├── aboutContent.ts           ← Our Story / Why JAAGO copy — ✎ PLACEHOLDERS for history, team, partners, milestones
+│   └── initiatives.ts · videoLibrary.ts
 ├── hooks/useWobbleCardEnter.ts   ← GSAP elastic "wobble" entrance on scroll
-├── lib/utils.ts                  ← cn() className joiner (shadcn-style helper, no deps)
-├── lib/tilt.ts                   ← applyTilt/resetTilt — 3D edge tilt + glare vars for cards
-├── lib/qrcode.ts                 ← zero-dependency QR encoder (byte mode, EC-M, v1–10)
-├── member/memberAuth.ts          ← member Google sign-in (demo), profile, completion, QR payload
-├── member/memberGames.ts         ← tiers, daily quiz, math sprint, daily flags, activity log
-├── member/tabs/                  ← member dashboard tabs (Home, Opportunities, LearnTab, Community, Impact, Profile) + memberContent / memberStore / MemberContext
-├── data/communityThreads.ts · data/communityIcons.ts ← Jaago Voices threaded replies + shared kind/theme icons
-├── components/ui/DoodleCrewFooter.tsx · components/community/ThreadView.tsx
-├── admin/                        ← ADMIN PORTAL app (§13): AdminApp, AdminLogin, adminAuth, LocalAdminManager, AttendanceScanner
-├── styles/globals.css            ← design tokens (colors, radii, shadows), .btn/.card/.badge utilities
-├── pages/                        ← one page per route (+ .css)
+├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder)
+├── member/
+│   ├── memberAuth.ts             ← member Google sign-in (demo), profile, completion, QR payload
+│   ├── memberImpact.ts           ← pillars, contributions, tiers, leaderboard, commitments, skill bites
+│   ├── memberGames.ts · fieldManuals.ts
+│   └── dashboard/                ← tabs (Home, Opportunities, Learn, Impact, Profile), PillarMandala, MemoryGame,
+│                                   FieldLibrary, CountUp, fx.ts (reveal / spotlight / tab ink), shared.tsx
+├── admin/                        ← ADMIN PORTAL app (§13): AdminApp, AdminShell, AdminLogin, MainOverview,
+│                                   LocalAdminManager, AttendanceScanner, VideoLibraryManager
+├── styles/tokens.css             ← light + dark theme tokens (§15) — imported first by globals.css
+├── styles/globals.css            ← brand variables, .btn/.card/.badge utilities
+├── pages/                        ← one page per route (+ .css); AdminDashboard / LocalAdminDashboard belong to the admin portal
 └── components/
     ├── landing/                  ← landing-page sections (§5)
     ├── community/                ← Jaago Voices widgets (§7)
     ├── ui/                       ← reusable visual primitives (§6)
-    ├── layout/DashboardLayout    ← admin dashboard shell (+ dashboardShared.css: md-* sub-view styles)
-    └── admin/ auth/ common/ dashboard/ faculty/ localadmin/   ← (reserved)
+    └── layout/dashboardShared.css ← md-* sub-view styles for the admin dashboards
 ```
 
 ---
@@ -99,7 +99,7 @@ src/
 | `/` , `/donate` | `LandingPage` | public |
 | `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public |
 | `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/year or area | new member |
-| `/dashboard/*` | `MemberDashboard` — Home · Missions · Play · Profile (QR) | member |
+| `/dashboard/*` | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member |
 | `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — |
 | `/events`, `/missions`, `/events/:id` | `EventsPage`, `EventDetailPage` | public |
 | `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public |
@@ -118,7 +118,7 @@ src/
 |---|---|---|---|---|
 | bg | Fixed background below hero | `ui/ShaderWaves` *(default)*, `ui/OceanicDrift` or `ui/GradientWaves` | — | switch with `LANDING_BACKGROUND` in `LandingPage.tsx`. ShaderWaves = 21st.dev "Waves" at 30 % speed, drift 0.4, white → sky → blue with dark blue only at the bottom |
 | — | Journey rail (desktop ≥1100px) | `landing/ScrollTrail` | — | right-edge progress rail; 7 Lucide-icon stops; **live % readout pill, glowing comet head with pulse ring, shimmer fill, ripple on reached stops, label peek when the active stop changes, magnetic hover (neighbours scale), reward stop wiggles + one-time confetti**; click to jump |
-| 0 | Navbar | `landing/PublicNavbar` (+`ui/PillNav`) | — | language switch, events dropdown, login |
+| 0 | Navbar | `landing/PublicNavbar` (+`ui/PillNav`) | — | pill nav (night preset in dark mode), search, Events, language switch, **Sun/Moon theme toggle**, Login |
 | 0 | SOS strip | `landing/SOSMarquee` | — | Realtime-driven emergency marquee |
 | 1 | Hero | `landing/HeroSection` | — | **first slide = today's Teaching Drive poster (event `e0`, LIVE, "Explore" → `/events/e0` with *What we taught today* session log from `TODAY_TEACHING_LOG`)**; typewriter headline synced to **`ui/FocusStackSlider`** (stacked focus carousel: sharp centre poster, blurred/faded neighbours; 5 s auto-slide; no arrows — click side poster / swipe / ←→; **metallic-orange round pause button** with countdown ring), `ui/ElectricBorder` event card, `ui/HeroPosterGallery` strip, primary CTA + rotating curiosity line (white halo for legibility) |
 | 2 | Our live impact | `landing/CompactOurImpact` | `live-impact` | 4 Magic-Bento cards (People / Planet / Community / Action), cursor spotlight, click ripple, **`ui/DecodeNumber` 0.5 s decode**, **3D edge tilt (`lib/tilt.ts`) + glare + translateZ parallax layers, layered accent-tinted shadows, gradient icon tiles (Lucide — no emoji), gradient stat type** |
@@ -143,20 +143,21 @@ All anchored sections get `scroll-margin-top: 88px` (LandingPage.css) so jumps l
 | Component | What it is | Notable props |
 |---|---|---|
 | `card-7.tsx` (`TravelCard`) | Plain-CSS port of the 21st.dev/shadcn **card-7** | original API (`imageUrl, imageAlt, logo, title, location, overview, price, pricePeriod, onBookNow`) + `badge, currency, ctaLabel, progress, accent` |
-| `DomeGallery.tsx` | React Bits DomeGallery (from `/domegallery.source`) ported to TS | drag ↔ rotate, drag ↕ tilt, inertia settle, **continuous left→right auto-rotate** (`autoRotateSpeed`), **cursor parallax** (`parallaxStrength`), **scroll-zoom after clicking in** (`zoomOnScroll`, `minZoom`, `maxZoom`), lightbox with caption + ✕/Esc/scrim close |
+| `DomeGallery.tsx` | React Bits DomeGallery (JS-CSS version) ported to TS | drag ↔ rotate, drag ↕ tilt, inertia settle, **continuous left→right auto-rotate** (`autoRotateSpeed`), **cursor parallax** (`parallaxStrength`), **scroll-zoom after clicking in** (`zoomOnScroll`, `minZoom`, `maxZoom`), lightbox with caption + ✕/Esc/scrim close |
 | `OceanicDrift.tsx` | Slow foggy ocean gradient (WebGL fbm shader + SVG grain) | `tone: 'light' \| 'deep'`, `speed`, `opacity`, `grain`, `resolution` (renders at 50 % res, ~30 fps) |
 | `DecodeNumber.tsx` | Stat "decrypt" effect (digits scramble then lock left→right) | `value`, `duration` (500 ms), `replayKey` |
-| `FocusStackSlider.tsx` | Hero poster carousel (replaces VoyageSlider) | controlled `activeIndex/onSlideChange`, `interval` (5000) |
-| `ShaderWaves.tsx` | 21st.dev Shader Builder "Waves" (WebGL, zero deps) | `speed` (×export, 0.3), `drift` (0.4), `colors` (bottom→top), `vignette`, `grain` |
+| `FocusStackSlider.tsx` | Hero poster carousel | controlled `activeIndex/onSlideChange`, `interval` (5000) |
+| `ShaderWaves.tsx` | 21st.dev Shader Builder "Waves" (WebGL, zero deps) | `speed` (×export, 0.3), `drift` (0.4), `colors` (bottom→top — day / night palettes in `waveColors.ts`), `vignette`, `grain` |
 | `GradientWaves.tsx` | 3D WebGL wave field (OGL) | older landing background option |
-| `VoyageSlider.tsx` | 3D tilt poster slider | *no longer used (replaced by FocusStackSlider)* |
 | `ElectricBorder.tsx` | animated electric border wrapper | |
 | `HeroPosterGallery.tsx` | infinite poster strip at hero bottom | |
 | `ImpactMap.tsx` | Leaflet Bhubaneswar map | |
 | `MagicBento.tsx` | spotlight bento grid | |
 | `PillNav.tsx` | animated pill navigation | |
-| `DriftWall.tsx` | 3D drifting photo wall | *no longer used on landing (replaced by DomeGallery)* |
-| `KineticImageGrid`, `helix-gallery`, `ReactHelixGallery` | alternate gallery effects | |
+| `SunMoonThemeToggle.tsx` | sun/moon theme toggle (arc swap + day/night sky), driven by next-themes | `size`, `duration` |
+| `ThemeSwitch.tsx` · `SkyShader.tsx` | Our Story cloud/stars switch + sky — bound to the site theme | `checked`, `onChange` |
+| `EyesButton`, `OwlCoach`, `PickerDrum`, `Bookshelf`, `GoldButton`, `SlideButton` | dashboard / landing micro-interactions | |
+| `AuroraBackground`, `JaagoLogo3D`, `ModelViewer`, `ProfileCard`, `ReCaptcha`, `CaptchaCheck`, `QRCode`, `YouTubeMark` | sign-in, events header, profile and admin helpers | |
 
 **Why `components/ui`?** It mirrors the shadcn convention: low-level, page-agnostic building blocks live in
 `components/ui`, page sections in `components/<area>`. Components copied from shadcn/21st.dev
@@ -166,7 +167,7 @@ registries expect this path, so keeping it makes future copy-paste integrations 
 registries (which use Tailwind classes, `@/lib/utils`, `@/components/ui/button`) must be **ported**
 to CSS like `card-7` was. If you ever want native shadcn instead:
 `npm i -D tailwindcss @tailwindcss/vite` → add the plugin to `vite.config.ts` → `@import "tailwindcss";`
-in `src/index.css` → add `"paths": { "@/*": ["./src/*"] }` to `tsconfig.app.json` + a matching Vite
+in `src/styles/globals.css` → add `"paths": { "@/*": ["./src/*"] }` to `tsconfig.app.json` + a matching Vite
 `resolve.alias` → `npx shadcn@latest init`.
 
 ---
@@ -181,7 +182,7 @@ diagonal stripes, halftone). All styles in `pages/CommunityPage.css` under `.nb-
 | Layout (v3) | **X-style**: sidebar + one wide feed (right poll rail removed). Masthead **fades and lifts away** as you scroll; a sticky feed bar (Home · search · Post) stays under the navbar and the search docks into it once the masthead is gone |
 | Threads (v3) | click any post → **`community/ThreadView`**: sticky back bar, full post, reply composer, **nested replies with thread lines**; every reply has upvote + Reply (inline composer) + show/hide children. Data: `data/communityThreads.ts` (`THREADS`, `addReply`, `countReplies`). URL `?post=<id>` (landing spotlight deep-links straight into the thread) |
 | Live poll (v3) | floating **poll notice** card (top-right, bottom on mobile) until the member votes or dismisses it; sidebar Poll item keeps its red blink |
-| Masthead | tilted **JAAGO VOICES** logo block, tagline, plain white search (filters posts live), halftone photo (`public/images/header.png` — watermark removed by trimming the bottom text strip). Cover banner + search-bar image were removed as too cluttered (`jaago-voices-cover.webp` kept in public/ but unused) |
+| Masthead | tilted **JAAGO VOICES** logo block, tagline, plain white search (filters posts live), halftone photo (`public/images/header.png` — watermark removed by trimming the bottom text strip). Cover banner + search-bar image were removed as too cluttered (`jaago-voices-cover.webp` deleted 2026-11-15) |
 | Left sidebar | Home · JAAGO Spaces · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
 | Home | Official Updates (collapsible) → **JAAGO Spaces — LIVE NOW** card (pop-art mic art `spaces-mic.webp`) (pulsing LIVE badge, sound rings, live listener count, emoji reactions that float up, Raise Hand, Join/Leave) → **Community Discussions** |
 | Discussion filters | exactly **two dropdown buttons**: **Sort** (Trending / Latest / Popular / Most Viewed) and **Theme** (All + 8 pillars) |
@@ -225,7 +226,7 @@ Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → 
 | pending pledge (`localStorage`) | on login → insert into `pledges`, award +10 via Edge Function |
 | `GLOBAL_STATS` | materialised view for landing counters |
 
-Point economy & tiers, roles, moderation rules and anti-cheat are specified in the project brief / `ARCHITECTURE_a.md`.
+Point economy & tiers, roles, moderation rules and anti-cheat are specified in [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md).
 
 ---
 
@@ -239,22 +240,21 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in t
 
 ## 12. Members — sign-in, onboarding, dashboard, attendance QR
 
-**Who can sign in on the member site:** students, local residents and volunteers. (Faculty/org dashboard was removed; `pages/FacultyDashboard.tsx` is unused and can be deleted.)
+**Who can sign in on the member site:** students, local residents and volunteers. (The faculty/org dashboard was removed.)
 
 1. `/login` → **human check** (`ui/CaptchaCheck`, demo) → **Continue with Google** (enabled only after the check).
 2. **Returning member** → straight to `/dashboard`. **First sign-in** → `/onboarding` (asked once): member type (Student / Local resident / Volunteer), name, age, profession, mobile, and college + branch + year (students) or area (others). Saves the profile with **+50 onboarding** and opens `/dashboard?welcome=1`.
 3. Profile is stored by `member/memberAuth.ts` (`localStorage.jaago_member_profile`, session `jaago_member_session`) — swap for Supabase `profiles` (RLS: own row only).
 
-**Member dashboard v3** — a community participation & volunteering platform (not a game). Shell `pages/MemberDashboard.tsx` + `MemberDashboard.css` (`mdx-`), tabs in `src/member/tabs/`, shared state via `member/MemberContext.ts`.
+**Member dashboard v3** — a community participation & volunteering platform (not a game). Shell `pages/MemberDashboard.tsx` + `MemberDashboard.css` (`mdx-` / `mdp-`), tabs in `src/member/dashboard/`, shared context type `DashCtx` in `member/dashboard/shared.tsx`. Polish effects (sliding tab ink, scroll reveal, card spotlight, top-bar depth) in `member/dashboard/fx.ts`; counters via `CountUp.tsx`. The top bar carries the theme toggle.
 
 | Tab | Contents |
 |---|---|
-| **Home** | welcome banner with `public/images/member-welcome.webp` cover (from HEADER.png), verified score + tier progress, quick actions (Find opportunities · Donate items · Offer skills · Upcoming events), profile nudge, recommended missions, upcoming commitments (+ today's teaching drive), recent contributions, community announcements, newly earned achievements |
-| **Opportunities** | Volunteer & events (register → show QR at venue) · Donate & share (books, clothes, stationery, toys, plants, other; hand-over + area) · Skill-based (coding, design, photography, teaching, writing — "Offer to help") · Campaigns · **My activities** (upcoming / pending / completed / certificates with printable PDF) |
-| **Learn & Act** | **Cause spotlight** (replaces riddle) · educational daily quiz (explanations, no points) · **Skill bites** (replaces math sprint) · cause-based learning paths · community **commitments** (replace pledges, verified by team lead) · social & environmental challenges |
-| **Community** | interest groups · discussion boards (→ Jaago Voices threads) · community poll (shares votes with Voices) · create / join volunteer teams · member stories |
-| **My Impact** | lifetime score + 4 reward tiers, verified hours / missions / donations / skills, contribution timeline by month, **monthly vs all-time leaderboard** (separate from tiers), rewards & recognition, achievements, "how points are earned" |
-| **Profile** | membership card with attendance QR (save as SVG), completion bar (+10 once), details, causes, **skills**, settings (email / SMS / reminders / language), sign out |
+| **Home** | welcome banner (header.png cover) with lifetime score + tier, **Member card** shortcut, profile nudge, **"Are you ready?"** band with the eyes button, **Impact mandala** (`PillarMandala`: 8-petal lotus in a Konark wheel — each petal = one pillar, fills from the centre with verified points, dotted when empty, full bloom when all 8 have points; hover / tap a petal for points, activities, hours and the next drive), **Get involved** (volunteer & events, donate, skill-based, campaigns, my activities), upcoming commitments, announcements |
+| **Learn & Act** | tiles with streaks and ⓘ benefits: daily quiz (owl coach), riddle, math sprint (calculator), memory match, skill bites, Field Library bookshelf, take action |
+| **Community** | Jaago Voices embedded |
+| **My Impact** | lifetime score + tier reel (`PickerDrum`), verified stats with count-ups, contribution timeline, top-5 leaderboard with your rank, how points are earned, rewards & recognition |
+| **Profile** (avatar) | **member card** with attendance QR, completion bar (+10 once), details, causes, skills, settings, sign out |
 
 **Rewards (lifetime, verified points only)** — `member/memberContent.ts`: Active Contributor 100 (digital badge + certificate) · Community Builder 300 (silver medal + certificate) · Changemaker 600 (gold medal + merch eligibility) · JAAGO Champion 1000 (special recognition). Points: attendance +30, +5 per verified hour, donation +15, skill +20, commitment +10, onboarding +50, complete profile +10. Every contribution is stored as **pending** (`member/memberStore.ts`, `localStorage.jaago_member_ledger`) and only counts once verified. In the demo a dashed **"Demo: verify"** button stands in for the local admin / coordinator.
 
@@ -285,13 +285,32 @@ Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_loca
 - **Rate limiting:** events produce **bursts of 20–30 registrations within a minute** from the same venue Wi-Fi. Allow that (e.g. 40 sign-ups/min per IP, token-bucket) and block anything beyond; add a Cloudflare WAF rate-limit rule on the auth endpoints.
 - Admin portal on its own sub-domain behind Cloudflare Access; enforce role checks with RLS, not just in the UI.
 
+## 15. Light / dark theme
+
+| Piece | Where | Notes |
+|---|---|---|
+| Provider | `src/main.tsx` | one **next-themes** `ThemeProvider`: `attribute="class"` (`html.light` / `html.dark`), `defaultTheme="system"`, `storageKey="jaago_theme"`; syncs across tabs. Its own inline script is rendered inert (`type="application/json"`) — the real pre-paint step is below |
+| No-flash init | `public/theme-init.js` (in `index.html` `<head>`) | sets the class + `color-scheme` before first paint. Same-origin file, so a CSP only needs `script-src 'self'` (no inline script, nonce or hash) |
+| Toggle | `components/ui/SunMoonThemeToggle` | left of Login in the navbar and in the dashboard top bar; Our Story's cloud switch sets the same theme |
+| Tokens | `src/styles/tokens.css` | semantic tokens (`--bg --surface --text --line …`) **plus mix tokens**: existing styles keep their light colour inside `color-mix(in srgb, <light> var(--lm), var(--dk-…))`. In light mode every `--lm*` is 100 % → the original colour exactly; in dark mode they drop → navy palette with a hint of the original hue |
+| Hand-tuned dark | `html.dark …` blocks at the end of each component's CSS | shader-waves night palette, hero poster floor, infinite-spiral glow, night map, Jaago in Action glass panels, PillNav `jaago-night` preset, inverted SOS ribbon, Voices / spotlight slate borders, aurora, impact mandala |
+
+**Adding styles:** use the semantic tokens (`var(--surface)`, `var(--text)`, `var(--line)`…) for new
+surfaces and text so they theme automatically; add a `html.dark` override only for art-directed pieces.
+The admin portal stays light.
+
 ---
 
 ## Changelog
 
+### 2026-11-15
+- **Dark mode** across landing, public pages and the member dashboard (next-themes, `theme-init.js`, `tokens.css`, Sun/Moon toggle; Our Story sky follows the theme) — see §15.
+- **Member dashboard:** Impact mandala on Home (replaces the radar), polish effects, "Member card" rename.
+- **Repo clean-up:** removed the root design kits, `*.source.txt` dumps, mock-up screenshots, the stray root `package.json`, unused source (FacultyDashboard, DashboardLayout, DriftWall, VoyageSlider, KineticImageGrid, helix gallery, ImpactSection, Vite starter files) and 68 unused public images. `ARCHITECTURE_a.md` → `docs/PRODUCT_SPEC.md`; checklist → `docs/`. Site and admin builds are byte-identical apart from the removed images.
+
 ### 2026-11-14
 - Admin portal refined: `AdminShell` for main + local admins, main-admin Overview, team homes for the attendance and event local admins, check-ins saved per day, Video Library.
-- Member dashboard: Home / Learn & Act / Community / My Impact; 8-pillar radar (Home + My Impact), "Are you ready?" eyes button, Learn & Act tiles (quiz with owl coach, riddle, sprint, memory match, skill bites, Field Library bookshelf, take action) with daily streaks, tier picker drum, top-5 leaderboard with your rank.
+- Member dashboard: Home / Learn & Act / Community / My Impact; 8-pillar radar (later replaced by the mandala), "Are you ready?" eyes button, Learn & Act tiles (quiz with owl coach, riddle, sprint, memory match, skill bites, Field Library bookshelf, take action) with daily streaks, tier picker drum, top-5 leaderboard with your rank.
 - Public: Events redesign (photo hero + 3D logo), public read-only Jaago Voices with live feed, Our Story day/night sky, `/videos`, aurora sign-in, "JAAGO NOW" strip.
 - Removed the stale nested `soa-jaago/soa-jaago` copy and the duplicate `soa-jaago/SOA_JAAGOO` README; `dist-admin/` is git-ignored.
 
