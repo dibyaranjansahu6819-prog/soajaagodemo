@@ -17,6 +17,8 @@ import CommunityPage from './CommunityPage';
 import ImpactTab from '../member/dashboard/ImpactTab';
 import ProfileTab from '../member/dashboard/ProfileTab';
 import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
+import { useDashboardFx, useTabInk } from '../member/dashboard/fx';
+import SunMoonThemeToggle from '../components/ui/SunMoonThemeToggle';
 import './MemberDashboard.css';
 
 const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
@@ -103,6 +105,11 @@ export default function MemberDashboard() {
   }
 
   const stats = useMemo(() => (profile ? impactStats(profile) : null), [profile]);
+  const mainRef = useRef<HTMLElement>(null);
+  const topRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  useDashboardFx(mainRef, topRef, `${tab}-${Boolean(profile)}`);
+  const ink = useTabInk(navRef, `${tab}-${Boolean(profile)}`);
 
   if (!profile || !stats) return null;
 
@@ -143,7 +150,7 @@ export default function MemberDashboard() {
 
   return (
     <div className="mdx mdp">
-      <header className="mdx-top">
+      <header className="mdx-top" ref={topRef}>
         <div className="mdx-top__inner">
           <Link to="/" className="mdx-back" aria-label="Back to home">
             <ArrowLeft size={16} />
@@ -155,7 +162,8 @@ export default function MemberDashboard() {
               SOA <b>JAAGO</b>
             </span>
           </div>
-          <nav className="mdx-tabs mdp-tabs" aria-label="Dashboard sections">
+          <nav className="mdx-tabs mdp-tabs" aria-label="Dashboard sections" ref={navRef}>
+            <span className={`mdx-tabs__ink${ink.on ? ' is-on' : ''}`} style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} aria-hidden="true" />
             {TABS.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -169,6 +177,7 @@ export default function MemberDashboard() {
             ))}
           </nav>
           <div className="mdx-me">
+            <SunMoonThemeToggle size={36} />
             <button className={`mdx-avatar${tab === 'profile' ? ' is-on' : ''}`} onClick={() => setTab('profile')} aria-label="Open profile" title="My profile">
               <img src={profile.avatar} alt="" />
             </button>
@@ -179,7 +188,7 @@ export default function MemberDashboard() {
         </div>
       </header>
 
-      <main className="mdx-main" key={tab}>
+      <main className="mdx-main" key={tab} ref={mainRef}>
         {tab === 'home' && <HomeTab ctx={ctx} view={oppView} setView={setOppView} />}
         {tab === 'learn' && <LearnTab ctx={ctx} />}
         {tab === 'community' && <CommunityPage embedded />}

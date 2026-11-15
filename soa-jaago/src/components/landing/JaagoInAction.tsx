@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTheme } from 'next-themes';
 import PillNav from '../ui/PillNav';
 import type { PillNavItem } from '../ui/PillNav';
 import ImpactMap from '../ui/ImpactMap';
@@ -41,6 +42,7 @@ const pillarIcon = (id: string) => {
 };
 
 export default function JaagoInAction() {
+  const { resolvedTheme } = useTheme();
   const [activeView, setActiveView] = useState<'impact-map' | 'our-growth' | 'impact-overview'>('impact-map');
   const [activePillar, setActivePillar] = useState('all');
 
@@ -80,7 +82,7 @@ export default function JaagoInAction() {
           surface="glass"
           size="md"
           collapse="auto"
-          theme="light"
+          theme={resolvedTheme === 'dark' ? 'jaago-night' : 'light'}
           ariaLabel="Impact section navigation"
           className="jaago-impact-tabs"
         />

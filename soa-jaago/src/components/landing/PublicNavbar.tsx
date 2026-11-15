@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { Search, Calendar, Menu, X, LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PillNav from '../ui/PillNav';
+import SunMoonThemeToggle from '../ui/SunMoonThemeToggle';
+import { useTheme } from 'next-themes';
 import type { PillNavItem } from '../ui/PillNav';
 import './PublicNavbar.css';
 
@@ -30,6 +32,8 @@ export default function PublicNavbar() {
   const liveCount = events.filter(e => e.status === 'LIVE').length;
   const totalBadge = upcomingCount + liveCount;
 
+  const { resolvedTheme } = useTheme();
+
   return (
     <header className="public-navbar-header">
       <div className="public-navbar-container">
@@ -55,7 +59,7 @@ export default function PublicNavbar() {
             items={NAV_ITEMS}
             activeHref={location.pathname}
             linkComponent={Link}
-            theme="jaago-white"
+            theme={resolvedTheme === 'dark' ? 'jaago-night' : 'jaago-white'}
             itemStyle="pill"
             hoverEffect="fill"
             indicator="pill"
@@ -118,6 +122,9 @@ export default function PublicNavbar() {
               </button>
             ))}
           </div>
+
+          {/* Light / dark theme */}
+          <SunMoonThemeToggle size={38} />
 
           {/* Login Button */}
           <Link to="/login" className="navbar-login-btn">

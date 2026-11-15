@@ -1,3 +1,4 @@
+@import "./tokens.css";
 /* SOA JAAGO — Global Design System */
 :root {
   /* Brand Colors */
@@ -17,16 +18,16 @@
   --jaago-cyan: #06b6d4;
 
   /* Neutral Colors */
-  --bg-primary: #f0f4f8;
-  --bg-secondary: #ffffff;
-  --bg-card: #ffffff;
-  --bg-sidebar: #f8fafc;
-  --bg-hover: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
+  --bg-primary: color-mix(in srgb, #f0f4f8 var(--lm), var(--dk-well));
+  --bg-secondary: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  --bg-card: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  --bg-sidebar: color-mix(in srgb, #f8fafc var(--lm), var(--dk-surface));
+  --bg-hover: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-well));
+  --text-primary: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
+  --text-secondary: color-mix(in srgb, #475569 var(--lm), var(--dk-text-2));
   --text-tertiary: #94a3b8;
-  --border-color: #e2e8f0;
-  --border-light: #f1f5f9;
+  --border-color: color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
+  --border-light: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-line));
 
   /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -154,7 +155,7 @@ input, textarea, select {
 }
 
 .btn-secondary {
-  background: white;
+  background: color-mix(in srgb, white var(--lm), var(--dk-surface));
   color: var(--text-primary);
   border: 1px solid var(--border-color);
 }
@@ -209,8 +210,8 @@ input, textarea, select {
 }
 
 .badge-live {
-  background: #dcfce7;
-  color: #15803d;
+  background: color-mix(in srgb, #dcfce7 var(--lm-t), var(--dk-surface));
+  color: color-mix(in srgb, #15803d var(--lm-ink), var(--dk-ink-lift));
 }
 
 .badge-upcoming {
@@ -219,23 +220,23 @@ input, textarea, select {
 }
 
 .badge-completed {
-  background: #f1f5f9;
+  background: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-well));
   color: var(--text-secondary);
 }
 
 .badge-pending {
-  background: #fef3c7;
-  color: #92400e;
+  background: color-mix(in srgb, #fef3c7 var(--lm-t), var(--dk-surface));
+  color: color-mix(in srgb, #92400e var(--lm-ink), var(--dk-ink-lift));
 }
 
 .badge-approved {
-  background: #dcfce7;
-  color: #15803d;
+  background: color-mix(in srgb, #dcfce7 var(--lm-t), var(--dk-surface));
+  color: color-mix(in srgb, #15803d var(--lm-ink), var(--dk-ink-lift));
 }
 
 .badge-rejected {
-  background: #fee2e2;
-  color: #991b1b;
+  background: color-mix(in srgb, #fee2e2 var(--lm-t), var(--dk-surface));
+  color: color-mix(in srgb, #991b1b var(--lm-ink), var(--dk-ink-lift));
 }
 
 /* Section Headers */

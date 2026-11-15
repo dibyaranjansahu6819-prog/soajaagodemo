@@ -12,7 +12,7 @@
 }
 
 .jaago-eyebrow {
-  color: #2563eb;
+  color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -21,7 +21,7 @@
 
 .jaago-section-heading h2 {
   margin: 8px 0 8px;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: clamp(28px, 3.4vw, 42px);
   font-weight: 800;
   line-height: 1.15;
@@ -30,7 +30,7 @@
 
 .jaago-section-heading p {
   margin: 0;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   font-size: 15.5px;
   line-height: 1.6;
 }
@@ -61,7 +61,7 @@
 
 .jaago-subheading-row h3 {
   margin: 6px 0 0;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: clamp(20px, 2.2vw, 28px);
   font-weight: 780;
   letter-spacing: -0.03em;
@@ -69,7 +69,7 @@
 
 .jaago-demo-caption {
   padding-bottom: 4px;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   font-size: 12px;
   font-weight: 600;
 }
@@ -77,8 +77,8 @@
 /* Growth Panel Chart */
 .jaago-growth-chart-card {
   margin-top: 24px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   border-radius: 20px;
   padding: 24px 28px;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
@@ -88,7 +88,7 @@
   margin: 0 0 18px;
   font-size: 17px;
   font-weight: 750;
-  color: #1e293b;
+  color: color-mix(in srgb, #1e293b var(--lm-ink), var(--dk-ink-lift));
 }
 
 .jaago-chart-frame {
@@ -105,4 +105,65 @@
     flex-direction: column;
     gap: 8px;
   }
+}
+
+/* ═══ Dark theme — "Jaago in Action" as premium night glass ═══
+   Deep navy panels with a faint top highlight, hairline edges and deep soft shadows;
+   pillar colours glow gently instead of sitting on flat grey slabs. */
+html.dark .jaago-impact-section {
+  --night-panel: linear-gradient(180deg, rgba(23, 33, 58, 0.94) 0%, rgba(13, 20, 37, 0.94) 100%);
+  --night-edge: rgba(148, 163, 184, 0.13);
+  --night-lift: 0 30px 60px -32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .jaago-section-heading h2 {
+  background: linear-gradient(92deg, #f4f7ff 0%, #c7d7fe 55%, #93c5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html.dark .jaago-eyebrow { color: #93c5fd; }
+html.dark .jaago-section-heading p, html.dark .jaago-demo-caption { color: #9aa8c0; }
+
+/* map frame + pillars panel */
+html.dark .jaago-impact-section :is(.impact-map-frame, .pillar-panel) {
+  background: var(--night-panel);
+  border-color: var(--night-edge);
+  box-shadow: var(--night-lift);
+  backdrop-filter: blur(10px);
+}
+html.dark .jaago-impact-section .map-frame-topline { background: transparent; border-bottom-color: rgba(148, 163, 184, 0.1); }
+html.dark .jaago-impact-section .map-frame-topline h3, html.dark .jaago-impact-section .pillar-panel-heading h3 { color: #eef2fb; }
+html.dark .jaago-impact-section .demo-data-pill { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.28); color: #6ee7b7; }
+html.dark .jaago-impact-section .pillar-count { background: rgba(255, 255, 255, 0.05); color: #c7d2e4; }
+
+/* pillar filters: quiet glass rows; the active one glows in its pillar colour */
+html.dark .jaago-impact-section .pillar-filter {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(148, 163, 184, 0.1);
+  box-shadow: none;
+  color: #c7d2e4;
+}
+html.dark .jaago-impact-section .pillar-filter:hover { background: rgba(255, 255, 255, 0.05); border-color: color-mix(in srgb, var(--pillar-color) 45%, transparent); }
+html.dark .jaago-impact-section .pillar-filter.is-active {
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--pillar-color, #245BC1) 30%, transparent), transparent 60%),
+    color-mix(in srgb, var(--pillar-color, #245BC1) 14%, #101830);
+  color: #f4f7ff;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--pillar-color, #245BC1) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--pillar-color) 80%, transparent);
+}
+html.dark .jaago-impact-section .pillar-filter small { color: #8f9cb3; }
+
+/* six-pillar bento cards + growth chart card */
+html.dark .jaago-impact-section .magic-bento-card {
+  background:
+    radial-gradient(circle at 90% 4%, color-mix(in srgb, var(--card-accent, #245BC1) 22%, transparent), transparent 45%),
+    var(--night-panel);
+  border-color: var(--night-edge);
+  box-shadow: var(--night-lift);
+  color: #e8edf6;
+}
+html.dark .jaago-impact-section .jaago-growth-chart-card {
+  background: var(--night-panel);
+  border-color: var(--night-edge);
+  box-shadow: var(--night-lift);
 }

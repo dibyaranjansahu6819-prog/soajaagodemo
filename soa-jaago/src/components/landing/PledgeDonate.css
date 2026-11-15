@@ -19,8 +19,8 @@
    ========================================================================== */
 
 .pd-pledge {
-  background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.95);
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   border-radius: 20px;
   padding: 22px 20px;
   box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.08);
@@ -69,7 +69,7 @@
 .pd-pledge__title {
   font-size: 19px;
   font-weight: 800;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   letter-spacing: -0.02em;
   margin: 0;
 }
@@ -80,9 +80,9 @@
   gap: 5px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #fef2f2;
-  border: 1px solid #fee2e2;
-  color: #dc2626;
+  background: color-mix(in srgb, #fef2f2 var(--lm), var(--dk-well));
+  border: 1px solid color-mix(in srgb, #fee2e2 var(--lm-t), var(--dk-line));
+  color: color-mix(in srgb, #dc2626 var(--lm-ink), var(--dk-ink-lift));
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -107,7 +107,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
+  border: 2px solid color-mix(in srgb, #ffffff var(--lm), var(--dk-line));
   margin-left: -8px;
   object-fit: cover;
 }
@@ -120,10 +120,10 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
+  border: 2px solid color-mix(in srgb, #ffffff var(--lm), var(--dk-line));
   margin-left: -8px;
-  background: #f1f5f9;
-  color: #475569;
+  background: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #475569 var(--lm), var(--dk-text-2));
   font-size: 10px;
   font-weight: 800;
   display: grid;
@@ -132,12 +132,12 @@
 
 .pd-pledge__sub {
   font-size: 13px;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   margin: 0;
 }
 
 .pd-pledge__sub strong {
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
 }
 
 /* Carousel Section */
@@ -153,12 +153,12 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  color: #334155;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
   flex-shrink: 0;
   transition: all 0.2s ease;
   cursor: pointer;
@@ -193,8 +193,8 @@
 .pd-pledge__card {
   min-width: 100%;
   padding: 15px 16px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: color-mix(in srgb, #f8fafc var(--lm), var(--dk-surface));
+  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   border-radius: 14px;
   margin-right: 0;
   box-sizing: border-box;
@@ -237,11 +237,11 @@
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #334155;
-  background: #ffffff;
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   padding: 2px 8px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
 }
 
 .pd-card-time {
@@ -276,8 +276,8 @@
   position: absolute;
   bottom: -2px;
   right: -2px;
-  color: #2563eb;
-  background: #ffffff;
+  color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   border-radius: 50%;
 }
 
@@ -290,7 +290,7 @@
 .pd-pledge__name {
   font-weight: 700;
   font-size: 13.5px;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -298,7 +298,7 @@
 
 .pd-pledge__role {
   font-size: 11.5px;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -307,7 +307,7 @@
 .pd-pledge__text {
   font-size: 12.5px;
   line-height: 1.45;
-  color: #334155;
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
   margin: 0 0 8px;
   font-style: italic;
   display: -webkit-box;
@@ -321,20 +321,20 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-line));
 }
 
 .pd-like-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   border-radius: 999px;
   padding: 3px 9px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -345,9 +345,9 @@
 }
 
 .pd-like-btn.liked {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  color: #dc2626;
+  background: color-mix(in srgb, #fef2f2 var(--lm), var(--dk-well));
+  border-color: color-mix(in srgb, #fca5a5 var(--lm-t), var(--dk-line));
+  color: color-mix(in srgb, #dc2626 var(--lm-ink), var(--dk-ink-lift));
 }
 
 .pd-like-icon {
@@ -408,9 +408,9 @@
   overflow: hidden;
   border: 1.5px solid rgba(225, 29, 72, 0.22);
   border-radius: 999px;
-  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 55%, #fff7ed 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, #fff1f2 var(--lm), var(--dk-well)) 0%, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)) 55%, color-mix(in srgb, #fff7ed var(--lm), var(--dk-surface)) 100%);
   box-shadow: 0 10px 26px -12px rgba(225, 29, 72, 0.35);
-  color: #334155;
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
   font-size: 14.5px;
   line-height: 1.4;
 }
@@ -418,7 +418,7 @@
 .pd-reward-badge::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.85) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, rgba(255, 255, 255, 0.85) var(--lm), rgb(var(--dk-surface-rgb) / 0.85)) 50%, transparent 70%);
   content: '';
   transform: translateX(-120%);
   animation: pdRewardShine 4s ease-in-out 1s infinite;
@@ -426,7 +426,7 @@
 }
 
 .pd-reward-badge strong {
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
 }
 
 .pd-reward-gift {
@@ -442,7 +442,7 @@
 }
 
 .pd-reward-points {
-  color: #e11d48;
+  color: color-mix(in srgb, #e11d48 var(--lm-ink), var(--dk-ink-lift));
   font-weight: 800;
   white-space: nowrap;
 }
@@ -463,7 +463,7 @@
 .pd-cta-points {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.22) var(--lm), rgb(var(--dk-surface-rgb) / 0.22));
   font-size: 12px;
   font-weight: 800;
 }
@@ -476,7 +476,7 @@
 }
 
 .pd-quick-pledge__label {
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -488,10 +488,10 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   border-radius: 12px;
-  background: #ffffff;
-  color: #334155;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
   font-size: 13px;
   font-weight: 550;
   text-align: left;
@@ -499,13 +499,13 @@
 }
 
 .pd-quick-option:hover {
-  border-color: #fda4af;
+  border-color: color-mix(in srgb, #fda4af var(--lm-t), var(--dk-line));
 }
 
 .pd-quick-option.is-picked {
   border-color: #e11d48;
-  background: #fff1f2;
-  color: #881337;
+  background: color-mix(in srgb, #fff1f2 var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #881337 var(--lm-ink), var(--dk-ink-lift));
 }
 
 .pd-claimed {
@@ -516,18 +516,18 @@
   padding: 12px 14px;
   border: 1.5px solid rgba(34, 197, 94, 0.35);
   border-radius: 14px;
-  background: #f0fdf4;
+  background: color-mix(in srgb, #f0fdf4 var(--lm), var(--dk-well));
   animation: pdFadeUp 0.35s ease both;
 }
 
 .pd-claimed strong {
   display: block;
-  color: #14532d;
+  color: color-mix(in srgb, #14532d var(--lm-ink), var(--dk-ink-lift));
   font-size: 13.5px;
 }
 
 .pd-claimed span {
-  color: #3f6212;
+  color: color-mix(in srgb, #3f6212 var(--lm-ink), var(--dk-ink-lift));
   font-size: 12px;
 }
 
@@ -549,7 +549,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #15803d;
+  color: color-mix(in srgb, #15803d var(--lm-ink), var(--dk-ink-lift));
   font-size: 13px;
   font-weight: 800;
 }
@@ -599,7 +599,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
+    color-mix(in srgb, rgba(255, 255, 255, 0.28) var(--lm), rgb(var(--dk-surface-rgb) / 0.28)) 50%,
     transparent 100%
   );
   transform: rotate(25deg);
@@ -652,7 +652,7 @@
   padding: 24px 26px;
   color: #ffffff;
   position: relative;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+  box-shadow: inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.35) var(--lm), rgb(var(--dk-surface-rgb) / 0.35)),
               0 20px 45px -12px rgba(234, 88, 12, 0.35);
   display: flex;
   flex-direction: column;
@@ -668,7 +668,7 @@
   right: 0;
   width: 280px;
   height: 280px;
-  background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.2), transparent 70%);
+  background: radial-gradient(circle at top right, color-mix(in srgb, rgba(255, 255, 255, 0.2) var(--lm), rgb(var(--dk-surface-rgb) / 0.2)), transparent 70%);
   pointer-events: none;
 }
 
@@ -686,8 +686,8 @@
   font-weight: 850;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.18) var(--lm), rgb(var(--dk-surface-rgb) / 0.18));
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.28) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   padding: 3px 10px;
   border-radius: 999px;
   margin-bottom: 6px;
@@ -723,8 +723,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.14) var(--lm), rgb(var(--dk-surface-rgb) / 0.14));
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.22) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   border-radius: 14px;
   padding: 10px 12px;
   backdrop-filter: blur(8px);
@@ -736,27 +736,27 @@
 
 .pd-donate__item:hover {
   transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.22) var(--lm), rgb(var(--dk-surface-rgb) / 0.22));
+  border-color: color-mix(in srgb, rgba(255, 255, 255, 0.4) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 
 .pd-donate__item.selected {
-  background: rgba(255, 255, 255, 0.26);
-  border-color: #ffffff;
-  box-shadow: 0 0 0 1.5px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.12);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.26) var(--lm), rgb(var(--dk-surface-rgb) / 0.26));
+  border-color: color-mix(in srgb, #ffffff var(--lm), var(--dk-line));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)), 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
 .pd-donate__icon-badge {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.2) var(--lm), rgb(var(--dk-surface-rgb) / 0.2));
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.35) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.3) var(--lm), rgb(var(--dk-surface-rgb) / 0.3));
 }
 
 .pd-donate__item-text {
@@ -783,7 +783,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   color: #ea580c;
   display: grid;
   place-items: center;
@@ -810,8 +810,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.15) var(--lm), rgb(var(--dk-surface-rgb) / 0.15));
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.25) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   border-radius: 14px;
   padding: 11px 14px;
   backdrop-filter: blur(8px);
@@ -824,7 +824,7 @@
   position: relative;
   width: 54px;
   height: 54px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -835,7 +835,7 @@
 }
 
 .pd-qr-svg {
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
 }
 
 .pd-qr-guide {
@@ -931,8 +931,8 @@
 .pd-progress-bar {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #fef08a, #ffffff);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  background: linear-gradient(90deg, #fef08a, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)));
+  box-shadow: 0 0 10px color-mix(in srgb, rgba(255, 255, 255, 0.6) var(--lm), rgb(var(--dk-surface-rgb) / 0.6));
   transition: width 1s ease;
 }
 
@@ -942,7 +942,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   color: #ea580c;
   text-decoration: none;
   border-radius: 999px;
@@ -957,7 +957,7 @@
 
 .pd-donor-pill-btn:hover {
   transform: translateY(-2px);
-  background: #fffbf5;
+  background: color-mix(in srgb, #fffbf5 var(--lm), var(--dk-surface));
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
 }
 

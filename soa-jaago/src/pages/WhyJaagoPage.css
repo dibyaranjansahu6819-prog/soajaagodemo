@@ -308,8 +308,8 @@
 /* ── 5. Approach ── */
 .wj-approach {
   padding: clamp(80px, 10vw, 140px) 0;
-  background: #f8fafc;
-  color: #0f172a;
+  background: color-mix(in srgb, #f8fafc var(--lm), var(--dk-surface));
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
 }
 
 .wj-approach .wj-eyebrow { color: #ea580c; }
@@ -327,7 +327,7 @@
   right: 10%;
   left: 10%;
   height: 3px;
-  background: #e2e8f0;
+  background: color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-well));
 }
 
 .wj-steps__line span {
@@ -352,7 +352,7 @@
   place-items: center;
   border: 3px solid #0f172a;
   border-radius: 50%;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   font-family: var(--wj-display);
   font-size: 17px;
 }
@@ -366,7 +366,7 @@
 
 .wj-step p {
   margin: 0;
-  color: #475569;
+  color: color-mix(in srgb, #475569 var(--lm), var(--dk-text-2));
   font-size: 14.5px;
   line-height: 1.55;
 }
@@ -484,11 +484,11 @@
 .wj-btn--primary:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -10px rgba(234, 88, 12, 0.85); }
 
 .wj-btn--ghost {
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border: 1.5px solid color-mix(in srgb, rgba(255, 255, 255, 0.5) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   color: #ffffff;
 }
 
-.wj-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.wj-btn--ghost:hover { background: color-mix(in srgb, rgba(255, 255, 255, 0.12) var(--lm), rgb(var(--dk-surface-rgb) / 0.12)); }
 
 .wj-btn--link {
   padding: 15px 8px;

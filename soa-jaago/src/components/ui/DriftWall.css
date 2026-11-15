@@ -68,11 +68,11 @@
   display: block;
   border-radius: var(--dw-radius);
   overflow: hidden;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   opacity: var(--dw-dim);
   transform: translateZ(0);
   pointer-events: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border: 1.5px solid color-mix(in srgb, rgba(255, 255, 255, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
   transition:
     transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),

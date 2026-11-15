@@ -24,7 +24,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  color: #111827;
+  color: color-mix(in srgb, #111827 var(--lm), var(--dk-text));
   pointer-events: none;
 }
 
@@ -143,9 +143,17 @@
 
 /* Calm mode — no SOS: same ribbon, JAAGO navy with blue/orange accents */
 .jaago-sos-bending-marquee.is-calm { box-shadow: 0 4px 16px rgba(37, 99, 235, 0.12); }
-.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__ribbon { color: #0b1a3a; }
+.jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__ribbon { color: color-mix(in srgb, #0b1a3a var(--lm-ink), var(--dk-ink-lift)); }
 .jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__tag { background: #2563eb; }
 .jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__spark { color: #fb923c; }
 .jaago-sos-bending-marquee.is-calm .jaago-sos-bending-marquee__action { color: #fdba74; }
 .jaago-sos-bending-marquee.is-calm:focus-visible { outline-color: #2563eb; }
-.jaago-sos-bending-marquee__kind { padding: 3px 9px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; color: #bfdbfe; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.jaago-sos-bending-marquee__kind { padding: 3px 9px; border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.28) var(--lm), rgb(var(--dk-line-rgb) / 0.6)); border-radius: 999px; color: #bfdbfe; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ═══ Dark theme: the ribbon is painted with currentColor — keep it a dark band (crimson-tinted) under white text ═══ */
+html.dark .jaago-sos-bending-marquee { box-shadow: 0 4px 18px rgba(220, 38, 38, 0.22); }
+/* dark theme: the ribbon inverts — a light band carrying dark text */
+html.dark .jaago-sos-bending-marquee__ribbon { color: #eef2f8; }
+html.dark .jaago-sos-bending-marquee__viewport { color: #0f172a; }
+html.dark .jaago-sos-bending-marquee__action { color: #1d4ed8; }
+html.dark .jaago-sos-bending-marquee__spark { color: #dc2626; }

@@ -17,7 +17,7 @@ export interface PillNavProps {
   defaultActiveIndex?: number;
   onItemClick?: (item: PillNavItem, index: number, event: React.MouseEvent) => void;
   linkComponent?: React.ElementType;
-  theme?: 'dark' | 'light' | 'jaago-white';
+  theme?: 'dark' | 'light' | 'jaago-white' | 'jaago-night';
   layout?: 'split' | 'joined';
   size?: 'sm' | 'md' | 'lg';
   surface?: 'glass' | 'solid' | 'translucent' | 'none';
@@ -75,6 +75,24 @@ const THEMES: Record<string, Record<string, string>> = {
     '--pn-tile': 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
     '--pn-tile-rim':
       'inset 0 0 0 1px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px -2px rgba(0, 0, 0, 0.08)'
+  },
+  /** Dark-theme partner of jaago-white: navy glass, light text, the same royal-blue active pill. */
+  'jaago-night': {
+    '--pn-surface': 'rgba(19, 28, 47, 0.72)',
+    '--pn-solid': '#131c2f',
+    '--pn-edge': 'rgba(148, 163, 184, 0.16)',
+    '--pn-rim': 'rgba(255, 255, 255, 0.05)',
+    '--pn-shadow': '0 10px 30px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)',
+    '--pn-text': '#b8c3d6',
+    '--pn-strong': '#e8edf6',
+    '--pn-pill': 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+    '--pn-pill-ink': '#ffffff',
+    '--pn-pill-shadow': '0 4px 16px -3px rgba(37, 99, 235, 0.65)',
+    '--pn-dot': '#60a5fa',
+    '--pn-ring': 'rgba(96, 165, 250, 0.35)',
+    '--pn-row-hover': 'rgba(148, 163, 184, 0.1)',
+    '--pn-tile': 'rgba(255, 255, 255, 0.035)',
+    '--pn-tile-rim': 'inset 0 0 0 1px rgba(148, 163, 184, 0.14)'
   },
   'jaago-white': {
     '--pn-surface': 'rgba(255, 255, 255, 0.95)',

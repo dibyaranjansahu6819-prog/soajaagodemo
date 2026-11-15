@@ -4,10 +4,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   border-radius: 12px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: color-mix(in srgb, #f8fafc var(--lm), var(--dk-surface));
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: 14px;
   font-weight: 600;
   text-align: left;
@@ -25,13 +25,13 @@
   place-items: center;
   border: 2px solid #94a3b8;
   border-radius: 6px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   color: #ffffff;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.captcha-check.is-checking .captcha-check__box { border-color: #2563eb; color: #2563eb; }
-.captcha-check.is-done { border-color: #86efac; background: #f0fdf4; cursor: default; }
+.captcha-check.is-checking .captcha-check__box { border-color: #2563eb; color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift)); }
+.captcha-check.is-done { border-color: #86efac; background: color-mix(in srgb, #f0fdf4 var(--lm), var(--dk-well)); cursor: default; }
 .captcha-check.is-done .captcha-check__box { border-color: #16a34a; background: #16a34a; }
 
 .captcha-check__text { flex: 1; }

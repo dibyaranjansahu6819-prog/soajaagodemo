@@ -141,7 +141,7 @@
 }
 
 .sphere-root .item__image:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.95);
+  outline: 2px solid color-mix(in srgb, rgba(255, 255, 255, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   outline-offset: 3px;
 }
 
@@ -315,7 +315,7 @@
   margin-bottom: 6px;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.18) var(--lm), rgb(var(--dk-surface-rgb) / 0.18));
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;

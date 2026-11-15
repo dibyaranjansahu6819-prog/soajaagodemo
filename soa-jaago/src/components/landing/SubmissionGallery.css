@@ -2,8 +2,8 @@
 
 /* ── Section ── */
 .sg-driftwall {
-  --sg-ink: #0f172a;
-  --sg-muted: #64748b;
+  --sg-ink: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
+  --sg-muted: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   --sg-blue: #2563eb;
   position: relative;
   isolation: isolate;
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  color: #2563eb;
+  color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
   font-size: 14.5px;
   font-weight: 750;
   text-decoration: none;
@@ -64,13 +64,13 @@
   width: 100%;
   height: clamp(520px, 55vw, 680px);
   overflow: hidden;
-  border: 1.5px solid rgba(226, 232, 240, 0.95);
+  border: 1.5px solid color-mix(in srgb, rgba(226, 232, 240, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   border-radius: 28px;
-  background: #f1f5f9;
+  background: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-well));
   box-shadow:
     0 24px 60px -15px rgba(15, 23, 42, 0.08),
     0 2px 8px -2px rgba(15, 23, 42, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 1) var(--lm), var(--dk-surface));
 }
 
 .sg-dome__frame .sphere-root {
@@ -85,7 +85,7 @@
 /* ── Hint ── */
 .sg-driftwall__hint {
   margin: 14px 0 0;
-  color: #64748b;
+  color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3));
   font-size: 13px;
   font-weight: 500;
   text-align: center;
@@ -131,7 +131,7 @@
 }
 
 .sg-dome__frame .sphere-root .item__image {
-  background: rgba(255, 255, 255, 0.35);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.35) var(--lm), rgb(var(--dk-surface-rgb) / 0.35));
 }
 
 /* Lightbox: the opened photo fills the whole gallery area */
@@ -148,3 +148,16 @@
   object-fit: cover;
   background: #0b1220;
 }
+
+/* ═══ Dark theme — the infinite spiral glows softly from its core; tiles get a hairline edge and depth ═══ */
+html.dark .sg-dome__frame {
+  background: radial-gradient(ellipse 58% 52% at 50% 50%, rgba(37, 99, 235, 0.2), rgba(37, 99, 235, 0.06) 55%, transparent 75%);
+}
+html.dark .sg-dome__frame .sphere-root .item__image {
+  background: #131c2f;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.16), 0 12px 26px -14px rgba(0, 0, 0, 0.85);
+}
+html.dark .sg-dome__frame .sphere-root .item__image:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.55), 0 0 22px -4px rgba(59, 130, 246, 0.45);
+}
+html.dark .sg-dome__frame .sphere-root .dome-zoom-hint { background: rgba(19, 28, 47, 0.9); border: 1px solid #273551; }

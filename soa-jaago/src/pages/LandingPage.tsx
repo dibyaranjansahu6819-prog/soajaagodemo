@@ -17,6 +17,8 @@ import ScrollTrail from '../components/landing/ScrollTrail';
 import GradientWaves from '../components/ui/GradientWaves';
 import OceanicDrift from '../components/ui/OceanicDrift';
 import ShaderWaves from '../components/ui/ShaderWaves';
+import { JAAGO_WAVE_COLORS, JAAGO_WAVE_COLORS_NIGHT } from '../components/ui/waveColors';
+import { useTheme } from 'next-themes';
 import './LandingPage.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -53,12 +55,19 @@ export default function LandingPage() {
         // Split words and wrap in overflow-hidden containers for the word slide effect
         const words = originalText.split(/\s+/);
         heading.setAttribute('aria-label', originalText);
-        heading.innerHTML = words
-          .map(
-            (word) =>
-              `<span class="jaago-word-wrap" aria-hidden="true"><span class="jaago-animated-word">${word}</span></span>`
-          )
-          .join(' ');
+        // Build the spans as DOM nodes (text via textContent) so heading text is never parsed as HTML
+        heading.replaceChildren(
+          ...words.flatMap((word, i) => {
+            const wrap = document.createElement('span');
+            wrap.className = 'jaago-word-wrap';
+            wrap.setAttribute('aria-hidden', 'true');
+            const inner = document.createElement('span');
+            inner.className = 'jaago-animated-word';
+            inner.textContent = word;
+            wrap.appendChild(inner);
+            return i ? [document.createTextNode(' '), wrap] : [wrap];
+          })
+        );
 
         const wordSpans = heading.querySelectorAll('.jaago-animated-word');
 
@@ -157,12 +166,13 @@ export default function LandingPage() {
     };
   }, []);
 
+  const { resolvedTheme } = useTheme();
   return (
     <div ref={containerRef} className="landing-page">
       {/* Global fixed background — visible in all whitespace below the hero */}
       <div className="landing-waves-fixed" aria-hidden="true">
         {LANDING_BACKGROUND === 'shaderWaves' ? (
-          <ShaderWaves speed={0.3} drift={0.4} />
+          <ShaderWaves speed={0.3} drift={0.4} colors={resolvedTheme === 'dark' ? JAAGO_WAVE_COLORS_NIGHT : JAAGO_WAVE_COLORS} />
         ) : LANDING_BACKGROUND === 'oceanic' ? (
           <OceanicDrift tone="light" speed={1} opacity={0.9} grain={0.14} resolution={0.5} />
         ) : (

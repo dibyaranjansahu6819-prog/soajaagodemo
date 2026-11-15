@@ -52,9 +52,9 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(248, 250, 253, 0.95) 0%,
-    rgba(248, 250, 253, 0.65) 15%,
-    rgba(248, 250, 253, 0.15) 30%,
+    color-mix(in srgb, rgba(248, 250, 253, 0.95) var(--lm), rgb(var(--dk-surface-rgb) / 0.95)) 0%,
+    color-mix(in srgb, rgba(248, 250, 253, 0.65) var(--lm), rgb(var(--dk-surface-rgb) / 0.65)) 15%,
+    color-mix(in srgb, rgba(248, 250, 253, 0.15) var(--lm), rgb(var(--dk-surface-rgb) / 0.15)) 30%,
     transparent 50%
   );
 }
@@ -67,12 +67,12 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #f8fafd 0%,
-    rgba(248, 250, 253, 0.4) 6%,
+    color-mix(in srgb, #f8fafd var(--lm), var(--dk-surface)) 0%,
+    color-mix(in srgb, rgba(248, 250, 253, 0.4) var(--lm), rgb(var(--dk-surface-rgb) / 0.4)) 6%,
     transparent 16%,
     transparent 84%,
-    rgba(248, 250, 253, 0.4) 94%,
-    #f8fafd 100%
+    color-mix(in srgb, rgba(248, 250, 253, 0.4) var(--lm), rgb(var(--dk-surface-rgb) / 0.4)) 94%,
+    color-mix(in srgb, #f8fafd var(--lm), var(--dk-surface)) 100%
   );
 }
 
@@ -125,8 +125,8 @@
   aspect-ratio: 16 / 10;
   border-radius: 9px;
   overflow: hidden;
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
   flex-shrink: 0;
 }
@@ -205,4 +205,12 @@
   .hero-perspective-tile {
     border-radius: 6px;
   }
+}
+
+/* ═══ Dark theme — the poster floor fades into the night hero instead of a grey wash ═══ */
+html.dark .hero-perspective-fog {
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.96) 0%, rgba(11, 18, 32, 0.7) 15%, rgba(11, 18, 32, 0.2) 30%, transparent 50%);
+}
+html.dark .hero-perspective-side-fades {
+  background: linear-gradient(90deg, #0b1220 0%, rgba(11, 18, 32, 0.45) 6%, transparent 16%, transparent 84%, rgba(11, 18, 32, 0.45) 94%, #0b1220 100%);
 }

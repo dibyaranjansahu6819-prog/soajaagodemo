@@ -7,7 +7,7 @@
   min-height: 430px;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.9) var(--lm), rgb(var(--dk-line-rgb) / 0.9));
   border-radius: 14px;
   background: #0f172a;
   box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.12), 0 4px 6px -4px rgba(15, 23, 42, 0.1);
@@ -64,7 +64,7 @@
   height: 48px;
   align-items: center;
   justify-content: center;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid color-mix(in srgb, rgba(255, 255, 255, 0.5) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(4px);
@@ -144,14 +144,14 @@
   margin-bottom: 12px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.22) var(--lm), rgb(var(--dk-surface-rgb) / 0.22));
 }
 
 .travel-card__progress span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--tc-accent), color-mix(in srgb, var(--tc-accent) 55%, white));
+  background: linear-gradient(90deg, var(--tc-accent), color-mix(in srgb, var(--tc-accent) 55%, color-mix(in srgb, white var(--lm), var(--dk-surface))));
 }
 
 .travel-card__reveal-row {

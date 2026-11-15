@@ -28,7 +28,7 @@
 }
 .sbtn.is-navy { --sb-bg: #172554; --sb-seg: #1e3a8a; --sb-seg-hover: #2546a8; }
 .sbtn.is-royal { --sb-bg: #1d4ed8; --sb-seg: #2f62ec; --sb-seg-hover: #3b6ff5; }
-.sbtn.is-light { --sb-bg: #ffffff; --sb-seg: #e4e4e7; --sb-seg-hover: #d4d4d8; --sb-ink: #18181b; }
+.sbtn.is-light { --sb-bg: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)); --sb-seg: #e4e4e7; --sb-seg-hover: #d4d4d8; --sb-ink: color-mix(in srgb, #18181b var(--lm), var(--dk-text)); }
 
 .sbtn__icon {
   position: absolute;
@@ -55,7 +55,7 @@
 .sbtn:focus-visible .sbtn__label { opacity: 0; transform: translateX(14px); }
 .sbtn:hover { box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.75); }
 .sbtn:active { transform: scale(0.97); }
-.sbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--sb-seg-hover) 70%, #fff); outline-offset: 3px; }
+.sbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--sb-seg-hover) 70%, color-mix(in srgb, #fff var(--lm), var(--dk-line))); outline-offset: 3px; }
 
 /* Optional periodic shine */
 .sbtn.has-shine::after {
@@ -66,7 +66,7 @@
   z-index: 1;
   width: 35%;
   height: 200%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, rgba(255, 255, 255, 0.35) var(--lm), rgb(var(--dk-surface-rgb) / 0.35)), transparent);
   transform: rotate(20deg);
   animation: sbtnShine 3.2s ease-in-out infinite;
   pointer-events: none;

@@ -6,7 +6,7 @@
   overflow: hidden;
   pointer-events: none;
   isolation: isolate;
-  background: #f8fafd;
+  background: color-mix(in srgb, #f8fafd var(--lm), var(--dk-surface));
 }
 
 /* 
@@ -20,8 +20,8 @@
   inset: 0;
   z-index: 2;
   background:
-    radial-gradient(circle at 18% 40%, rgba(255, 255, 255, 0.78) 0%, rgba(248, 250, 255, 0.52) 50%, rgba(240, 246, 255, 0.65) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(240, 246, 255, 0.6) 80%, #ffffff 100%);
+    radial-gradient(circle at 18% 40%, color-mix(in srgb, rgba(255, 255, 255, 0.78) var(--lm), rgb(var(--dk-surface-rgb) / 0.78)) 0%, color-mix(in srgb, rgba(248, 250, 255, 0.52) var(--lm), rgb(var(--dk-surface-rgb) / 0.52)) 50%, color-mix(in srgb, rgba(240, 246, 255, 0.65) var(--lm), rgb(var(--dk-surface-rgb) / 0.65)) 100%),
+    linear-gradient(180deg, color-mix(in srgb, rgba(255, 255, 255, 0.3) var(--lm), rgb(var(--dk-surface-rgb) / 0.3)) 0%, color-mix(in srgb, rgba(240, 246, 255, 0.6) var(--lm), rgb(var(--dk-surface-rgb) / 0.6)) 80%, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)) 100%);
   pointer-events: none;
 }
 
@@ -31,7 +31,7 @@
   width: clamp(72px, 8.5vw, 130px);
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  border: 2px solid color-mix(in srgb, rgba(255, 255, 255, 0.85) var(--lm), rgb(var(--dk-line-rgb) / 0.85));
   border-radius: 16px;
   opacity: 0.72;
   box-shadow: 0 14px 32px rgba(18, 61, 120, 0.14);

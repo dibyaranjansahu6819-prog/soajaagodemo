@@ -1,7 +1,9 @@
 import { Compass, CalendarDays, ChevronRight, Megaphone, Clock, QrCode, MapPin, Users } from 'lucide-react';
 import EyesButton from '../../components/ui/EyesButton';
 import { OFFICIAL_UPDATES } from '../../data/communityData';
-import { tierFor, COMMITMENTS } from '../memberImpact';
+import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
+import PillarMandala from './PillarMandala';
+import CountUp from './CountUp';
 import { completionPercent } from '../memberAuth';
 import { MEMBER_LABEL, SectionHead, greeting, STATUS_LABEL } from './shared';
 import type { DashCtx, OppView } from './shared';
@@ -38,7 +40,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
                 <Compass size={16} /> Find an opportunity
               </button>
               <button className="mdp-btn-soft" onClick={() => go('profile')}>
-                <QrCode size={16} /> Membership card
+                <QrCode size={16} /> Member card
               </button>
             </div>
           </div>
@@ -54,7 +56,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
               </div>
             </div>
             <div className="mdp-scorecard__num">
-              {stats.lifetime.toLocaleString()}
+              <CountUp value={stats.lifetime} />
               <small>Lifetime JAAGO score · verified</small>
             </div>
             <div className="mdx-meter" aria-label={`Progress to next tier ${t.pct}%`}>
@@ -122,6 +124,12 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
           </section>
         );
       })()}
+
+      {/* Impact mandala — the eight pillars as a blooming lotus */}
+      <section className="mdp-card pm-wrap">
+        <SectionHead title="Your impact mandala" sub="Hover a petal to see that pillar and the next drive you can join" />
+        <PillarMandala points={pillarPoints(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
+      </section>
 
       {/* Opportunities live on Home — no separate tab */}
       <OpportunitiesTab ctx={ctx} view={view} setView={setView} embedded />

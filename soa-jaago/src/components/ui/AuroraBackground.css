@@ -28,8 +28,14 @@
   animation: aurora 60s linear infinite;
 }
 .aurora-bg.is-dark .aurora-bg__lights,
-.aurora-bg.is-dark .aurora-bg__lights::after { background-image: var(--dark-gradient), var(--aurora); }
-.aurora-bg.is-dark .aurora-bg__lights { filter: blur(10px) invert(0); }
+.aurora-bg.is-dark .aurora-bg__lights::after,
+html.dark .aurora-bg .aurora-bg__lights,
+html.dark .aurora-bg .aurora-bg__lights::after { background-image: var(--dark-gradient), var(--aurora); }
+.aurora-bg.is-dark .aurora-bg__lights,
+html.dark .aurora-bg .aurora-bg__lights { filter: blur(10px) invert(0); }
+/* site dark theme: the aurora's own dark variant, slightly softer on navy */
+html.dark .aurora-bg { background-color: #0b1220; }
+html.dark .aurora-bg .aurora-bg__lights { opacity: 0.32; }
 .aurora-bg__lights.has-mask {
   -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 10%, transparent 70%);
   mask-image: radial-gradient(ellipse at 100% 0%, black 10%, transparent 70%);

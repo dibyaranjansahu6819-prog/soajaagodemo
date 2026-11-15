@@ -111,8 +111,8 @@ export default function GrowthChart({ data }: { data: GrowthPoint[] }) {
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Monthly growth of total members and active volunteers">
             <defs>
               <linearGradient id="gc-area" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#c7d7f5" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#e6edf9" stopOpacity="0.35" />
+                <stop className="gc-stop-a" offset="0%" stopColor="#c7d7f5" stopOpacity="0.85" />
+                <stop className="gc-stop-b" offset="100%" stopColor="#e6edf9" stopOpacity="0.35" />
               </linearGradient>
             </defs>
 

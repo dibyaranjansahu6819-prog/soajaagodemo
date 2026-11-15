@@ -418,10 +418,10 @@ export function PostRow({
 
       <div className="nb-post__main">
         <div className="nb-post__flairs">
-          <span className="nb-chip" style={{ background: kind.bg }}>
+          <span className="nb-chip nb-chip--tint" style={{ ['--chip-bg' as string]: kind.bg }}>
             {kind.emoji} {post.kind}
           </span>
-          <span className="nb-chip" style={{ background: theme.bg, color: theme.ink }}>
+          <span className="nb-chip nb-chip--tint" style={{ ['--chip-bg' as string]: theme.bg, ['--chip-ink' as string]: theme.ink }}>
             {theme.emoji} {post.theme}
           </span>
           {post.resolved && <span className="nb-resolved">✓ RESOLVED</span>}
@@ -722,8 +722,8 @@ export function CreatePostModal({
               <button
                 key={k}
                 type="button"
-                className={`nb-chip nb-chip--select${kind === k ? ' is-on' : ''}`}
-                style={{ background: kind === k ? KIND_STYLES[k].bg : undefined }}
+                className={`nb-chip nb-chip--select${kind === k ? ' is-on nb-chip--tint' : ''}`}
+                style={kind === k ? { ['--chip-bg' as string]: KIND_STYLES[k].bg } : undefined}
                 onClick={() => setKind(k)}
               >
                 {KIND_STYLES[k].emoji} {k}
@@ -737,8 +737,8 @@ export function CreatePostModal({
               <button
                 key={t}
                 type="button"
-                className={`nb-chip nb-chip--select${theme === t ? ' is-on' : ''}`}
-                style={{ background: theme === t ? THEME_COLORS[t].bg : undefined }}
+                className={`nb-chip nb-chip--select${theme === t ? ' is-on nb-chip--tint' : ''}`}
+                style={theme === t ? { ['--chip-bg' as string]: THEME_COLORS[t].bg } : undefined}
                 onClick={() => setTheme(t)}
               >
                 {THEME_COLORS[t].emoji} {t}

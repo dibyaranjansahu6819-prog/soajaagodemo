@@ -1,13 +1,15 @@
 /* CommunitySpotlight.css — Neo-brutal Jaago Voices discussion cards (top 3 trending ideas) */
 
 .jaago-community-spotlight {
-  --jaago-ink: #0a0a0a;
-  --jaago-paper: #fcfcf9;
+  --jaago-ink: color-mix(in srgb, #0a0a0a var(--lm), var(--dk-text));
+  --jaago-line: var(--jaago-ink);
+  --jaago-shade: var(--jaago-ink);
+  --jaago-paper: color-mix(in srgb, #fcfcf9 var(--lm), var(--dk-surface));
   --jaago-yellow: #f5e642;
   --jaago-blue: #2459c7;
   width: min(100% - 64px, 1360px);
   margin: 60px auto 85px;
-  color: #111827;
+  color: color-mix(in srgb, #111827 var(--lm), var(--dk-text));
   position: relative;
   z-index: 2;
 }
@@ -29,8 +31,8 @@
   margin-bottom: 9px;
   padding: 4px 8px;
   border-radius: 4px;
-  background: #edf2ff;
-  color: #2459c7;
+  background: color-mix(in srgb, #edf2ff var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #2459c7 var(--lm-ink), var(--dk-ink-lift));
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.11em;
@@ -45,7 +47,7 @@
 
 .jaago-community-title-row h2 {
   margin: 0;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: clamp(26px, 3.2vw, 38px);
   line-height: 1.1;
   font-weight: 850;
@@ -71,7 +73,7 @@
   gap: 8px;
   flex: 0 0 auto;
   padding: 6px 0;
-  color: #2459c7;
+  color: color-mix(in srgb, #2459c7 var(--lm-ink), var(--dk-ink-lift));
   font-size: 14.5px;
   font-weight: 800;
   text-decoration: none;
@@ -96,10 +98,10 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  border: 4px solid var(--jaago-ink);
+  border: 4px solid var(--jaago-line);
   border-radius: 4px;
   background: var(--jaago-paper);
-  box-shadow: 7px 7px 0 var(--jaago-ink);
+  box-shadow: 7px 7px 0 var(--jaago-shade);
   cursor: pointer;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
@@ -107,7 +109,7 @@
 .jv-spot-card:hover,
 .jv-spot-card:focus-visible {
   transform: translate(-3px, -3px);
-  box-shadow: 10px 10px 0 var(--jaago-ink);
+  box-shadow: 10px 10px 0 var(--jaago-shade);
   outline: none;
 }
 
@@ -120,7 +122,7 @@
   min-height: 86px;
   padding: 14px 14px 18px;
   overflow: hidden;
-  border-bottom: 4px solid var(--jaago-ink);
+  border-bottom: 4px solid var(--jaago-line);
   background-color: var(--spot-theme, var(--jaago-yellow));
   background-image: repeating-linear-gradient(
     45deg,
@@ -153,8 +155,8 @@
   align-items: center;
   gap: 5px;
   padding: 4px 9px;
-  border: 3px solid var(--jaago-ink);
-  box-shadow: 3px 3px 0 var(--jaago-ink);
+  border: 3px solid var(--jaago-line);
+  box-shadow: 3px 3px 0 var(--jaago-shade);
   color: var(--jaago-ink);
   font-size: 10.5px;
   font-weight: 900;
@@ -165,7 +167,7 @@
 }
 
 .jv-spot-kind { background: var(--spot-kind, #fde047); }
-.jv-spot-theme { background: #ffffff; }
+.jv-spot-theme { background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)); }
 .jv-spot-resolved { background: #bbf7d0; color: #14532d; }
 
 .jv-spot-body {
@@ -189,7 +191,7 @@
   margin: 0;
   padding-left: 11px;
   border-left: 5px solid #e8180a;
-  color: #1a1a1a;
+  color: color-mix(in srgb, #1a1a1a var(--lm), var(--dk-text));
   font-size: 13.5px;
   font-weight: 550;
   line-height: 1.55;
@@ -204,7 +206,7 @@
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  color: #44403c;
+  color: color-mix(in srgb, #44403c var(--lm), var(--dk-text-2));
   font-size: 12.5px;
 }
 
@@ -212,7 +214,7 @@
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border: 3px solid var(--jaago-ink);
+  border: 3px solid var(--jaago-line);
   border-radius: 50%;
   object-fit: cover;
 }
@@ -224,7 +226,7 @@
 
 .jv-spot-author em {
   display: block;
-  color: #8c887e;
+  color: color-mix(in srgb, #8c887e var(--lm), var(--dk-text-3));
   font-size: 11px;
   font-style: normal;
   font-weight: 700;
@@ -236,8 +238,8 @@
 .jv-spot-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 3px solid var(--jaago-ink);
-  background: #fbfbf7;
+  border-top: 3px solid var(--jaago-line);
+  background: color-mix(in srgb, #fbfbf7 var(--lm), var(--dk-surface));
 }
 
 .jv-spot-action {
@@ -249,7 +251,7 @@
   gap: 4px;
   padding: 8px 4px;
   border: 0;
-  border-right: 3px solid var(--jaago-ink);
+  border-right: 3px solid var(--jaago-line);
   background: transparent;
   color: var(--jaago-ink);
   cursor: pointer;
@@ -277,7 +279,7 @@
 }
 
 .jv-spot-label {
-  color: #77736c;
+  color: color-mix(in srgb, #77736c var(--lm), var(--dk-text-3));
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -287,7 +289,7 @@
 .jv-spot-cta {
   display: block;
   padding: 14px 8px;
-  border-top: 4px solid var(--jaago-ink);
+  border-top: 4px solid var(--jaago-line);
   background: var(--jaago-ink);
   color: var(--jaago-yellow);
   font-family: Impact, "Arial Narrow", sans-serif;
@@ -309,9 +311,9 @@
   left: 8px;
   z-index: 5;
   padding: 9px 12px;
-  border: 2px solid var(--jaago-ink);
-  background: #ffffff;
-  box-shadow: 4px 4px 0 var(--jaago-ink);
+  border: 2px solid var(--jaago-line);
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  box-shadow: 4px 4px 0 var(--jaago-shade);
   font-size: 12px;
   font-weight: 700;
 }
@@ -344,3 +346,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ═══ Dark theme — the cover keeps its bright sticker look; the card body goes navy ═══ */
+html.dark .jv-spot-cover { --jaago-ink: #0a0a0a; color: #0a0a0a; }
+html.dark .jv-spot-theme { background: #fffdf6; }
+html.dark .jv-spot-cta { background: #070b16; }
+html.dark .jv-spot-card:hover .jv-spot-cta { color: #0a0a0a; }
+/* card outlines: soft grey-slate in dark instead of white ink; shadows sink into the page */
+html.dark .jaago-community-spotlight {
+  --jaago-line: #3b4762;
+  --jaago-shade: rgba(2, 6, 16, 0.8);
+}
+html.dark .jv-spot-cta { border-top-color: #3b4762; }

@@ -39,9 +39,9 @@
   left: 0;
   top: 0;
   overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border: 1.5px solid color-mix(in srgb, rgba(255, 255, 255, 0.45) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   border-radius: 17px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   box-shadow: 0 16px 45px rgba(15, 23, 42, 0.18), 0 3px 12px rgba(15, 23, 42, 0.08);
   transform-style: preserve-3d;
   backface-visibility: hidden;
@@ -63,7 +63,7 @@
 .helix-card__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(15, 23, 42, 0.25) 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, rgba(255, 255, 255, 0.1) var(--lm), rgb(var(--dk-surface-rgb) / 0.1)) 0%, rgba(15, 23, 42, 0.25) 100%);
   pointer-events: none;
 }
 

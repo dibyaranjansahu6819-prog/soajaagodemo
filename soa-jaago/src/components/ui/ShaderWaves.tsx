@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { JAAGO_WAVE_COLORS } from './waveColors';
 
 /**
  * ShaderWaves — 21st.dev Shader Builder "Waves" preset (zero-dependency WebGL),
@@ -289,7 +290,6 @@ const hex = (h: string): RGB => {
  * JAAGO version: dark blue only in a thin bottom band, then blue → sky → white,
  * so dark section headings stay readable over most of the screen.
  */
-export const JAAGO_WAVE_COLORS = ['#1d4f9e', '#3d86c9', '#7cc8ef', '#c4ecff', '#eef9ff', '#f8fcff'];
 
 const BASE = {
   scale: 2.0,

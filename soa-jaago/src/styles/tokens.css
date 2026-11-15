@@ -1,0 +1,81 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SOA JAAGO — theme tokens (light + dark). Imported first by globals.css.
+
+   The theme is a class on <html> ("light" / "dark"), set by next-themes
+   (src/main.tsx) and, before first paint, by public/theme-init.js.
+
+   1) Semantic tokens — use these in new CSS:
+        --bg, --surface, --surface-2, --text, --text-2, --text-3,
+        --line, --line-strong, --focus-ring, --shadow-card
+   2) Mix tokens — the existing stylesheets keep their original light colours
+      inside expressions like
+        color-mix(in srgb, #eef4ff var(--lm), var(--dk-well))
+      In light mode every --lm* is 100%, so the result is the original colour
+      exactly (the light theme is unchanged). In dark mode they drop, so the same
+      rule resolves to the dark palette below, keeping a hint of the original hue.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* dark palette — deep navy / indigo, never pure black */
+  --dk-bg: #0b1220;
+  --dk-surface: #131c2f;
+  --dk-surface-rgb: 19 28 47;
+  --dk-well: #0f1729;
+  --dk-line: #273551;
+  --dk-line-rgb: 39 53 81;
+  --dk-text: #e8edf6;
+  --dk-text-2: #b8c3d6;
+  --dk-text-3: #8f9cb3;
+  --dk-ink-lift: #f4f7ff;
+
+  /* mix weights: 100% = original light colour */
+  --lm: 100%;     /* neutral surfaces, borders and text */
+  --lm-t: 100%;   /* tinted (pastel) surfaces and borders */
+  --lm-ink: 100%; /* coloured text (brand blue, green, amber…) */
+  --lm-fill: 100%; /* inline pastel chip fills (data-driven colours) */
+
+  /* semantic tokens (light) */
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #64748b;
+  --line: #e2e8f0;
+  --line-strong: rgba(15, 23, 42, 0.12);
+  --focus-ring: #2563eb;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -22px rgba(15, 23, 42, 0.22);
+}
+
+html.dark {
+  color-scheme: dark;
+  --lm: 0%;
+  --lm-t: 7%;
+  --lm-ink: 55%;
+  --lm-fill: 24%;
+
+  --bg: #0b1220;
+  --surface: #131c2f;
+  --surface-2: #0f1729;
+  --text: #e8edf6;
+  --text-2: #b8c3d6;
+  --text-3: #8f9cb3;
+  --line: #273551;
+  --line-strong: rgba(148, 163, 184, 0.22);
+  --focus-ring: #60a5fa;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 36px -24px rgba(0, 0, 0, 0.7);
+}
+
+/* brand blues read as text on navy: one step lighter in dark mode */
+html.dark {
+  --jaago-blue: #3b82f6;
+}
+
+html.dark body {
+  background: var(--bg);
+  color: var(--text);
+}
+/* photos keep their natural colours; soften the brightest ones a touch */
+html.dark img:not([src$='.svg']):not([src*='logo']) {
+  filter: brightness(0.94);
+}
+html.dark ::selection { background: rgba(96, 165, 250, 0.35); }

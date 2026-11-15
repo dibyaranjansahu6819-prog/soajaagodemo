@@ -4,13 +4,13 @@
 .pd-drum:active { cursor: grabbing; }
 .pd-drum:focus-visible { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35); }
 .pd-view { position: absolute; inset: 0; overflow: hidden; border-radius: 18px; perspective: 520px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
-.pd-window { position: absolute; top: 50%; right: 0; left: 0; border-top: 1px solid #dbe3ef; border-bottom: 1px solid #dbe3ef; border-radius: 12px; background: rgba(239, 243, 255, 0.85); transform: translateY(-50%); }
+.pd-window { position: absolute; top: 50%; right: 0; left: 0; border-top: 1px solid color-mix(in srgb, #dbe3ef var(--lm-t), var(--dk-line)); border-bottom: 1px solid color-mix(in srgb, #dbe3ef var(--lm-t), var(--dk-line)); border-radius: 12px; background: color-mix(in srgb, rgba(239, 243, 255, 0.85) var(--lm), rgb(var(--dk-surface-rgb) / 0.85)); transform: translateY(-50%); }
 .pd-cyl { position: absolute; top: 50%; right: 0; left: 0; transform-style: preserve-3d; }
 .pd-row { position: absolute; right: 0; left: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px; backface-visibility: hidden; cursor: pointer; }
 .pd-thumb { display: grid; flex: none; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15); }
 .pd-text { display: flex; min-width: 0; flex-direction: column; }
-.pd-text strong { overflow: hidden; color: #0f172a; font-size: 14px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-.pd-text small { overflow: hidden; color: #64748b; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.pd-text strong { overflow: hidden; color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text)); font-size: 14px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.pd-text small { overflow: hidden; color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3)); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .pd-preview { position: relative; width: 44%; max-width: 280px; flex: none; aspect-ratio: 4 / 5; }
 .pd-preview__slide { position: absolute; inset: 0; opacity: 0; transition: opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
 .pd-preview__slide.is-on { opacity: 1; pointer-events: auto; }

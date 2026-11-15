@@ -26,21 +26,21 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.9) var(--lm), rgb(var(--dk-surface-rgb) / 0.9));
+  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.9) var(--lm), rgb(var(--dk-line-rgb) / 0.9));
   box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.15), 0 2px 6px -1px rgba(15, 23, 42, 0.08);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #1e293b;
+  color: color-mix(in srgb, #1e293b var(--lm-ink), var(--dk-ink-lift));
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
 }
 
 .voyage-slider-btn:hover {
-  background: #ffffff;
-  color: #2563eb;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
   transform: translateY(-50%) scale(1.08);
   box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.25);
 }
@@ -131,7 +131,7 @@
   transform-style: preserve-3d;
   transform: rotateX(var(--rotX)) rotateY(var(--rotY));
   transition: transform 0.15s ease-out;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.4) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
 }
 
 .voyage-slide-image-box {
@@ -254,10 +254,10 @@
   gap: 6px;
   z-index: 40;
   padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.8) var(--lm), rgb(var(--dk-surface-rgb) / 0.8));
   backdrop-filter: blur(8px);
   border-radius: 999px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.8) var(--lm), rgb(var(--dk-line-rgb) / 0.8));
 }
 
 .voyage-dot-btn {

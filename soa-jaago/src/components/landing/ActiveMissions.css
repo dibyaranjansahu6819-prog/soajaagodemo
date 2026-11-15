@@ -33,8 +33,8 @@
 .missions-sec__status {
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #15803d;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.94) var(--lm), rgb(var(--dk-surface-rgb) / 0.94));
+  color: color-mix(in srgb, #15803d var(--lm-ink), var(--dk-ink-lift));
   font-size: 12px;
   font-weight: 650;
   backdrop-filter: blur(4px);
@@ -74,7 +74,7 @@
   z-index: 5;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.28), transparent 45%);
+  background: radial-gradient(420px circle at var(--gx) var(--gy), color-mix(in srgb, rgba(255, 255, 255, 0.28) var(--lm), rgb(var(--dk-surface-rgb) / 0.28)), transparent 45%);
   mix-blend-mode: overlay;
   opacity: 0;
   transition: opacity 0.3s ease;

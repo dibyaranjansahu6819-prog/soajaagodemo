@@ -16,7 +16,7 @@
 .wij-eyebrow { color: #ea580c; font-size: 11px; font-weight: 850; letter-spacing: 0.16em; }
 .wij-head h2 {
   margin: 8px 0 0;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: clamp(28px, 3.4vw, 42px);
   font-weight: 800;
   letter-spacing: -0.035em;
@@ -29,16 +29,16 @@
   padding: 10px 18px;
   border-radius: 999px;
   border: 1px solid rgba(37, 99, 235, 0.25);
-  background: rgba(255, 255, 255, 0.85);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.85) var(--lm), rgb(var(--dk-surface-rgb) / 0.85));
   backdrop-filter: blur(8px);
-  color: #1d4ed8;
+  color: color-mix(in srgb, #1d4ed8 var(--lm-ink), var(--dk-ink-lift));
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
   transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
 }
 .wij-cta svg { transition: transform 0.2s; }
-.wij-cta:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 12px 24px -14px rgba(37, 99, 235, 0.6); }
+.wij-cta:hover { background: color-mix(in srgb, #fff var(--lm), var(--dk-surface)); transform: translateY(-2px); box-shadow: 0 12px 24px -14px rgba(37, 99, 235, 0.6); }
 .wij-cta:hover svg { transform: translate(2px, -2px); }
 
 .wij-grid {
@@ -48,8 +48,8 @@
   align-items: center;
   padding: clamp(16px, 2vw, 24px);
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.78) var(--lm), rgb(var(--dk-surface-rgb) / 0.78));
+  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.9) var(--lm), rgb(var(--dk-line-rgb) / 0.9));
   backdrop-filter: blur(14px);
   box-shadow: 0 30px 60px -40px rgba(15, 23, 42, 0.45);
 }
@@ -93,7 +93,7 @@
   position: absolute;
   inset: -10px -14px;
   border-radius: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.55);
+  border: 2px solid color-mix(in srgb, rgba(255, 255, 255, 0.55) var(--lm), rgb(var(--dk-line-rgb) / 0.6));
   animation: wijPing 2.2s ease-out infinite;
 }
 @keyframes wijPing {
@@ -118,7 +118,7 @@
 
 .wij-copy h3 {
   margin: 0 0 14px;
-  color: #0f172a;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   font-size: clamp(24px, 2.4vw, 32px);
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -129,8 +129,8 @@
   background-clip: text;
   color: transparent;
 }
-.wij-copy p { margin: 0 0 12px; color: #475569; font-size: 15px; line-height: 1.65; }
-.wij-copy .wij-lede { color: #1e293b; font-size: 16px; }
+.wij-copy p { margin: 0 0 12px; color: color-mix(in srgb, #475569 var(--lm), var(--dk-text-2)); font-size: 15px; line-height: 1.65; }
+.wij-copy .wij-lede { color: color-mix(in srgb, #1e293b var(--lm-ink), var(--dk-ink-lift)); font-size: 16px; }
 .wij-points { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .wij-points li { display: flex; gap: 12px; align-items: flex-start; }
 .wij-points li > span {
@@ -140,11 +140,11 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  color: #2563eb;
-  background: #eef4ff;
+  color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
+  background: color-mix(in srgb, #eef4ff var(--lm), var(--dk-well));
 }
-.wij-points strong { display: block; color: #0f172a; font-size: 14.5px; }
-.wij-points small { color: #64748b; font-size: 13px; line-height: 1.45; }
+.wij-points strong { display: block; color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text)); font-size: 14.5px; }
+.wij-points small { color: color-mix(in srgb, #64748b var(--lm), var(--dk-text-3)); font-size: 13px; line-height: 1.45; }
 
 @media (max-width: 900px) {
   .wij { width: min(100% - 32px, 1360px); }

@@ -6,7 +6,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import 'leaflet/dist/leaflet.css';
 import { initiatives, pillars } from '../../data/initiatives';
 import type { InitiativeItem } from '../../data/initiatives';
-import { Pointer } from 'lucide-react';
 import './ImpactMap.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -109,26 +108,11 @@ export default function ImpactMap({ activePillar, onSelectPillar }: ImpactMapPro
     wave.addEventListener('animationend', () => wave.remove(), { once: true });
   }, []);
 
-  const handleMapFramePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'touch') return;
-    const frame = e.currentTarget;
-    const rect = frame.getBoundingClientRect();
-    frame.style.setProperty('--pointer-x', `${e.clientX - rect.left}px`);
-    frame.style.setProperty('--pointer-y', `${e.clientY - rect.top}px`);
-    frame.dataset.pointerActive = 'true';
-  };
-
-  const handleMapFramePointerLeave = (e: React.PointerEvent<HTMLElement>) => {
-    delete e.currentTarget.dataset.pointerActive;
-  };
-
   return (
     <div className="impact-map-layout">
       <section
         className="impact-map-frame"
         aria-label="Interactive JAAGO initiative map"
-        onPointerMove={handleMapFramePointerMove}
-        onPointerLeave={handleMapFramePointerLeave}
       >
         <div className="map-frame-topline">
           <div>
@@ -171,12 +155,6 @@ export default function ImpactMap({ activePillar, onSelectPillar }: ImpactMapPro
             );
           })}
         </MapContainer>
-
-        {/* Hand cursor badge that follows the pointer over the map (replaces the blue glow) */}
-        <span className="map-hand" aria-hidden="true">
-          <Pointer size={18} strokeWidth={2.4} />
-          <em>Tap a pin</em>
-        </span>
 
         <div className="map-bottom-note">
           <span>Drag to explore</span>

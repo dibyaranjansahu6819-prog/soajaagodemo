@@ -3,10 +3,10 @@ import {
   Clock, Compass, Gift, Wrench, CircleCheck, Hourglass, ShieldCheck, Lock, Award, Download, Info,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { TIERS, tierFor, POINT_RULES, LEADERBOARD_PEERS, pillarPoints } from '../memberImpact';
+import { TIERS, tierFor, POINT_RULES, LEADERBOARD_PEERS } from '../memberImpact';
 import type { ContributionType } from '../memberImpact';
 import { PageHead, SectionHead, fmtDate, MEMBER_LABEL } from './shared';
-import PillarRadar from './PillarRadar';
+import CountUp from './CountUp';
 import PickerDrum from '../../components/ui/PickerDrum';
 import type { DashCtx } from './shared';
 
@@ -47,7 +47,9 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
           </div>
         </div>
         <div className="mdp-impact__score">
-          <strong>{stats.lifetime.toLocaleString()}</strong>
+          <strong>
+            <CountUp value={stats.lifetime} />
+          </strong>
           <small>Lifetime JAAGO score</small>
           <div className="mdx-meter">
             <span style={{ width: `${t.pct}%` }} />
@@ -67,17 +69,14 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
             <span className="mdp-stat__icon">
               <s.icon size={18} />
             </span>
-            <strong>{s.value}</strong>
+            <strong>
+              <CountUp value={s.value} />
+            </strong>
             <small>{s.label}</small>
           </div>
         ))}
       </div>
 
-      {/* Balance across JAAGO's eight pillars */}
-      <section className="mdp-card">
-        <SectionHead title="Your 8-pillar balance" sub="Verified points in each of JAAGO's eight pillars" />
-        <PillarRadar points={pillarPoints(stats.verified)} />
-      </section>
 
       {/* Tier reel: spin through every rank and preview its badge & reward */}
       <section className="mdp-card">

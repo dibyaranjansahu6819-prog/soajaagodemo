@@ -11,9 +11,9 @@
 .pillar-panel {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e4eaf2;
+  border: 1px solid color-mix(in srgb, #e4eaf2 var(--lm), var(--dk-line));
   border-radius: 22px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   box-shadow: 0 14px 36px rgba(24, 47, 79, 0.055);
 }
 
@@ -79,12 +79,12 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px 14px;
-  background: #ffffff;
-  border-bottom: 1px solid #edf2f7;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border-bottom: 1px solid color-mix(in srgb, #edf2f7 var(--lm), var(--dk-line));
 }
 
 .map-kicker {
-  color: #647795;
+  color: color-mix(in srgb, #647795 var(--lm), var(--dk-text-3));
   font-size: 9.5px;
   font-weight: 850;
   letter-spacing: 0.15em;
@@ -94,14 +94,14 @@
 .map-frame-topline h3,
 .pillar-panel-heading h3 {
   margin: 4px 0 0;
-  color: #17253a;
+  color: color-mix(in srgb, #17253a var(--lm-ink), var(--dk-ink-lift));
   font-size: 16.5px;
   font-weight: 780;
   letter-spacing: -0.025em;
 }
 
 .map-frame-topline h3 span {
-  color: #78869a;
+  color: color-mix(in srgb, #78869a var(--lm), var(--dk-text-3));
   font-weight: 550;
 }
 
@@ -110,10 +110,10 @@
   align-items: center;
   gap: 7px;
   padding: 6px 12px;
-  border: 1px solid #cce8d9;
+  border: 1px solid color-mix(in srgb, #cce8d9 var(--lm-t), var(--dk-line));
   border-radius: 100px;
-  background: #f0fbf5;
-  color: #12824c;
+  background: color-mix(in srgb, #f0fbf5 var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #12824c var(--lm-ink), var(--dk-ink-lift));
   font-size: 9.5px;
   font-weight: 850;
   letter-spacing: 0.08em;
@@ -125,14 +125,14 @@
   height: 6px;
   border-radius: 50%;
   background: #10b88a;
-  box-shadow: 0 0 0 3px #daf5e8;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #daf5e8 var(--lm-t), var(--dk-surface));
 }
 
 .jaago-leaflet-map {
   width: 100%;
   min-height: 420px;
   flex: 1;
-  background: #edf2f7;
+  background: color-mix(in srgb, #edf2f7 var(--lm), var(--dk-well));
   z-index: 1;
 }
 
@@ -142,10 +142,10 @@
   flex-wrap: wrap;
   gap: 9px;
   padding: 11px 14px;
-  color: #7d8b9e;
+  color: color-mix(in srgb, #7d8b9e var(--lm), var(--dk-text-3));
   font-size: 10.5px;
-  background: #ffffff;
-  border-top: 1px solid #edf2f7;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  border-top: 1px solid color-mix(in srgb, #edf2f7 var(--lm), var(--dk-line));
 }
 
 .map-bottom-note b {
@@ -211,18 +211,18 @@
 }
 
 .map-popup-content strong {
-  color: #1b293d;
+  color: color-mix(in srgb, #1b293d var(--lm-ink), var(--dk-ink-lift));
   font-size: 13.5px;
 }
 
 .map-popup-content small {
-  color: #728094;
+  color: color-mix(in srgb, #728094 var(--lm), var(--dk-text-3));
   font-size: 10.5px;
 }
 
 .map-popup-content p {
   margin: 2px 0 0;
-  color: #526176;
+  color: color-mix(in srgb, #526176 var(--lm), var(--dk-text-3));
   font-size: 11.5px;
   line-height: 1.45;
 }
@@ -251,8 +251,8 @@
   height: 29px;
   place-items: center;
   border-radius: 9px;
-  background: #eff4fb;
-  color: #526b8c;
+  background: color-mix(in srgb, #eff4fb var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #526b8c var(--lm-ink), var(--dk-ink-lift));
   font-size: 10.5px;
   font-weight: 800;
 }
@@ -278,12 +278,12 @@
   border-radius: 14px;
   background:
     radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--pillar-color, #245BC1) 12%, transparent), transparent 48%),
-    linear-gradient(145deg, #ffffff 0%, #f8fafd 100%);
-  color: #334155;
+    linear-gradient(145deg, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)) 0%, color-mix(in srgb, #f8fafd var(--lm), var(--dk-surface)) 100%);
+  color: color-mix(in srgb, #334155 var(--lm), var(--dk-text-2));
   cursor: pointer;
   text-align: left;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(27, 43, 68, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px rgba(27, 43, 68, 0.04), inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.9) var(--lm), rgb(var(--dk-surface-rgb) / 0.9));
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
               box-shadow 0.25s ease,
               border-color 0.25s ease,
@@ -314,7 +314,7 @@
   z-index: 1;
   inset: 0;
   border-radius: inherit;
-  border: 1.5px solid color-mix(in srgb, var(--pillar-color, #245BC1) 60%, white);
+  border: 1.5px solid color-mix(in srgb, var(--pillar-color, #245BC1) 60%, color-mix(in srgb, white var(--lm), var(--dk-line)));
   background: radial-gradient(
     200px circle at var(--pointer-x) var(--pointer-y),
     color-mix(in srgb, var(--pillar-color, #245BC1) 16%, transparent),
@@ -346,15 +346,15 @@
   border-color: var(--pillar-color);
   background:
     radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--pillar-color, #245BC1) 20%, transparent), transparent 55%),
-    color-mix(in srgb, var(--pillar-color, #245BC1) 10%, #ffffff);
-  color: #0f172a;
+    color-mix(in srgb, var(--pillar-color, #245BC1) 10%, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)));
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
   box-shadow: 0 8px 20px color-mix(in srgb, var(--pillar-color, #245BC1) 25%, transparent),
               0 0 0 1.5px var(--pillar-color);
 }
 
 .pillar-filter.is-active .pillar-dot {
   transform: scale(1.2);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 30%, white);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 30%, color-mix(in srgb, white var(--lm), var(--dk-surface)));
 }
 
 /* MagicBento Click Wave Ripple */
@@ -395,7 +395,7 @@
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--pillar-color);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 12%, white);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 12%, color-mix(in srgb, white var(--lm), var(--dk-surface)));
 }
 
 .pillar-panel-footnote {
@@ -404,17 +404,17 @@
   align-items: flex-start;
   margin-top: auto;
   padding: 14px 10px 2px;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid color-mix(in srgb, #edf0f5 var(--lm), var(--dk-line));
 }
 
 .footnote-symbol {
-  color: #2c63bd;
+  color: color-mix(in srgb, #2c63bd var(--lm-ink), var(--dk-ink-lift));
   font-size: 16px;
 }
 
 .pillar-panel-footnote p {
   margin: 1px 0;
-  color: #8793a3;
+  color: color-mix(in srgb, #8793a3 var(--lm), var(--dk-text-3));
   font-size: 10.5px;
   line-height: 1.5;
 }
@@ -428,52 +428,25 @@
   }
 }
 
-/* ═══ v2: no blue glow on the map — a hand-cursor badge follows the pointer instead ═══ */
+/* ═══ v2: no blue glow on the map; pins show the pointer cursor, the map keeps Leaflet's drag cursor ═══ */
 .impact-map-frame::before,
 .impact-map-frame::after { display: none; }
-.impact-map-frame .jaago-leaflet-map,
-.impact-map-frame .leaflet-container { cursor: pointer; }
 .impact-map-frame .leaflet-marker-icon { cursor: pointer; }
-.map-hand {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1100;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px 6px 8px;
-  border-radius: 999px;
-  background: #0f172a;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(calc(var(--pointer-x) + 14px), calc(var(--pointer-y) + 14px)) scale(0.85);
-  transition: opacity 0.2s ease, transform 0.08s linear;
-  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.6);
-}
-.map-hand em { font-style: normal; }
-.map-hand svg { animation: mapTap 1.4s ease-in-out infinite; }
-@keyframes mapTap { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(3px) scale(0.92); } }
-.impact-map-frame[data-pointer-active='true'] .map-hand { opacity: 1; transform: translate(calc(var(--pointer-x) + 14px), calc(var(--pointer-y) + 14px)) scale(1); }
-@media (hover: none) { .map-hand { display: none; } }
 
 /* ═══ v2: Explore by theme — Uiverse "form" style (aboalsim114), in white ═══ */
 .pillar-panel {
   perspective: 1000px;
   transform-style: preserve-3d;
-  border: 1px solid #e3e9f3;
-  background: linear-gradient(to bottom, #ffffff, #f4f7fd);
+  border: 1px solid color-mix(in srgb, #e3e9f3 var(--lm), var(--dk-line));
+  background: linear-gradient(to bottom, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)), color-mix(in srgb, #f4f7fd var(--lm), var(--dk-surface)));
   box-shadow: rgba(15, 23, 42, 0.08) 0 2px 4px, rgba(15, 23, 42, 0.08) 0 7px 13px -3px, rgba(15, 23, 42, 0.06) 0 -3px 0 inset;
   animation: pillarFormIn 0.5s ease-in-out;
 }
 @keyframes pillarFormIn { from { opacity: 0; transform: rotateX(-30deg); } to { opacity: 1; transform: rotateX(0); } }
 .pillar-filter {
-  border: 2px solid #dbe6fb;
+  border: 2px solid color-mix(in srgb, #dbe6fb var(--lm-t), var(--dk-line));
   border-radius: 9px;
-  background: #ffffff;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   transform-style: preserve-3d;
   backface-visibility: hidden;
   box-shadow: rgba(15, 23, 42, 0.08) 0 2px 4px, rgba(15, 23, 42, 0.06) 0 7px 13px -3px, rgba(15, 23, 42, 0.05) 0 -3px 0 inset;
@@ -492,10 +465,19 @@
 }
 .pillar-filter.is-active {
   border-color: var(--pillar-color);
-  background: color-mix(in srgb, var(--pillar-color) 9%, #ffffff);
+  background: color-mix(in srgb, var(--pillar-color) 9%, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)));
   box-shadow: rgba(15, 23, 42, 0.12) 0 2px 4px, 0 0 0 1.5px var(--pillar-color);
 }
 @media (prefers-reduced-motion: reduce) {
   .pillar-panel { animation: none; }
   .pillar-filter:hover { transform: none; }
 }
+
+/* ═══ Dark theme: night map — tiles inverted to a navy street map, markers keep their colours ═══ */
+html.dark .impact-map-frame .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.88) saturate(0.55); }
+html.dark .impact-map-frame .leaflet-container { background: #0b1220; }
+html.dark .impact-map-frame .leaflet-bar a { background: #131c2f; color: #e8edf6; border-color: #273551; }
+html.dark .impact-map-frame .leaflet-bar a:hover { background: #1b2640; }
+html.dark .impact-map-frame .leaflet-control-attribution { background: rgba(11, 18, 32, 0.8); color: #8f9cb3; }
+html.dark .impact-map-frame .leaflet-control-attribution a { color: #93c5fd; }
+html.dark .impact-map-frame .leaflet-popup-content-wrapper, html.dark .impact-map-frame .leaflet-popup-tip { background: #131c2f; color: #e8edf6; }

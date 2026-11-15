@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, ArrowRight, PenLine } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
+import { useTheme } from 'next-themes';
 import SkyShader from '../components/ui/SkyShader';
 import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { EIGHT_PILLARS } from '../data/mockData';
@@ -63,22 +64,11 @@ export default function AboutPage() {
   const progressRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState('story');
-  // Day (clouds) / night (stars) sky — Our Story only, remembered per visitor
-  const [night, setNight] = useState(() => {
-    try {
-      return localStorage.getItem('jaago_story_sky') === 'night';
-    } catch {
-      return false;
-    }
-  });
-  const toggleSky = (v: boolean) => {
-    setNight(v);
-    try {
-      localStorage.setItem('jaago_story_sky', v ? 'night' : 'day');
-    } catch {
-      /* ignore */
-    }
-  };
+  // Day (clouds) / night (stars) sky follows the site theme (next-themes); the cloud switch
+  // here is just another control for that same theme — no separate Our Story setting.
+  const { resolvedTheme, setTheme } = useTheme();
+  const night = resolvedTheme === 'dark';
+  const toggleSky = (v: boolean) => setTheme(v ? 'dark' : 'light');
 
 
   // Reading progress bar + timeline line that draws itself as you scroll

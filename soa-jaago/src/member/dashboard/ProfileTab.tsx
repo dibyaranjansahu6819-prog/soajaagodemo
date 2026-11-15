@@ -69,7 +69,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
       <aside className="mdx-idcard mdp-idcard" id="mdp-qr-card">
         <div className="mdp-idcard__band">
           <img src="/images/jaago-logo.png" alt="" />
-          <span>SOA JAAGO · Membership card</span>
+          <span>SOA JAAGO · Member card</span>
         </div>
         <div className="mdx-qr">
           <QRCode value={attendancePayload(profile)} size={188} />
