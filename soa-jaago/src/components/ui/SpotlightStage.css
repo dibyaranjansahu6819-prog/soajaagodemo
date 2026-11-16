@@ -1,0 +1,107 @@
+/* Full-screen cursor-spotlight stage (SpotlightStage.tsx). Always a dark "night" page, in both themes. */
+.ss {
+  --x: 50vw;
+  --y: 50vh;
+  --r: 160px;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #070a17;
+  color: #eef2ff;
+  animation: ssIn 0.35s ease both;
+}
+@keyframes ssIn { from { opacity: 0; } }
+
+/* lit backdrop: deep indigo, faint dotted grid and two soft colour fields */
+.ss-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(199, 210, 254, 0.11) 1px, transparent 0) 0 0 / 26px 26px,
+    radial-gradient(60% 50% at 18% 20%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 85% 82%, rgba(56, 189, 248, 0.14), transparent 70%),
+    linear-gradient(180deg, #0d1230, #070a17);
+}
+
+/* the torch's warm light pooling where it points */
+.ss-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle calc(var(--r) * 1.15) at var(--x) var(--y), color-mix(in srgb, var(--tint) 26%, transparent), transparent 70%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.ss[data-phase='live'] .ss-glow {
+  background: radial-gradient(circle 280px at var(--x) var(--y), color-mix(in srgb, var(--tint) 16%, transparent), transparent 70%);
+}
+
+/* darkness with a hole cut where the torch shines */
+.ss-dark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle var(--r) at var(--x) var(--y), rgba(4, 6, 14, 0) 0%, rgba(4, 6, 14, 0) 55%, rgba(4, 6, 14, 0.97) 100%);
+  pointer-events: none;
+}
+.ss[data-phase='live'] .ss-dark {
+  /* outside the torch the page stays dim; the torch brings text to full brightness */
+  background: radial-gradient(circle 360px at var(--x) var(--y), rgba(4, 6, 14, 0) 0%, rgba(4, 6, 14, 0) 30%, rgba(4, 6, 14, 0.74) 100%);
+  transition: background 0.6s ease;
+}
+
+/* the "cursor" carrying the torch during the intro sweep */
+.ss-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  z-index: 3;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tint) 35%, transparent), 0 0 28px 8px color-mix(in srgb, var(--tint) 70%, transparent);
+  transform: translate(var(--x), var(--y));
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.ss:not([data-phase='sweep']) .ss-cursor { opacity: 0; }
+
+.ss-content {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 40px, 820px);
+  max-height: 100%;
+  overflow: auto;
+  padding: 40px 0;
+}
+
+.ss-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid rgba(199, 210, 254, 0.22);
+  border-radius: 999px;
+  background: rgba(15, 20, 45, 0.6);
+  color: #e0e7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.ss-close:hover { background: rgba(30, 38, 80, 0.8); border-color: rgba(199, 210, 254, 0.45); }
+.ss-close span { color: #a5b4fc; font-size: 11px; letter-spacing: 0.08em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ss { animation: none; }
+}

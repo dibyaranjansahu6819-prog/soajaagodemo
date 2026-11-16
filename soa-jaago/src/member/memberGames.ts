@@ -87,7 +87,8 @@ export interface ActivityItem {
   at: string;
 }
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+/** Local calendar day (e.g. IST) so daily games reset at the member's midnight, not UTC's. */
+export const todayKey = () => new Date().toLocaleDateString('en-CA');
 
 /** Per-day "done" flags (riddle, quiz, sprint, pledge) and a points history. */
 export function readDaily(): Record<string, boolean> {
@@ -107,6 +108,37 @@ export function markDaily(key: string) {
     /* ignore */
   }
   return done;
+}
+
+/** Rule-based games (Memory Matrix levels, Math Sprint runs) are limited to this many per day. */
+export const DAILY_GAME_LIMIT = 2;
+
+/** How many plays of a game the member has used today (resets at local midnight). */
+export function playsToday(game: string): number {
+  try {
+    const raw = JSON.parse(localStorage.getItem('jaago_game_plays') || '{}');
+    return raw.date === todayKey() ? Number(raw.plays?.[game]) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Records one play of a game today and returns the new count. */
+export function addPlayToday(game: string): number {
+  let plays: Record<string, number> = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem('jaago_game_plays') || '{}');
+    if (raw.date === todayKey()) plays = raw.plays || {};
+  } catch {
+    /* ignore */
+  }
+  plays[game] = (plays[game] || 0) + 1;
+  try {
+    localStorage.setItem('jaago_game_plays', JSON.stringify({ date: todayKey(), plays }));
+  } catch {
+    /* ignore */
+  }
+  return plays[game];
 }
 
 export function readActivity(): ActivityItem[] {

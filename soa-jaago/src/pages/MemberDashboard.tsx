@@ -17,7 +17,10 @@ import CommunityPage from './CommunityPage';
 import ImpactTab from '../member/dashboard/ImpactTab';
 import ProfileTab from '../member/dashboard/ProfileTab';
 import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
-import { useDashboardFx, useTabInk } from '../member/dashboard/fx';
+import { useDashboardFx } from '../member/dashboard/fx';
+import LiquidNavbar from '../components/ui/LiquidNavbar';
+import type { LiquidNavItem, NimbusFx } from '../components/ui/LiquidNavbar';
+import { useTheme } from 'next-themes';
 import SunMoonThemeToggle from '../components/ui/SunMoonThemeToggle';
 import './MemberDashboard.css';
 
@@ -28,6 +31,23 @@ const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
   { key: 'community', label: 'Community', icon: Users },
   { key: 'impact', label: 'My Impact', icon: BarChart3 },
 ];
+
+/** Home icon with a door that lights up when tapped (from the Nimbus Waterline set). */
+const NAV_HOME_ICON = (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.5 11.2 12 4l8.5 7.2" />
+    <path d="M6 9.6V20h12V9.6" />
+    <path className="nv-door" d="M10 20v-5h4v5Z" />
+  </svg>
+);
+
+/** Liquid navbar items — each icon plays its own small scene when tapped. */
+const NAV_FX: Record<string, NimbusFx> = { home: 'glow', learn: 'pop', community: 'wave', impact: 'spin' };
+const NAV_ITEMS: LiquidNavItem[] = TABS.map(({ key, label, icon: Icon }) => ({
+  label,
+  icon: key === 'home' ? NAV_HOME_ICON : <Icon size={18} strokeWidth={1.9} />,
+  fx: NAV_FX[key] ?? 'pop',
+}));
 
 /** Every tab reachable by ?tab= (profile via the avatar; opportunities lives on Home). */
 const TAB_KEYS: Tab[] = ['home', 'opportunities', 'learn', 'community', 'impact', 'profile'];
@@ -107,9 +127,8 @@ export default function MemberDashboard() {
   const stats = useMemo(() => (profile ? impactStats(profile) : null), [profile]);
   const mainRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLElement>(null);
   useDashboardFx(mainRef, topRef, `${tab}-${Boolean(profile)}`);
-  const ink = useTabInk(navRef, `${tab}-${Boolean(profile)}`);
+  const { resolvedTheme } = useTheme();
 
   if (!profile || !stats) return null;
 
@@ -162,20 +181,14 @@ export default function MemberDashboard() {
               SOA <b>JAAGO</b>
             </span>
           </div>
-          <nav className="mdx-tabs mdp-tabs" aria-label="Dashboard sections" ref={navRef}>
-            <span className={`mdx-tabs__ink${ink.on ? ' is-on' : ''}`} style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} aria-hidden="true" />
-            {TABS.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                className={`mdx-tab ${tab === key ? 'is-on' : ''}`}
-                onClick={() => setTab(key)}
-                aria-current={tab === key ? 'page' : undefined}
-              >
-                <Icon size={16} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
+          <div className="mdx-tabs-liquid">
+            <LiquidNavbar
+              items={NAV_ITEMS}
+              active={TABS.findIndex((t) => t.key === tab)}
+              onChange={(i) => setTab(TABS[i].key)}
+              tone={resolvedTheme === 'dark' ? 'dark' : 'light'}
+            />
+          </div>
           <div className="mdx-me">
             <SunMoonThemeToggle size={36} />
             <button className={`mdx-avatar${tab === 'profile' ? ' is-on' : ''}`} onClick={() => setTab('profile')} aria-label="Open profile" title="My profile">

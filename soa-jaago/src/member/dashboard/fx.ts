@@ -1,12 +1,15 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { RefObject } from 'react';
+import { applyTilt, resetTilt } from '../../lib/tilt';
 
 const REVEAL = '.mdp-card, .mdp-stat, .mdp-tile, .mdp-ready';
+/** Cards that tilt toward the pointer (small, edge-weighted angles — calm in the centre). */
+const TILT = '.mdp-tile, .mdp-stat, .mdp-mission, .mdp-event, .mdp-skill, .tr-card, .ta-card, .mdp-path, .mdx-idcard';
 
 /**
  * Dashboard-wide polish, applied to the current tab's <main>:
  * - cards rise in as they scroll into view (once each),
- * - a soft spotlight follows the pointer across cards,
+ * - a soft spotlight follows the pointer across cards, and cards tilt gently toward it (mouse only),
  * - the top bar gains a shadow once the page scrolls.
  * Only CSS classes and custom properties are touched — no markup is injected.
  */
@@ -36,22 +39,45 @@ export function useDashboardFx(main: RefObject<HTMLElement | null>, top: RefObje
       });
     };
     watch();
+    root.querySelectorAll<HTMLElement>(TILT).forEach((el) => el.classList.add('fx-tiltable'));
     // tabs render some content later (embedded lists, filters) — pick those up too
-    const mo = new MutationObserver(watch);
+    const mo = new MutationObserver(() => {
+      watch();
+      root.querySelectorAll<HTMLElement>(TILT).forEach((el) => el.classList.add('fx-tiltable'));
+    });
     mo.observe(root, { childList: true, subtree: true });
 
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let tilted: HTMLElement | null = null;
+    const release = () => {
+      if (!tilted) return;
+      resetTilt(tilted);
+      tilted.classList.remove('is-tilting');
+      tilted = null;
+    };
     const onMove = (ev: PointerEvent) => {
-      const card = (ev.target as Element | null)?.closest?.('.mdp-card, .mdp-stat, .mdp-tile') as HTMLElement | null;
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${ev.clientX - r.left}px`);
-      card.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      const target = ev.target as Element | null;
+      const card = target?.closest?.('.mdp-card, .mdp-stat, .mdp-tile') as HTMLElement | null;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+        card.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      }
+      if (ev.pointerType !== 'mouse') return;
+      const tiltEl = target?.closest?.(TILT) as HTMLElement | null;
+      if (tiltEl !== tilted) release();
+      if (!tiltEl) return;
+      applyTilt(tiltEl, ev.clientX, ev.clientY, calm ? 2.5 : 5);
+      tiltEl.classList.add('is-tilting');
+      tilted = tiltEl;
     };
     root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerleave', release);
     return () => {
       io.disconnect();
       mo.disconnect();
       root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerleave', release);
     };
   }, [main, key]);
 
@@ -63,23 +89,4 @@ export function useDashboardFx(main: RefObject<HTMLElement | null>, top: RefObje
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [top]);
-}
-
-/** Position of the sliding "ink" behind the active tab. */
-export function useTabInk(nav: RefObject<HTMLElement | null>, key: string) {
-  const [ink, setInk] = useState<{ x: number; w: number; on: boolean }>({ x: 0, w: 0, on: false });
-  useLayoutEffect(() => {
-    const el = nav.current;
-    if (!el) return;
-    const measure = () => {
-      const btn = el.querySelector<HTMLElement>('.mdx-tab.is-on');
-      if (!btn) return setInk((s) => ({ ...s, on: false }));
-      setInk({ x: btn.offsetLeft, w: btn.offsetWidth, on: true });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [nav, key]);
-  return ink;
 }

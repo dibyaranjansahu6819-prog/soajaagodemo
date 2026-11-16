@@ -3,6 +3,7 @@ import EyesButton from '../../components/ui/EyesButton';
 import { OFFICIAL_UPDATES } from '../../data/communityData';
 import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
 import PillarMandala from './PillarMandala';
+import RevealText from './RevealText';
 import CountUp from './CountUp';
 import { completionPercent } from '../memberAuth';
 import { MEMBER_LABEL, SectionHead, greeting, STATUS_LABEL } from './shared';
@@ -29,7 +30,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
           <div className="mdp-welcome__text">
             <span className="mdp-welcome__eyebrow">{greeting()}</span>
             <h1>
-              Welcome back, <span>{first}</span>
+              <RevealText text="Welcome back," /> <span className="mdp-welcome__name">{first}</span>
             </h1>
             <p>
               {MEMBER_LABEL[profile.memberType]} · {profile.jaagoId}
@@ -100,7 +101,9 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
               <span className="mdp-ready__eyebrow">Are you ready?</span>
               {next ? (
                 <>
-                  <h2>{next.title}</h2>
+                  <h2>
+                    <RevealText text={next.title} key={next.id} />
+                  </h2>
                   <p>
                     <Clock size={14} /> {next.when} · <MapPin size={14} /> {next.where} · <Users size={14} /> {next.spots} spots left
                   </p>

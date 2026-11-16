@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RevealText from './RevealText';
 import type { ReactNode } from 'react';
 import type { MemberProfile } from '../memberAuth';
 import type { MyActivity, impactStats } from '../memberImpact';
@@ -56,7 +57,9 @@ export function SectionHead({ title, sub, action }: { title: string; sub?: strin
   return (
     <div className="mdp-head">
       <div>
-        <h2>{title}</h2>
+        <h2>
+          <RevealText text={title} />
+        </h2>
         {sub && <p>{sub}</p>}
       </div>
       {action}
@@ -69,7 +72,9 @@ export function PageHead({ eyebrow, title, sub, children }: { eyebrow: string; t
     <header className="mdp-pagehead">
       <div>
         <span className="mdp-eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
+        <h1>
+          <RevealText text={title} />
+        </h1>
         <p>{sub}</p>
       </div>
       {children}

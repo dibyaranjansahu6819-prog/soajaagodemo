@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { BookOpenText, Printer, X, Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Play, Pause, Square, Printer, Clock, ChevronLeft, ChevronRight, CircleCheck, BookOpen, ListOrdered, Timer, RotateCcw } from 'lucide-react';
 import Bookshelf from '../../components/ui/Bookshelf';
 import { FIELD_MANUALS } from '../fieldManuals';
 import type { FieldManual } from '../fieldManuals';
 import { useStored } from './shared';
+import RevealText from './RevealText';
 
 /** Opens a clean, printable copy of a manual (the browser's print dialog can save it as a PDF). */
 function printManual(m: FieldManual) {
@@ -22,87 +23,198 @@ ${m.sections.map((s) => `<h2>${esc(s.heading)}</h2><ul>${s.points.map((p) => `<l
   w.print();
 }
 
-/** Learn & Act → Field Library: JAAGO volunteer manuals on a bookshelf. */
+const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+type Mode = 'detail' | 'reading' | 'finished';
+
+/**
+ * Learn & Act → Field Library.
+ * Left: the bookshelf — pick a manual. Right: its details; ▶ starts a timed, section-by-section
+ * reading session (pause / resume / stop), and finishing marks it read with your reading time.
+ */
 export default function FieldLibrary({ onRead }: { onRead?: () => void }) {
   const [active, setActive] = useState(4);
-  const [reading, setReading] = useState(false);
+  const [mode, setMode] = useState<Mode>('detail');
+  const [section, setSection] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [readIds, setReadIds] = useStored<string[]>('jaago_manuals_read', []);
+  const [times, setTimes] = useStored<Record<string, number>>('jaago_manuals_time', {});
   const m = FIELD_MANUALS[active];
   const books = FIELD_MANUALS.map((x) => ({ id: x.id, title: x.title, sub: x.vol, spine: x.spine, lightSpine: x.lightSpine, cover: x.cover }));
+  const isRead = readIds.includes(m.id);
+  const target = m.minutes * 60;
+  const last = section === m.sections.length - 1;
+
+  // reading timer
+  useEffect(() => {
+    if (mode !== 'reading' || paused) return;
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [mode, paused]);
+
+  const pick = (i: number) => {
+    setActive(i);
+    setMode('detail');
+  };
+  const play = () => {
+    setSection(0);
+    setElapsed(0);
+    setPaused(false);
+    setMode('reading');
+  };
+  const finish = () => {
+    setMode('finished');
+    setTimes((t) => ({ ...t, [m.id]: t[m.id] ? Math.min(t[m.id], elapsed) : elapsed }));
+    if (!isRead) {
+      setReadIds((r) => [...r, m.id]);
+      onRead?.();
+    }
+  };
 
   return (
-    <div className="fl">
-      <header className="fl-head">
-        <span className="mdp-eyebrow">Field Library</span>
-        <h2>JAAGO Volunteer Manuals</h2>
-        <p>Everything you need on the ground — pick a book from the shelf.</p>
-      </header>
+    <div className="fl2">
+      <aside className="fl2-shelf">
+        <header className="fl-head">
+          <span className="mdp-eyebrow">Field Library</span>
+          <h2>
+            <RevealText text="JAAGO Volunteer Manuals" />
+          </h2>
+          <p>
+            {readIds.length}/{FIELD_MANUALS.length} read · pick a book from the shelf
+          </p>
+        </header>
+        <Bookshelf books={books} active={active} onChange={pick} label="JAAGO volunteer manuals" />
+      </aside>
 
-      <Bookshelf
-        books={books}
-        active={active}
-        onChange={(i) => {
-          setActive(i);
-          setReading(false);
-        }}
-        label="JAAGO volunteer manuals"
-      >
-        <div className="fl-actions">
-          <button className="mdx-btn" onClick={() => setReading((r) => !r)} aria-expanded={reading}>
-            <BookOpenText size={16} /> {reading ? 'Close guide' : `Open field guide (${m.minutes} min read)`}
-          </button>
-          <button className="mdp-btn-outline" onClick={() => printManual(m)}>
-            <Printer size={15} /> Pocket PDF
-          </button>
-        </div>
-      </Bookshelf>
-
-      {reading && (
-        <article className="fl-guide" style={{ ['--spine' as string]: m.spine }}>
-          <header>
-            <div>
-              <small>
+      <section className="fl2-panel" style={{ ['--spine' as string]: m.spine }} key={`${m.id}-${mode}`} aria-live="polite">
+        {mode === 'detail' && (
+          <>
+            <div className="fl2-cover">
+              <img src={m.cover} alt="" />
+              <span className="fl2-cover__tag">
                 {m.vol} · {m.pillar}
-              </small>
-              <h3>{m.title}</h3>
-              <span>
-                <Clock size={13} /> {m.minutes} min read
               </span>
             </div>
-            <button className="fl-close" onClick={() => setReading(false)} aria-label="Close guide">
-              <X size={18} />
-            </button>
-          </header>
-          {m.sections.map((s) => (
-            <section key={s.heading}>
-              <h4>{s.heading}</h4>
+            <h3 className="fl2-title">
+              <RevealText text={m.title} />
+            </h3>
+            <div className="fl2-meta">
+              <span>
+                <Clock size={14} /> {m.minutes} min read
+              </span>
+              <span>
+                <ListOrdered size={14} /> {m.sections.length} sections
+              </span>
+              <span className={isRead ? 'is-done' : ''}>
+                {isRead ? <CircleCheck size={14} /> : <BookOpen size={14} />} {isRead ? `Read${times[m.id] ? ` · best ${fmt(times[m.id])}` : ''}` : 'Not read yet'}
+              </span>
+            </div>
+            <ol className="fl2-toc">
+              {m.sections.map((s, i) => (
+                <li key={s.heading}>
+                  <i>{String(i + 1).padStart(2, '0')}</i>
+                  {s.heading}
+                  <small>{s.points.length} points</small>
+                </li>
+              ))}
+            </ol>
+            <div className="fl2-actions">
+              <button className="fl2-play" onClick={play}>
+                <span className="fl2-play__icon">
+                  <Play size={18} fill="currentColor" />
+                </span>
+                {isRead ? 'Read again' : 'Start reading'}
+                <small>timer starts</small>
+              </button>
+              <button className="mdp-btn-outline" onClick={() => printManual(m)}>
+                <Printer size={15} /> Pocket PDF
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === 'reading' && (
+          <div className="fl2-reader">
+            <header className="fl2-reader__bar">
+              <div>
+                <small>
+                  {m.vol} · Section {section + 1} of {m.sections.length}
+                </small>
+                <strong>{m.title}</strong>
+              </div>
+              <div className={`fl2-timer${elapsed > target ? ' is-over' : ''}${paused ? ' is-paused' : ''}`}>
+                <Timer size={15} /> {fmt(elapsed)} <span>/ {m.minutes}:00</span>
+              </div>
+            </header>
+            <div className="fl2-progress" aria-hidden="true">
+              {m.sections.map((_, i) => (
+                <i key={i} className={i < section ? 'is-done' : i === section ? 'is-now' : ''} />
+              ))}
+            </div>
+            <article className={`fl2-page${paused ? ' is-paused' : ''}`} key={section}>
+              <h4>
+                <span>{String(section + 1).padStart(2, '0')}</span> {m.sections[section].heading}
+              </h4>
               <ul>
-                {s.points.map((p) => (
-                  <li key={p}>{p}</li>
+                {m.sections[section].points.map((p, i) => (
+                  <li key={p} style={{ ['--i' as string]: i }}>
+                    {p}
+                  </li>
                 ))}
               </ul>
-            </section>
-          ))}
-          <footer>
-            {readIds.includes(m.id) ? (
-              <span className="fl-done">✓ Read</span>
-            ) : (
-              <button
-                className="mdx-btn"
-                onClick={() => {
-                  setReadIds((r) => [...r, m.id]);
-                  onRead?.();
-                }}
-              >
-                Mark as read
+              {paused && <div className="fl2-pausecover">Paused</div>}
+            </article>
+            <footer className="fl2-controls">
+              <button className="fl2-ctl" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Resume' : 'Pause'}>
+                {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} />}
               </button>
-            )}
-            <small>
+              <button className="fl2-ctl" onClick={() => setMode('detail')} aria-label="Stop reading">
+                <Square size={14} fill="currentColor" />
+              </button>
+              <span className="fl2-spacer" />
+              <button className="mdp-link" onClick={() => setSection((s) => s - 1)} disabled={section === 0}>
+                <ChevronLeft size={15} /> Back
+              </button>
+              {last ? (
+                <button className="mdx-btn" onClick={finish} disabled={paused}>
+                  <CircleCheck size={15} /> Finish
+                </button>
+              ) : (
+                <button className="mdx-btn" onClick={() => setSection((s) => s + 1)} disabled={paused}>
+                  Next <ChevronRight size={15} />
+                </button>
+              )}
+            </footer>
+          </div>
+        )}
+
+        {mode === 'finished' && (
+          <div className="fl2-done">
+            <span className="fl2-done__badge">
+              <CircleCheck size={30} />
+            </span>
+            <h3>
+              <RevealText text="Manual complete" />
+            </h3>
+            <p>
+              You read <b>{m.title}</b> in <b>{fmt(elapsed)}</b>
+              {elapsed <= target ? ` — within the ${m.minutes}-minute guide.` : '.'}
+            </p>
+            <p className="fl2-done__sub">
               {readIds.length}/{FIELD_MANUALS.length} manuals read
-            </small>
-          </footer>
-        </article>
-      )}
+            </p>
+            <div className="fl2-actions">
+              <button className="mdx-btn" onClick={() => pick(Math.min(FIELD_MANUALS.length - 1, active + 1))} disabled={active === FIELD_MANUALS.length - 1}>
+                Next manual <ChevronRight size={15} />
+              </button>
+              <button className="mdp-btn-outline" onClick={() => setMode('detail')}>
+                <RotateCcw size={15} /> Back to details
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

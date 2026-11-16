@@ -3,13 +3,15 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ListChecks, CircleCheck, Circle, Target, HandHeart, MapPin, Clock, Users, ArrowLeft, Info, Delete, Check, Send,
-  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Sparkles, ArrowRight, BookMarked, Flame, Brain, Trophy, ChevronLeft, ChevronRight,
+  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Target as TargetIcon, HeartPulse, GraduationCap, Sprout, ShieldCheck, House, Sparkles, ArrowRight, BookMarked, Flame, Brain, Trophy, ChevronLeft, ChevronRight,
 } from 'lucide-react';
-import MemoryGame from './MemoryGame';
+import MemoryMatrix from './MemoryMatrix';
 import OwlCoach from '../../components/ui/OwlCoach';
 import FieldLibrary from './FieldLibrary';
+import RevealText from './RevealText';
+import SpotlightStage from '../../components/ui/SpotlightStage';
 import { FIELD_MANUALS } from '../fieldManuals';
-import { DAILY_QUIZ, readDaily, markDaily, makeSprintQuestion, riddleOfDay, normalizeAnswer, readStreakDays, recordStreak, streakLength } from '../memberGames';
+import { DAILY_GAME_LIMIT, playsToday, addPlayToday, DAILY_QUIZ, readDaily, markDaily, makeSprintQuestion, riddleOfDay, normalizeAnswer, readStreakDays, recordStreak, streakLength } from '../memberGames';
 import type { SprintQ } from '../memberGames';
 import { SKILL_BITES, LEARNING_PATHS, CHALLENGES, COMMITMENTS, CAUSE_SPOTLIGHT } from '../memberImpact';
 import { useStored } from './shared';
@@ -17,7 +19,8 @@ import type { DashCtx } from './shared';
 
 type Spot = 'quiz' | 'riddle' | 'sprint' | 'memory' | 'learn' | 'library' | 'act';
 
-const QUIZ_THEME = 'Everyday awareness';
+/** One-word theme shown in the Daily Quiz tile corner. */
+const QUIZ_THEME = 'Social';
 
 /** Math Sprint benchmark (correct answers in 60 s). */
 export function sprintRating(n: number): { label: string; emoji: string } | null {
@@ -51,7 +54,14 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
   const [daily, setDaily] = useState(readDaily);
   const [streaks, setStreaks] = useState(readStreakDays);
   const sprintBest = readNum('jaago_sprint_best');
-  const memBest = readNum('jaago_memory_level');
+  const memBest = (() => {
+    try {
+      const c: number[] = JSON.parse(localStorage.getItem('jaago_matrix') || '{}').cleared || [];
+      return c.length ? Math.max(...c) : 0;
+    } catch {
+      return 0;
+    }
+  })();
   const bitesRead = readList('jaago_skillbites_read').length;
   const manualsRead = readList('jaago_manuals_read').length;
   const actions = [...CHALLENGES, ...COMMITMENTS];
@@ -73,7 +83,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
     {
       key: 'quiz', title: 'Daily Quiz', status: daily.quiz ? 'Done today' : `${DAILY_QUIZ.length} questions`, icon: ListChecks, tint: '#2563eb', done: daily.quiz,
       benefit: 'Two minutes of facts you can actually use on the ground — causes, health and civic sense.',
-      corner: <span className="mdp-corner is-text">Theme: {QUIZ_THEME}</span>,
+      corner: <span className="mdp-corner is-text">{QUIZ_THEME}</span>,
     },
     {
       key: 'riddle', title: 'Riddle of the Day', status: daily.riddle ? 'Solved today' : 'New riddle', icon: Puzzle, tint: '#7c3aed', done: daily.riddle,
@@ -90,7 +100,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
       corner: <span className="mdp-corner is-text">{rating ? `${rating.emoji} ${rating.label}` : 'Not rated yet'}</span>,
     },
     {
-      key: 'memory', title: 'Memory Match', status: memBest ? `Best: level ${memBest}` : 'Pattern recall', icon: Brain, tint: '#db2777',
+      key: 'memory', title: 'Memory Match', status: memBest ? `Level ${memBest} of 10 cleared` : 'Need → action · 10 levels', icon: Brain, tint: '#db2777',
       benefit: 'Trains focus and short-term memory with a pattern that grows every level.',
       corner: (
         <span className="mdp-corner is-icon" aria-hidden="true">
@@ -117,7 +127,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
 
   const tile = TILES.find((t) => t.key === open);
 
-  if (open && tile) {
+  if (open && tile && open !== 'riddle') {
     return (
       <div className="mdp-learn">
         <div className="mdp-spot__bar" style={{ ['--tint' as string]: tile.tint }}>
@@ -130,9 +140,8 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
         </div>
         <section className="mdp-card mdp-spot__panel">
           {open === 'quiz' && <QuizCard onDone={() => done('quiz')} />}
-          {open === 'riddle' && <RiddleCard solvedToday={Boolean(daily.riddle)} onSolved={() => done('riddle')} />}
           {open === 'sprint' && <MathSprint onDone={() => mark('sprint')} />}
-          {open === 'memory' && <MemoryGame onWin={() => mark('memory')} />}
+          {open === 'memory' && <MemoryMatrix onWin={() => mark('memory')} />}
           {open === 'library' && <FieldLibrary onRead={() => mark('library')} />}
           {open === 'learn' && (
             <>
@@ -148,6 +157,11 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
 
   return (
     <div className="mdp-learn">
+      {open === 'riddle' && (
+        <SpotlightStage onClose={() => setOpen(null)} label="Riddle of the Day">
+          <RiddleCard solvedToday={Boolean(daily.riddle)} onSolved={() => done('riddle')} />
+        </SpotlightStage>
+      )}
       <div className="mdp-tiles">
         {TILES.map((t) => {
           const n = streakLength(streaks[t.key]);
@@ -317,7 +331,12 @@ function RiddleCard({ solvedToday, onSolved }: { solvedToday: boolean; onSolved:
   const finished = state === 'right' || state === 'revealed';
   return (
     <div className="mdp-riddle">
-      <p className="mdp-riddle__q">“{riddle.q}”</p>
+      <span className="mdp-riddle__eyebrow">
+        <Puzzle size={14} /> Riddle of the Day
+      </span>
+      <p className="mdp-riddle__q">
+        “<RevealText text={riddle.q} delay={1500} />”
+      </p>
       {finished ? (
         <div className={`mdp-riddle__answer${state === 'right' ? ' is-right' : ''}`}>
           {state === 'right' ? <CircleCheck size={20} /> : <Eye size={20} />}
@@ -368,7 +387,10 @@ const OPS: Record<string, { name: string; tips: string[] }> = {
 const opOf = (q: SprintQ) => (q.text.includes('×') ? '×' : q.text.includes('÷') ? '÷' : q.text.includes('−') ? '−' : '+');
 
 function MathSprint({ onDone }: { onDone: () => void }) {
-  const [phase, setPhase] = useState<'ready' | 'run' | 'done'>('ready');
+  // opening the tile starts the sprint straight away
+  const [phase, setPhase] = useState<'run' | 'done' | 'limit'>(() => (playsToday('sprint') >= DAILY_GAME_LIMIT ? 'limit' : 'run'));
+  const [runs, setRuns] = useState(() => playsToday('sprint'));
+  const counted = useRef(false);
   const [left, setLeft] = useState(SPRINT_SECONDS);
   const [score, setScore] = useState(0);
   const [tries, setTries] = useState(0);
@@ -393,6 +415,15 @@ function MathSprint({ onDone }: { onDone: () => void }) {
     return () => window.clearInterval(id);
   }, [phase]);
 
+  // the sprint that starts on open counts as one of today's runs
+  useEffect(() => {
+    boxRef.current?.focus();
+    if (counted.current || phase !== 'run') return;
+    counted.current = true;
+    setRuns(addPlayToday('sprint'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (phase !== 'done') return;
     if (score > best) setBest(score);
@@ -401,6 +432,8 @@ function MathSprint({ onDone }: { onDone: () => void }) {
   }, [phase]);
 
   const start = () => {
+    if (runs >= DAILY_GAME_LIMIT) return;
+    setRuns(addPlayToday('sprint'));
     setScore(0);
     setTries(0);
     setLeft(SPRINT_SECONDS);
@@ -444,38 +477,60 @@ function MathSprint({ onDone }: { onDone: () => void }) {
   const op = opOf(q);
   const rating = sprintRating(phase === 'done' ? score : best);
 
-  if (phase !== 'run') {
+  if (phase === 'limit') {
     return (
       <div className="ms ms--ready">
         <span className="ms-badge">
           <Calculator size={28} />
         </span>
-        {phase === 'done' ? (
-          <>
-            <strong className="ms-big">{score}</strong>
-            <p>
-              correct in 60 s · accuracy {tries ? Math.round((score / tries) * 100) : 0}%{' '}
-              {rating && (
-                <b>
-                  {rating.emoji} {rating.label}
-                </b>
-              )}
-            </p>
-            <p className="ms-sub">{score > 0 && score >= best ? 'A new personal best!' : `Your best is ${best}.`}</p>
-          </>
-        ) : (
-          <p>
-            Answer as many as you can in {SPRINT_SECONDS} seconds. Type with your keyboard or tap the keypad. A wrong answer stays until you get it right.
-          </p>
-        )}
-        <div className="ms-scale">
-          <span>👍 Good: 1–11</span>
-          <span>🔥 Excellent: 12–19</span>
-          <span>🏆 Outstanding: 20+</span>
+        <strong className="ms-big">{best}</strong>
+        <p>your best · {sprintRating(best) ? `${sprintRating(best)!.emoji} ${sprintRating(best)!.label}` : 'not rated yet'}</p>
+        <p className="ms-limit">You’ve done today’s {DAILY_GAME_LIMIT} sprints. New sprints unlock tomorrow.</p>
+      </div>
+    );
+  }
+
+  if (phase === 'done') {
+    return (
+      <div className="ms ms--ready">
+        <span className="ms-badge">
+          <Calculator size={28} />
+        </span>
+        <div className="ms-result">
+          <strong className="ms-big">{score}</strong>
+          <span className="mdp-tip ms-rules">
+            <button type="button" className="mdp-tip__btn" aria-label="How the sprint is scored">
+              <Info size={14} />
+            </button>
+            <span className="mdp-tip__bubble" role="tooltip">
+              <b>How scoring works</b>
+              <span>+1 for every correct answer in {SPRINT_SECONDS} s.</span>
+              <span>A wrong answer costs nothing, but you stay on it until it’s right.</span>
+              <span>Questions get harder after every 3 correct answers.</span>
+              <span>Accuracy = correct ÷ attempts.</span>
+              <span>👍 Good 1–11 · 🔥 Excellent 12–19 · 🏆 Outstanding 20+</span>
+              <span>Your best score is saved and shown on the tile.</span>
+            </span>
+          </span>
         </div>
-        <button className="mdx-btn" onClick={start}>
-          {phase === 'done' ? <RotateCcw size={15} /> : <Timer size={15} />} {phase === 'done' ? 'Go again' : 'Start sprint'}
-        </button>
+        <p>
+          correct in {SPRINT_SECONDS} s · accuracy {tries ? Math.round((score / tries) * 100) : 0}%{' '}
+          {rating && (
+            <b>
+              {rating.emoji} {rating.label}
+            </b>
+          )}
+        </p>
+        <p className="ms-sub">
+          <TargetIcon size={14} /> {score > 0 && score >= best ? 'A new personal best!' : `Your best is ${best}.`}
+        </p>
+        {runs < DAILY_GAME_LIMIT ? (
+          <button className="mdx-btn" onClick={start}>
+            <RotateCcw size={15} /> Go again · {DAILY_GAME_LIMIT - runs} left today
+          </button>
+        ) : (
+          <p className="ms-limit">That’s today’s {DAILY_GAME_LIMIT} sprints — come back tomorrow.</p>
+        )}
       </div>
     );
   }
@@ -541,91 +596,163 @@ function MathSprint({ onDone }: { onDone: () => void }) {
   );
 }
 
-/* ── Skill Bites — step-through cards with a quick check at the end ── */
+/* ── Skill Bites — pick a card, read three short steps, answer one check ── */
 const BITE_CHECKS: Record<string, { q: string; options: string[]; answer: number }> = {
   sb1: { q: 'Where should a first-aid station go?', options: ['Far from the crowd, in the sun', 'In shade, near water and the entrance'], answer: 1 },
   sb2: { q: 'How should you group a mixed-age class?', options: ['By level', 'By age'], answer: 0 },
   sb3: { q: 'How wide should a sapling pit be?', options: ['Same size as the root ball', 'About twice the root ball'], answer: 1 },
   sb4: { q: 'What comes first when talking about addiction?', options: ['Listening without blame', 'Explaining the risks'], answer: 0 },
 };
+const PILLAR_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
+  Health: { icon: HeartPulse, color: '#dc2626' },
+  Education: { icon: GraduationCap, color: '#2563eb' },
+  Environment: { icon: Sprout, color: '#16a34a' },
+  'De-Addiction': { icon: ShieldCheck, color: '#0891b2' },
+  'Village Development': { icon: House, color: '#b45309' },
+};
+const lookOf = (pillar: string) => PILLAR_LOOK[pillar] ?? { icon: Lightbulb, color: '#7c3aed' };
 
 function SkillBites({ onLearn }: { onLearn: () => void }) {
-  const [pick, setPick] = useState(SKILL_BITES[0].id);
+  const [pick, setPick] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
   const [read, setRead] = useStored<string[]>('jaago_skillbites_read', []);
-  const b = SKILL_BITES.find((x) => x.id === pick)!;
-  const check = BITE_CHECKS[b.id];
-  const total = b.points.length + (check ? 1 : 0);
-  const onCheck = step === b.points.length;
-  const learned = read.includes(b.id);
+  const b = SKILL_BITES.find((x) => x.id === pick);
 
-  const choose = (id: string) => {
+  const open = (id: string) => {
     setPick(id);
     setStep(0);
     setAnswer(null);
   };
-  const answerCheck = (i: number) => {
+
+  if (!b) {
+    return (
+      <div className="sb2">
+        <header className="lx-hero" style={{ ['--tint' as string]: '#0891b2' }}>
+          <span className="lx-hero__orb is-a" aria-hidden="true" />
+          <span className="lx-hero__orb is-b" aria-hidden="true" />
+          <span className="mdp-eyebrow">Skill Bites</span>
+          <h3>
+            <RevealText text="One field skill. Three minutes." />
+          </h3>
+          <p>Pick a card, read three short steps, answer one quick check.</p>
+          <span className="lx-hero__pill">
+            <CircleCheck size={14} /> {read.length}/{SKILL_BITES.length} learned
+          </span>
+        </header>
+        <div className="sb2-grid">
+          {SKILL_BITES.map((x, i) => {
+            const L = lookOf(x.pillar);
+            const done = read.includes(x.id);
+            return (
+              <button key={x.id} className={`sb2-card${done ? ' is-done' : ''}`} style={{ ['--tint' as string]: L.color, ['--i' as string]: i }} onClick={() => open(x.id)}>
+                <span className="sb2-card__icon">
+                  <L.icon size={22} />
+                </span>
+                <strong>{x.title}</strong>
+                <small>
+                  {x.pillar} · {x.minutes} min · {x.points.length} steps
+                </small>
+                <span className="sb2-card__go">
+                  {done ? (
+                    <>
+                      <CircleCheck size={15} /> Learned
+                    </>
+                  ) : (
+                    <>
+                      Start <ArrowRight size={15} />
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const L = lookOf(b.pillar);
+  const check = BITE_CHECKS[b.id];
+  const total = b.points.length + 1;
+  const onCheck = step >= b.points.length;
+  const right = answer !== null && answer === check.answer;
+  const choose = (i: number) => {
     setAnswer(i);
-    if (check && i === check.answer && !learned) {
+    if (i === check.answer && !read.includes(b.id)) {
       setRead((r) => [...r, b.id]);
       onLearn();
     }
   };
+  const nextBite = SKILL_BITES.find((x) => !read.includes(x.id) && x.id !== b.id);
 
   return (
-    <div className="sb">
-      <div className="sb-chips" role="tablist" aria-label="Skill bites">
-        {SKILL_BITES.map((x) => (
-          <button key={x.id} role="tab" aria-selected={x.id === pick} className={`${x.id === pick ? 'is-on' : ''}${read.includes(x.id) ? ' is-done' : ''}`} onClick={() => choose(x.id)}>
-            {read.includes(x.id) ? <CircleCheck size={14} /> : <Lightbulb size={14} />} {x.title}
-          </button>
-        ))}
-      </div>
-
-      <article className="sb-card" key={`${b.id}-${step}`}>
+    <div className="sb2" style={{ ['--tint' as string]: L.color }}>
+      <button className="sb2-back" onClick={() => setPick(null)}>
+        <ChevronLeft size={15} /> All skills
+      </button>
+      <article className="sb2-lesson">
         <header>
-          <span>
-            {b.pillar} · {b.minutes} min
+          <span className="sb2-card__icon">
+            <L.icon size={22} />
           </span>
-          <span>
-            {Math.min(step + 1, total)}/{total}
-          </span>
+          <div>
+            <small>
+              {b.pillar} · {b.minutes} min
+            </small>
+            <h3>{b.title}</h3>
+          </div>
         </header>
-        <div className="sb-progress">
+        <div className="sb2-dots" aria-label={`Step ${Math.min(step + 1, total)} of ${total}`}>
           {Array.from({ length: total }, (_, k) => (
-            <i key={k} className={k <= step ? 'is-on' : ''} />
+            <i key={k} className={k < step ? 'is-done' : k === step ? 'is-now' : ''} />
           ))}
         </div>
-        {!onCheck ? (
-          <>
-            <small className="sb-step">Step {step + 1}</small>
-            <p className="sb-text">{b.points[step]}</p>
-          </>
-        ) : (
-          <>
-            <small className="sb-step">Quick check</small>
-            <p className="sb-text">{check.q}</p>
-            <div className="sb-opts">
-              {check.options.map((o, i) => (
-                <button key={o} className={answer === null ? '' : i === check.answer ? 'is-right' : i === answer ? 'is-wrong' : ''} onClick={() => answerCheck(i)} disabled={answer !== null && answer === check.answer}>
-                  {o}
+        <div className="sb2-stage" key={`${b.id}-${step}`}>
+          {!onCheck ? (
+            <>
+              <span className="sb2-num">{String(step + 1).padStart(2, '0')}</span>
+              <p className="sb2-text">{b.points[step]}</p>
+            </>
+          ) : right ? (
+            <div className="sb2-win">
+              <span className="sb2-win__badge">
+                <Check size={30} strokeWidth={3} />
+              </span>
+              <p className="sb2-text">Learned — nice work.</p>
+              {nextBite && (
+                <button className="mdx-btn" onClick={() => open(nextBite.id)}>
+                  Next skill: {nextBite.title} <ArrowRight size={15} />
                 </button>
-              ))}
+              )}
             </div>
-            {answer !== null && <p className={`sb-result${answer === check.answer ? ' is-ok' : ''}`}>{answer === check.answer ? 'Learned ✓ — added to your Skill Bites.' : 'Not quite — try the other one.'}</p>}
-          </>
-        )}
-        <footer>
-          <button className="mdp-link" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
-            <ChevronLeft size={15} /> Back
-          </button>
-          {!onCheck && (
-            <button className="mdx-btn" onClick={() => setStep((s) => s + 1)}>
-              {step + 1 === b.points.length ? 'Quick check' : 'Next step'} <ChevronRight size={15} />
-            </button>
+          ) : (
+            <>
+              <span className="sb2-num">?</span>
+              <p className="sb2-text">{check.q}</p>
+              <div className="sb2-opts">
+                {check.options.map((o, i) => (
+                  <button key={o} className={answer === i ? 'is-wrong' : ''} onClick={() => choose(i)}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+              {answer !== null && <p className="sb2-hint">Not quite — try the other one.</p>}
+            </>
           )}
-        </footer>
+        </div>
+        {!(onCheck && right) && (
+          <footer>
+            <button className="mdp-link" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
+              <ChevronLeft size={15} /> Back
+            </button>
+            {!onCheck && (
+              <button className="mdx-btn" onClick={() => setStep((s) => s + 1)}>
+                {step + 1 === b.points.length ? 'Quick check' : 'Next'} <ChevronRight size={15} />
+              </button>
+            )}
+          </footer>
+        )}
       </article>
     </div>
   );
@@ -674,110 +801,138 @@ function LearningPaths() {
 }
 
 
-/* ── Take Action — pledges with a progress tracker, commitments with live spots ── */
+/* ── Take Action — one simple list at a time: personal pledges or community commitments ── */
 const PLEDGE_STEPS = ['Pledge taken', 'Doing it', 'Proof sent', 'Verified'];
 
 function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
-  return (
-    <div className="ta">
-      <h3 className="ta-head">
-        <Target size={16} /> Pledges <small>Personal challenges, verified with proof</small>
-      </h3>
-      <div className="ta-grid">
-        {CHALLENGES.map((c) => {
-          const act = ctx.hasActivity(c.id);
-          const stage = !act ? -1 : act.status === 'upcoming' ? 1 : act.status === 'pending' ? 2 : 3;
-          return (
-            <article key={c.id} className={`ta-card${stage >= 0 ? ' is-on' : ''}`}>
-              <span className="ta-cause">{c.cause}</span>
-              <strong>{c.title}</strong>
-              <small>
-                <Clock size={12} /> {c.days} days · {c.proof}
-              </small>
-              <ol className="ta-steps" aria-label="Progress">
-                {PLEDGE_STEPS.map((s, i) => (
-                  <li key={s} className={i <= stage ? 'is-done' : i === stage + 1 ? 'is-next' : ''}>
-                    <i>{i <= stage ? <Check size={11} strokeWidth={3} /> : i + 1}</i>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ol>
-              {stage < 0 ? (
-                <button
-                  className="mdx-btn"
-                  onClick={() => {
-                    ctx.addActivity({ refId: c.id, kind: 'challenge', title: c.title, when: `${c.days}-day pledge`, status: 'upcoming' });
-                    ctx.notify('Pledge taken', `Submit your proof within ${c.days} days.`);
-                    onAct();
-                  }}
-                >
-                  <Sparkles size={15} /> Take the pledge
-                </button>
-              ) : stage === 1 ? (
-                <button
-                  className="mdx-btn"
-                  onClick={() => {
-                    ctx.updateActivity(c.id, { status: 'pending', detail: 'Proof submitted' });
-                    ctx.notify('Proof submitted', 'A coordinator will verify it shortly.');
-                    onAct();
-                  }}
-                >
-                  <Send size={15} /> Send my proof
-                </button>
-              ) : (
-                <span className="mdp-status is-pending">Waiting for a coordinator</span>
-              )}
-            </article>
-          );
-        })}
-      </div>
+  const [view, setView] = useState<'pledges' | 'commitments'>('pledges');
+  const mine = [...CHALLENGES, ...COMMITMENTS].filter((c) => ctx.hasActivity(c.id)).length;
 
-      <h3 className="ta-head">
-        <HandHeart size={16} /> Commitments <small>Concrete slots people are counting on</small>
-      </h3>
-      <div className="ta-grid">
-        {COMMITMENTS.map((c) => {
-          const act = ctx.hasActivity(c.id);
-          const total = c.spots + 4; // demo: a few spots already filled
-          const filled = total - c.spots + (act ? 1 : 0);
-          return (
-            <article key={c.id} className={`ta-card${act ? ' is-on' : ''}`}>
-              <strong>{c.title}</strong>
-              <small>
-                <Clock size={12} /> {c.when} · <MapPin size={12} /> {c.where}
-              </small>
-              <div className="ta-spots">
-                <div>
-                  <Users size={13} /> {total - filled} of {total} spots left
-                </div>
-                <span>
-                  <i style={{ width: `${(filled / total) * 100}%` }} />
-                </span>
-              </div>
-              <button
-                className={act ? 'mdp-btn-outline is-on' : 'mdx-btn'}
-                onClick={() => {
-                  if (act) ctx.removeActivity(c.id);
-                  else {
-                    ctx.addActivity({ refId: c.id, kind: 'commitment', title: c.title, when: `${c.when} · ${c.where}`, status: 'upcoming' });
-                    ctx.notify('Commitment added', 'It now shows on your Home.');
-                    onAct();
-                  }
-                }}
-              >
-                {act ? (
-                  <>
-                    <CircleCheck size={15} /> I’m in — tap to leave
-                  </>
-                ) : (
-                  <>
-                    <HandHeart size={15} /> I’ll do it
-                  </>
-                )}
-              </button>
-            </article>
-          );
-        })}
+  return (
+    <div className="ta2">
+      <header className="lx-hero" style={{ ['--tint' as string]: '#16a34a' }}>
+        <span className="lx-hero__orb is-a" aria-hidden="true" />
+        <span className="lx-hero__orb is-b" aria-hidden="true" />
+        <span className="mdp-eyebrow">Take Action</span>
+        <h3>
+          <RevealText text="Turn what you learn into real work." />
+        </h3>
+        <p>Pick one thing you can actually do this week. A coordinator verifies it, then it counts.</p>
+        <span className="lx-hero__pill">
+          <HandHeart size={14} /> {mine} active
+        </span>
+      </header>
+
+      <div className="ta2-switch" role="tablist" aria-label="Kind of action">
+        <span className={`ta2-switch__thumb${view === 'commitments' ? ' is-right' : ''}`} aria-hidden="true" />
+        <button role="tab" aria-selected={view === 'pledges'} className={view === 'pledges' ? 'is-on' : ''} onClick={() => setView('pledges')}>
+          <Target size={15} /> Pledges <small>{CHALLENGES.length}</small>
+        </button>
+        <button role="tab" aria-selected={view === 'commitments'} className={view === 'commitments' ? 'is-on' : ''} onClick={() => setView('commitments')}>
+          <HandHeart size={15} /> Commitments <small>{COMMITMENTS.length}</small>
+        </button>
+      </div>
+      <p className="ta2-explain">
+        {view === 'pledges' ? 'Personal challenges — do it on your own time and send simple proof.' : 'Real slots people are counting on — show up at the time and place.'}
+      </p>
+
+      <div className="ta2-list" key={view}>
+        {view === 'pledges'
+          ? CHALLENGES.map((c, i) => {
+              const act = ctx.hasActivity(c.id);
+              const stage = !act ? -1 : act.status === 'upcoming' ? 1 : act.status === 'pending' ? 2 : 3;
+              return (
+                <article key={c.id} className={`ta2-card${stage >= 0 ? ' is-on' : ''}`} style={{ ['--i' as string]: i }}>
+                  <div className="ta2-card__top">
+                    <span className="ta2-chip">{c.cause}</span>
+                    <span className="ta2-days">
+                      <Clock size={13} /> {c.days} days
+                    </span>
+                  </div>
+                  <strong>{c.title}</strong>
+                  <small>{c.proof}</small>
+                  <div className="ta2-track" aria-label={stage >= 0 ? `Step ${stage + 1} of 4: ${PLEDGE_STEPS[stage]}` : 'Not started'}>
+                    <span className="ta2-track__fill" style={{ width: `${(Math.max(stage, 0) / 3) * 100}%` }} />
+                    {PLEDGE_STEPS.map((s, k) => (
+                      <i key={s} className={k <= stage ? 'is-done' : ''} title={s} />
+                    ))}
+                  </div>
+                  <span className="ta2-stage">{stage < 0 ? 'Not started yet' : `Step ${stage + 1} of 4 · ${PLEDGE_STEPS[stage]}`}</span>
+                  {stage < 0 ? (
+                    <button
+                      className="mdx-btn"
+                      onClick={() => {
+                        ctx.addActivity({ refId: c.id, kind: 'challenge', title: c.title, when: `${c.days}-day pledge`, status: 'upcoming' });
+                        ctx.notify('Pledge taken', `Submit your proof within ${c.days} days.`);
+                        onAct();
+                      }}
+                    >
+                      <Sparkles size={15} /> Take the pledge
+                    </button>
+                  ) : stage === 1 ? (
+                    <button
+                      className="mdx-btn"
+                      onClick={() => {
+                        ctx.updateActivity(c.id, { status: 'pending', detail: 'Proof submitted' });
+                        ctx.notify('Proof submitted', 'A coordinator will verify it shortly.');
+                        onAct();
+                      }}
+                    >
+                      <Send size={15} /> Send my proof
+                    </button>
+                  ) : (
+                    <span className="mdp-status is-pending">Waiting for a coordinator</span>
+                  )}
+                </article>
+              );
+            })
+          : COMMITMENTS.map((c, i) => {
+              const act = ctx.hasActivity(c.id);
+              const total = c.spots + 4; // demo: a few spots already filled
+              const filled = total - c.spots + (act ? 1 : 0);
+              return (
+                <article key={c.id} className={`ta2-card${act ? ' is-on' : ''}`} style={{ ['--i' as string]: i }}>
+                  <strong>{c.title}</strong>
+                  <div className="ta2-where">
+                    <span>
+                      <Clock size={13} /> {c.when}
+                    </span>
+                    <span>
+                      <MapPin size={13} /> {c.where}
+                    </span>
+                  </div>
+                  <div className="ta2-spots">
+                    <span>
+                      <Users size={13} /> {total - filled} of {total} spots left
+                    </span>
+                    <i>
+                      <b style={{ width: `${(filled / total) * 100}%` }} />
+                    </i>
+                  </div>
+                  <button
+                    className={act ? 'mdp-btn-outline is-on' : 'mdx-btn'}
+                    onClick={() => {
+                      if (act) ctx.removeActivity(c.id);
+                      else {
+                        ctx.addActivity({ refId: c.id, kind: 'commitment', title: c.title, when: `${c.when} · ${c.where}`, status: 'upcoming' });
+                        ctx.notify('Commitment added', 'It now shows on your Home.');
+                        onAct();
+                      }
+                    }}
+                  >
+                    {act ? (
+                      <>
+                        <CircleCheck size={15} /> I’m in — tap to leave
+                      </>
+                    ) : (
+                      <>
+                        <HandHeart size={15} /> I’ll do it
+                      </>
+                    )}
+                  </button>
+                </article>
+              );
+            })}
       </div>
     </div>
   );
