@@ -1,0 +1,15 @@
+.rls { display: inline-flex; white-space: nowrap; }
+.rls-l { position: relative; display: inline-block; overflow: hidden; line-height: 1.25; }
+.rls-a, .rls-b {
+  display: block;
+  transition: transform var(--dur, 0.6s) cubic-bezier(0.34, 1.45, 0.5, 1) var(--d, 0s);
+}
+.rls-b { position: absolute; inset: 0; transform: translateY(105%); }
+/* the hover target is the nav link wrapping the swap */
+:is(a, button):hover > .rls .rls-a, .rls:hover .rls-a, :is(a, button):focus-visible > .rls .rls-a { transform: translateY(-105%); }
+:is(a, button):hover > .rls .rls-b, .rls:hover .rls-b, :is(a, button):focus-visible > .rls .rls-b { transform: translateY(0); }
+/* reduced motion: still swaps (it's a requested effect), just quicker and without the overshoot */
+@media (prefers-reduced-motion: reduce) {
+  .rls-a, .rls-b { transition-duration: 0.3s; transition-timing-function: ease-out; }
+}
+.rls-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

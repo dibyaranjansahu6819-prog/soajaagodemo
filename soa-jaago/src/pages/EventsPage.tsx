@@ -211,7 +211,9 @@ function UpcomingRow({ e, i, now }: { e: EventItem; i: number; now: number }) {
   const navigate = useNavigate();
   const p = parts(e.date);
   const t = startOf(e);
-  const days = Math.ceil((t - now) / 86400000);
+  // calendar days until the event (Sunday from Wednesday = 4), not rounded-up hours
+  const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+  const days = t > now ? Math.round((midnight(t) - midnight(now)) / 86400000) : 0;
   const vol = e.volunteers;
   const left = vol ? vol.total - vol.current : null;
   const pct = vol ? Math.round((vol.current / vol.total) * 100) : 0;
@@ -234,7 +236,7 @@ function UpcomingRow({ e, i, now }: { e: EventItem; i: number; now: number }) {
         <div className="ev5-up__body">
           <div className="ev5-up__top">
             <span className="ev5-cat">{e.category}</span>
-            {days > 0 ? <span className="ev5-chip is-soon">in {days} day{days === 1 ? '' : 's'}</span> : <span className="ev5-chip">Registration open</span>}
+            {days > 0 ? <span className="ev5-chip is-soon">{days === 1 ? 'tomorrow' : `in ${days} days`}</span> : <span className="ev5-chip">Registration open</span>}
           </div>
           <h3>
             <Link to={`/events/${e.id}`}>{e.title}</Link>

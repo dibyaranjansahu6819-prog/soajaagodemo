@@ -3,6 +3,7 @@ import { RefreshCw, Trophy, Crown, Info } from 'lucide-react';
 import { fetchBoard, lastBoard, GAME_POINTS, BOARD_GAMES, BOARD_GAME_LABEL, gamesCreditedToday, type BoardSnapshot, type BoardRow } from '../gameBoard';
 import type { MemberProfile } from '../memberAuth';
 import { MEMBER_LABEL } from './shared';
+import MagicBento from '../../components/ui/MagicBento';
 
 const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const ago = (ms: number) => {
@@ -51,7 +52,9 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
   const podium = [top[1], top[0], top[2]].filter(Boolean) as BoardRow[];
 
   return (
-    <section className="gl" aria-labelledby="gl-title">
+    <MagicBento columns={1} rowHeight={0} gap={0} radius={22} spotlightRadius={420} tiltDeg={4} className="gl-bento">
+    <section className="gl magic-bento-card" aria-labelledby="gl-title" style={{ ['--card-accent' as string]: '#f59e0b' }}>
+      <span className="magic-bento-card__glare" aria-hidden="true" />
       <header className="gl-head">
         <span className="gl-head__icon">
           <Trophy size={18} />
@@ -114,5 +117,6 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
         Match: one level a day). Library, Skill Bites and Take Action don’t count.
       </p>
     </section>
+    </MagicBento>
   );
 }

@@ -317,8 +317,12 @@ export const DEMO_TEACHER = {
 };
 
 // ============ EVENTS ============
-// Today's date, e.g. "13 Nov 2026" — the teaching drive poster always shows as today's event
-const TODAY_LABEL = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+/** A date `offset` days from today, e.g. "18 Nov 2026" — keeps the demo's live and upcoming events current. */
+const dayLabel = (offset = 0) =>
+  new Date(Date.now() + offset * 864e5).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+// ✎ SAMPLE: live and upcoming events are dated relative to today so they never show past dates as "upcoming".
+//   Replace with real dates (from the events table) before launch.
+const TODAY_LABEL = dayLabel(0);
 
 export const EVENTS: EventItem[] = [
   {
@@ -345,7 +349,7 @@ export const EVENTS: EventItem[] = [
     description: 'Join us for a life-saving blood donation camp at SUM Hospital. Every drop counts. Open to all healthy adults aged 18-65.',
     status: 'LIVE',
     image: 'https://images.unsplash.com/photo-1615461066841-6116e61058f4?w=800&h=500&fit=crop',
-    date: '22 Feb 2026',
+    date: dayLabel(0),
     startTime: '9:00 AM',
     endTime: '4:00 PM',
     venue: 'SUM Hospital, Bhubaneswar',
@@ -361,7 +365,7 @@ export const EVENTS: EventItem[] = [
     description: 'Help us plant 500 saplings across the Lingraj Forest Belt. Bring your friends, family, and a spirit for green change!',
     status: 'UPCOMING',
     image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&h=500&fit=crop',
-    date: '15 Mar 2026',
+    date: dayLabel(4),
     startTime: '7:00 AM',
     endTime: '12:00 PM',
     venue: 'Lingraj Forest Belt, Bhubaneswar',
@@ -392,7 +396,7 @@ export const EVENTS: EventItem[] = [
     description: 'A community awareness rally spreading the message of addiction-free living across Bhubaneswar.',
     status: 'UPCOMING',
     image: 'https://images.unsplash.com/photo-1529390079861-591de354faf5?w=800&h=500&fit=crop',
-    date: '28 Mar 2026',
+    date: dayLabel(10),
     startTime: '4:00 PM',
     venue: 'Master Canteen Square, Bhubaneswar',
     contact: '+91 674 272 5113',
@@ -407,7 +411,7 @@ export const EVENTS: EventItem[] = [
     description: 'Express your creativity! Create posters highlighting social issues and win exciting prizes.',
     status: 'UPCOMING',
     image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&h=500&fit=crop',
-    date: '25 Mar 2026',
+    date: dayLabel(7),
     startTime: '2:00 PM',
     venue: 'SOA ITER Campus',
     contact: '+91 674 272 5113',

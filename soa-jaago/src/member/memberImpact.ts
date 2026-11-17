@@ -21,14 +21,14 @@ export interface Tier {
  * Badges mark time spent with JAAGO, not points: there is no JAAGO score.
  */
 export const TIERS: Tier[] = [
-  { name: 'Seedling', min: 1, reward: 'Welcome kit and your QR membership card', color: '#16a34a', icon: Sprout },
-  { name: 'Sprout', min: 2, reward: 'Digital badge for your profile', color: '#0d9488', icon: Leaf },
-  { name: 'Sapling', min: 3, reward: 'Semester certificate', color: '#0891b2', icon: TreePine },
-  { name: 'Pathfinder', min: 4, reward: 'Pathfinder certificate and pin', color: '#2563eb', icon: Compass },
-  { name: 'Torchbearer', min: 5, reward: 'Torchbearer certificate', color: '#7c3aed', icon: Flame },
-  { name: 'Changemaker', min: 6, reward: 'Silver medal and appreciation certificate', color: '#db2777', icon: Award },
-  { name: 'Mentor', min: 7, reward: 'Gold medal and JAAGO merchandise', color: '#d97706', icon: Medal },
-  { name: 'JAAGO Legend', min: 8, reward: 'Final-year recognition at the annual meet', color: '#b45309', icon: Crown },
+  { name: 'Seedling', min: 1, reward: 'Welcome kit and your QR membership card', color: '#6b8f4e', icon: Sprout },
+  { name: 'Sprout', min: 2, reward: 'Digital badge for your profile', color: '#4f7d4a', icon: Leaf },
+  { name: 'Sapling', min: 3, reward: 'Semester certificate', color: '#a8741a', icon: TreePine },
+  { name: 'Pathfinder', min: 4, reward: 'Pathfinder certificate and pin', color: '#c2622d', icon: Compass },
+  { name: 'Torchbearer', min: 5, reward: 'Torchbearer certificate', color: '#d9480f', icon: Flame },
+  { name: 'Changemaker', min: 6, reward: 'Silver medal and appreciation certificate', color: '#b83c4a', icon: Award },
+  { name: 'Mentor', min: 7, reward: 'Gold medal and JAAGO merchandise', color: '#8a3b5c', icon: Medal },
+  { name: 'JAAGO Legend', min: 8, reward: 'Final-year recognition at the annual meet', color: '#b8860b', icon: Crown },
 ];
 
 export const BADGE_MONTHS = 6;

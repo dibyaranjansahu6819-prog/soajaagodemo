@@ -2,7 +2,7 @@
 // Four sections in the nav: Home (with opportunities) · Learn & Act · Community · My Impact.
 // Profile opens from the avatar; ?tab=opportunities still deep-links to Home's opportunity panel.
 // There is no JAAGO score: contributions are recorded once verified (QR attendance, checked donations, approved skill work).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Home, BookOpenCheck, Users, BarChart3, LogOut, X, CircleCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -18,8 +18,7 @@ import ImpactTab from '../member/dashboard/ImpactTab';
 import ProfileTab from '../member/dashboard/ProfileTab';
 import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
 import { useDashboardFx } from '../member/dashboard/fx';
-import LiquidNavbar from '../components/ui/LiquidNavbar';
-import type { LiquidNavItem, NimbusFx } from '../components/ui/LiquidNavbar';
+import RandomLetterSwap from '../components/ui/RandomLetterSwap';
 import { useTheme } from 'next-themes';
 import SunMoonThemeToggle from '../components/ui/SunMoonThemeToggle';
 import ShaderWaves from '../components/ui/ShaderWaves';
@@ -34,22 +33,30 @@ const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
   { key: 'impact', label: 'My Impact', icon: BarChart3 },
 ];
 
-/** Home icon with a door that lights up when tapped (from the Nimbus Waterline set). */
-const NAV_HOME_ICON = (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.5 11.2 12 4l8.5 7.2" />
-    <path d="M6 9.6V20h12V9.6" />
-    <path className="nv-door" d="M10 20v-5h4v5Z" />
-  </svg>
-);
-
-/** Liquid navbar items — each icon plays its own small scene when tapped. */
-const NAV_FX: Record<string, NimbusFx> = { home: 'glow', learn: 'pop', community: 'wave', impact: 'spin' };
-const NAV_ITEMS: LiquidNavItem[] = TABS.map(({ key, label, icon: Icon }) => ({
-  label,
-  icon: key === 'home' ? NAV_HOME_ICON : <Icon size={18} strokeWidth={1.9} />,
-  fx: NAV_FX[key] ?? 'pop',
-}));
+/**
+ * Top navigation: text links whose letters swap in a random order on hover, with a pill that
+ * slides to the active tab.
+ */
+function SwapNav({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const navRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>('button.is-on');
+    if (!nav || !on) return;
+    nav.style.setProperty('--pill-x', `${on.offsetLeft}px`);
+    nav.style.setProperty('--pill-w', `${on.offsetWidth}px`);
+  }, [tab]);
+  return (
+    <nav className="mdx-swapnav" ref={navRef} aria-label="Dashboard sections">
+      <span className="mdx-swapnav__pill" aria-hidden="true" />
+      {TABS.map(({ key, label }) => (
+        <button key={key} type="button" className={tab === key ? 'is-on' : ''} aria-current={tab === key ? 'page' : undefined} onClick={() => onChange(key)}>
+          <RandomLetterSwap label={label} staggerDuration={0.025} duration={0.6} />
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 /** Every tab reachable by ?tab= (profile via the avatar; opportunities lives on Home). */
 const TAB_KEYS: Tab[] = ['home', 'opportunities', 'learn', 'community', 'impact', 'profile'];
@@ -188,12 +195,7 @@ export default function MemberDashboard() {
             </span>
           </div>
           <div className="mdx-tabs-liquid">
-            <LiquidNavbar
-              items={NAV_ITEMS}
-              active={TABS.findIndex((t) => t.key === tab)}
-              onChange={(i) => setTab(TABS[i].key)}
-              tone={resolvedTheme === 'dark' ? 'dark' : 'light'}
-            />
+            <SwapNav tab={normalizeTab(tab)} onChange={setTab} />
           </div>
           <div className="mdx-me">
             <SunMoonThemeToggle size={36} />

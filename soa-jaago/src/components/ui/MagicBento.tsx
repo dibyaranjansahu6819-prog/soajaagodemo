@@ -89,6 +89,8 @@ export interface MagicBentoProps {
   clickEffect?: boolean;
   theme?: 'light' | 'dark';
   className?: string;
+  /** maximum tilt in degrees at the card edges (big cards look better with less) */
+  tiltDeg?: number;
 }
 
 export default function MagicBento({
@@ -103,7 +105,8 @@ export default function MagicBento({
   spotlightRadius = 300,
   clickEffect = true,
   theme = 'light',
-  className = ''
+  className = '',
+  tiltDeg = 9
 }: MagicBentoProps) {
   const lastCard = useRef<HTMLElement | null>(null);
 
@@ -117,7 +120,7 @@ export default function MagicBento({
     }
     lastCard.current = card;
     if (!card) return;
-    applyTilt(card, event.clientX, event.clientY, 9);
+    applyTilt(card, event.clientX, event.clientY, tiltDeg);
     const rect = card.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
@@ -125,7 +128,7 @@ export default function MagicBento({
     card.style.setProperty('--pointer-y', `${y}px`);
     card.style.setProperty('--spotlight-radius', `${spotlightRadius}px`);
     card.dataset.pointerActive = 'true';
-  }, [enableBorderGlow, enableSpotlight, spotlightRadius]);
+  }, [enableBorderGlow, enableSpotlight, spotlightRadius, tiltDeg]);
 
   const handlePointerLeave = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const cards = event.currentTarget.querySelectorAll('.magic-bento-card');
