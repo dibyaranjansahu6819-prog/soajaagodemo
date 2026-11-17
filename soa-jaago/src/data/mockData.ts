@@ -741,31 +741,69 @@ export const DONATION_ITEMS: DonationRecord[] = [
 // ============ AI FLAGGED POSTS ============
 export interface FlaggedPost {
   id: string;
+  /** a whole post or a reply inside a thread */
+  type: 'post' | 'reply';
   author: string;
+  /** the trusted member who vouched for the author — contacted if the author is found guilty */
+  vouchedBy: string;
   content: string;
   flagReason: string;
+  /** members who reported it — the queue shows the most-reported first */
+  reports: number;
+  /** AI toxicity estimate, 0–1 (0 when only members reported it) */
   score: number;
   date: string;
   status: 'Flagged' | 'Resolved' | 'Banned';
 }
 
+// ✎ SAMPLE moderation queue — in production this comes from the `voice_reports` table.
 export const AI_FLAGGED_POSTS: FlaggedPost[] = [
   {
     id: 'fp-1',
-    author: 'Anonymous_User49',
+    type: 'post',
+    author: 'JG-2026-0187',
+    vouchedBy: 'JG-2026-0044',
     content: 'Exam papers leak link click here for rapid download...',
-    flagReason: 'Spam & Academic Misconduct (Score: 0.94)',
+    flagReason: 'Spam & academic misconduct',
+    reports: 9,
     score: 0.94,
     date: '14 Oct 2026',
     status: 'Flagged',
   },
   {
     id: 'fp-2',
-    author: 'CampVol_22',
+    type: 'reply',
+    author: 'JG-2026-0203',
+    vouchedBy: 'JG-2026-0019',
     content: 'Selling unverified medical supplies near hostel block 4...',
-    flagReason: 'Unapproved Commercial/Medical Solicitation',
+    flagReason: 'Unapproved commercial / medical solicitation',
+    reports: 4,
     score: 0.88,
     date: '12 Oct 2026',
+    status: 'Flagged',
+  },
+  {
+    id: 'fp-3',
+    type: 'reply',
+    author: 'JG-2026-0158',
+    vouchedBy: 'JG-2026-0002',
+    content: 'People from that hostel never show up, don’t bother adding them to the squad…',
+    flagReason: 'Harassment or bullying',
+    reports: 6,
+    score: 0.71,
+    date: '13 Oct 2026',
+    status: 'Flagged',
+  },
+  {
+    id: 'fp-4',
+    type: 'post',
+    author: 'JG-2026-0221',
+    vouchedBy: 'JG-2026-0044',
+    content: 'Here is the phone number of the girl who complained at the camp…',
+    flagReason: 'Personal details shared',
+    reports: 2,
+    score: 0,
+    date: '15 Oct 2026',
     status: 'Flagged',
   },
 ];

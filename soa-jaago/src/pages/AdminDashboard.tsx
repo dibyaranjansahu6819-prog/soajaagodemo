@@ -40,7 +40,8 @@ export default function AdminDashboard() {
   const [newMissionLocation, setNewMissionLocation] = useState('Bhubaneswar');
 
   // Flagged posts
-  const [flaggedPosts, setFlaggedPosts] = useState(AI_FLAGGED_POSTS);
+  // Most-reported first, then the newest (same order as sortReportQueue in member/communityAccess.ts)
+  const [flaggedPosts, setFlaggedPosts] = useState(() => [...AI_FLAGGED_POSTS].sort((a, b) => b.reports - a.reports || b.score - a.score));
 
   // Local admin requests
   const [localRequests, setLocalRequests] = useState(LOCAL_ADMIN_REQUESTS);
@@ -522,8 +523,8 @@ export default function AdminDashboard() {
           <div className="md-subview">
             <div className="md-subview-header">
               <div>
-                <h2>AI-Flagged & Community-Reported Moderation Queue</h2>
-                <p>Posts flagged by Perspective API / Gemini Flash or reported by 3+ members automatically route here.</p>
+                <h2>Jaago Voices report queue</h2>
+                <p>Reported posts and replies, most-reported first. Each row shows who vouched for the author, so the voucher can be contacted if the author is found guilty.</p>
               </div>
             </div>
 
@@ -531,20 +532,29 @@ export default function AdminDashboard() {
               <table className="ad-table">
                 <thead>
                   <tr>
-                    <th>Author</th>
-                    <th>Content Snippet</th>
-                    <th>AI Flag Reason</th>
-                    <th>Toxicity Score</th>
+                    <th>Reports</th>
+                    <th>Type</th>
+                    <th>Author · vouched by</th>
+                    <th>Content</th>
+                    <th>Reason</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {flaggedPosts.map(f => (
                     <tr key={f.id}>
-                      <td><strong>{f.author}</strong></td>
+                      <td><strong>🚩 {f.reports}</strong></td>
+                      <td>{f.type === 'post' ? 'Post' : 'Reply'}</td>
+                      <td>
+                        <strong>{f.author}</strong>
+                        <br />
+                        <small>vouched by {f.vouchedBy}</small>
+                      </td>
                       <td><em>"{f.content}"</em></td>
-                      <td><span className="badge badge-rejected">{f.flagReason}</span></td>
-                      <td><strong>{(f.score * 100).toFixed(0)}%</strong></td>
+                      <td>
+                        <span className="badge badge-rejected">{f.flagReason}</span>
+                        {f.score > 0 && <small style={{ display: 'block', marginTop: 4 }}>AI: {(f.score * 100).toFixed(0)}%</small>}
+                      </td>
                       <td className="ad-actions">
                         <button
                           className="btn btn-outline btn-sm"
@@ -553,13 +563,13 @@ export default function AdminDashboard() {
                             alert('Post approved & unhidden in community feed.');
                           }}
                         >
-                          Approve
+                          Keep
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
                           onClick={() => {
                             setFlaggedPosts(prev => prev.filter(x => x.id !== f.id));
-                            alert(`Post deleted permanently. User ${f.author} issued a 24-hour timeout.`);
+                            alert(`Removed. ${f.author} is muted from Jaago Voices and their voucher ${f.vouchedBy} will be contacted.`);
                           }}
                         >
                           Remove & Mute
@@ -569,7 +579,7 @@ export default function AdminDashboard() {
                   ))}
                   {flaggedPosts.length === 0 && (
                     <tr>
-                      <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#94a3b8' }}>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#94a3b8' }}>
                         ✅ Zero flagged violations! Community feed is clean.
                       </td>
                     </tr>

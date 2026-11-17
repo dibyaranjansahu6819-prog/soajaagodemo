@@ -22,7 +22,8 @@ const TYPES: { key: MemberType; icon: LucideIcon; title: string; desc: string }[
 ];
 
 const PROFESSIONS = ['Working professional', 'Self-employed', 'Homemaker', 'Teacher', 'Healthcare worker', 'Retired', 'Other'];
-const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'];
+const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+const yearOf = (sem: number) => `${Math.ceil(sem / 2)}${['st', 'nd', 'rd', 'th'][Math.min(3, Math.ceil(sem / 2) - 1)]} year`;
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ export default function OnboardingPage() {
   const [mobile, setMobile] = useState('');
   const [college, setCollege] = useState('');
   const [branch, setBranch] = useState('');
-  const [year, setYear] = useState('');
+  const [semester, setSemester] = useState('');
   const [area, setArea] = useState('');
 
   // Onboarding only makes sense right after Google sign-in
@@ -64,7 +65,7 @@ export default function OnboardingPage() {
     ageNum <= 100 &&
     profession &&
     /^\d{10}$/.test(mobile) &&
-    (memberType === 'student' ? college.trim() && branch.trim() && year : area.trim());
+    (memberType === 'student' ? college.trim() && branch.trim() && semester : area.trim());
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,10 +82,11 @@ export default function OnboardingPage() {
       mobile,
       college: memberType === 'student' ? college.trim() : undefined,
       branch: memberType === 'student' ? branch.trim() : undefined,
-      year: memberType === 'student' ? year : undefined,
+      year: memberType === 'student' ? yearOf(Number(semester)) : undefined,
+      semester: memberType === 'student' ? Number(semester) : undefined,
       area: memberType !== 'student' ? area.trim() : undefined,
       joinedAt: new Date().toISOString(),
-      score: 50, // onboarding bonus
+      score: 0, // legacy field — there is no JAAGO score
       profileBonusClaimed: false,
     });
     try {
@@ -197,13 +199,15 @@ export default function OnboardingPage() {
                     <input id="ob-branch" value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="e.g. B.Tech CSE" required />
                   </div>
                   <div className="onboarding-field">
-                    <label htmlFor="ob-year">Year</label>
-                    <select id="ob-year" value={year} onChange={(e) => setYear(e.target.value)} required>
+                    <label htmlFor="ob-year">Current semester</label>
+                    <select id="ob-year" value={semester} onChange={(e) => setSemester(e.target.value)} required>
                       <option value="" disabled>
                         Select
                       </option>
-                      {YEARS.map((y) => (
-                        <option key={y}>{y}</option>
+                      {SEMESTERS.map((n) => (
+                        <option key={n} value={n}>
+                          Semester {n}
+                        </option>
                       ))}
                     </select>
                   </div>

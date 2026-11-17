@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Clock, Users, ArrowRight, ShieldCheck } from 'lucide-react';
 import gsap from 'gsap';
 import { TextPlugin } from 'gsap/TextPlugin';
-import { EVENTS, LEGENDS, MAP_MARKERS } from '../../data/mockData';
+import { EVENTS, MAP_MARKERS } from '../../data/mockData';
 import { spotlightDiscussions } from '../../data/communityData';
 import HeroPosterGallery from '../ui/HeroPosterGallery';
 import FocusStackSlider from '../ui/FocusStackSlider';
@@ -91,7 +91,6 @@ interface CuriosityChip {
   color: string;
 }
 
-const topLegend = [...LEGENDS].sort((a, b) => b.score - a.score)[0];
 const topIdea = spotlightDiscussions(1)[0];
 const shortTitle = (t: string, max = 34) => (t.length > max ? `${t.slice(0, max).trimEnd()}…` : t);
 
@@ -104,7 +103,7 @@ const CURIOSITY_CHIPS: CuriosityChip[] = [
   },
   {
     id: 'leaderboard',
-    text: `🏆 Can you beat Rank #1 ${topLegend?.name.split(' ')[0] ?? 'Ananya'} (${topLegend?.score ?? 980} pts)? View Hall of Fame`,
+    text: '🏆 Who makes it to the JAAGO Honour Wall this year? Visit the Hall of Fame',
     target: 'hall-of-fame',
     color: '#b45309'
   },
@@ -116,7 +115,7 @@ const CURIOSITY_CHIPS: CuriosityChip[] = [
   },
   {
     id: 'donate',
-    text: '🎁 Got old books or clothes? Donate & take a pledge for +10 pts',
+    text: '🎁 Got old books or clothes? Donate & take a pledge',
     target: 'pledge-donate',
     color: '#be123c'
   }

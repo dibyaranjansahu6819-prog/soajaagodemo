@@ -756,3 +756,6 @@
 @media (max-width: 480px) {
   .hof-honour-grid.magic-bento { grid-template-columns: 1fr; }
 }
+
+/* The podium is gone; the honour wall is the whole board now. */
+.hof-card-board > .hof-honour-wall:first-child { margin-top: 0; }

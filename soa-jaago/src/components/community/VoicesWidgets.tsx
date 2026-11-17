@@ -349,6 +349,9 @@ export function PostRow({
   onReport,
   canReply = true,
   onRequireLogin,
+  beforeReply,
+  onReportReply,
+  lockedLabel,
   index = 0,
   isNew = false,
 }: {
@@ -367,6 +370,11 @@ export function PostRow({
   /** Members can reply; visitors are asked to sign in. */
   canReply?: boolean;
   onRequireLogin?: () => void;
+  /** checks and uses today's reply quota; return false to block the reply */
+  beforeReply?: () => boolean;
+  onReportReply?: (reply: Reply) => void;
+  /** text on the locked reply prompt for members who can't reply yet */
+  lockedLabel?: string;
 }) {
   const kind = KIND_STYLES[post.kind];
   const theme = THEME_COLORS[post.theme];
@@ -459,7 +467,7 @@ export function PostRow({
         </div>
       </div>
 
-      {expanded && <ThreadView post={post} canReply={canReply} onRequireLogin={onRequireLogin} />}
+      {expanded && <ThreadView post={post} canReply={canReply} onRequireLogin={onRequireLogin} beforeReply={beforeReply} onReportReply={onReportReply} lockedLabel={lockedLabel} />}
     </article>
   );
 }
@@ -532,9 +540,11 @@ function ReplyNode({
   onReply,
   canReply,
   onRequireLogin,
+  onReport,
 }: {
   canReply: boolean;
   onRequireLogin?: () => void;
+  onReport?: (reply: Reply) => void;
   reply: Reply;
   depth: number;
   replyingTo: string | null;
@@ -569,6 +579,11 @@ function ReplyNode({
           <button type="button" className={liked ? 'is-liked' : ''} onClick={() => setLiked((l) => !l)} aria-pressed={liked}>
             <Heart size={14} fill={liked ? 'currentColor' : 'none'} /> {reply.likes + (liked ? 1 : 0)}
           </button>
+          {onReport && reply.author !== 'You' && (
+            <button type="button" className="nb-reply__report" onClick={() => onReport(reply)} aria-label={`Report reply by ${reply.author}`}>
+              <Flag size={13} /> Report
+            </button>
+          )}
           {hasKids && (
             <button type="button" onClick={() => setCollapsed((c) => !c)}>
               <CornerDownRight size={14} /> {collapsed ? `Show ${countReplies(reply.children)} replies` : 'Hide replies'}
@@ -599,6 +614,7 @@ function ReplyNode({
                 onReply={onReply}
                 canReply={canReply}
                 onRequireLogin={onRequireLogin}
+                onReport={onReport}
               />
             ))}
           </ul>
@@ -612,17 +628,24 @@ export function ThreadView({
   post,
   canReply = true,
   onRequireLogin,
+  beforeReply,
+  onReportReply,
+  lockedLabel = 'Sign in as a JAAGO member to join this discussion',
 }: {
   post: Discussion;
   canReply?: boolean;
   onRequireLogin?: () => void;
+  beforeReply?: () => boolean;
+  onReportReply?: (reply: Reply) => void;
+  lockedLabel?: string;
 }) {
   const [replies, setReplies] = useState<Reply[]>(() => buildThread(post));
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const shown = countReplies(replies);
   const hidden = Math.max(0, post.replies - shown);
 
-  const add = (parentId: string | null, text: string) =>
+  const add = (parentId: string | null, text: string) => {
+    if (beforeReply && !beforeReply()) return;
     setReplies((list) =>
       addChild(list, parentId, {
         id: `me-${Date.now()}`,
@@ -633,6 +656,7 @@ export function ThreadView({
         children: [],
       })
     );
+  };
 
   return (
     <section className="nb-thread" aria-label={`Replies to ${post.title}`}>
@@ -640,7 +664,7 @@ export function ThreadView({
         <Composer placeholder="Post your reply…" onSubmit={(t) => add(null, t)} />
       ) : (
         <button type="button" className="nb-login-prompt" onClick={onRequireLogin}>
-          <span>Sign in as a JAAGO member to join this discussion</span>
+          <span>{lockedLabel}</span>
           <ArrowRight size={16} />
         </button>
       )}
@@ -658,6 +682,7 @@ export function ThreadView({
               onReply={(id, t) => add(id, t)}
               canReply={canReply}
               onRequireLogin={onRequireLogin}
+              onReport={onReportReply}
             />
           ))}
         </ul>
@@ -681,8 +706,12 @@ export function CreatePostModal({
   onPublish,
   onSaveDraft,
   postsLeft = 3,
+  postLimit = 3,
+  repliesLeft = 20,
 }: {
   postsLeft?: number;
+  postLimit?: number;
+  repliesLeft?: number;
   onClose: () => void;
   onPublish: (p: NewPostInput) => void;
   onSaveDraft: (p: NewPostInput) => void;
@@ -771,7 +800,7 @@ export function CreatePostModal({
             placeholder="What's the idea? What do you need — people, place, materials?"
           />
           <p className="nb-hint">
-            AI moderation checks every post before publishing · <b>{postsLeft} of 3 posts left today</b> · replies are unlimited
+            AI moderation checks every post before publishing · <b>{postsLeft} of {postLimit} posts left today</b> · {repliesLeft} replies left
           </p>
         </div>
 

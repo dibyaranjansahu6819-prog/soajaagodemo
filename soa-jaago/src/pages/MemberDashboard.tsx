@@ -1,7 +1,7 @@
 // SOA JAAGO — Member dashboard (v3): a community participation & volunteering platform.
 // Four sections in the nav: Home (with opportunities) · Learn & Act · Community · My Impact.
 // Profile opens from the avatar; ?tab=opportunities still deep-links to Home's opportunity panel.
-// Points come only from verified contributions (QR attendance, checked donations, approved skill work).
+// There is no JAAGO score: contributions are recorded once verified (QR attendance, checked donations, approved skill work).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Home, BookOpenCheck, Users, BarChart3, LogOut, X, CircleCheck } from 'lucide-react';
@@ -210,7 +210,7 @@ export default function MemberDashboard() {
       <main className="mdx-main" key={tab} ref={mainRef}>
         {tab === 'home' && <HomeTab ctx={ctx} view={oppView} setView={setOppView} />}
         {tab === 'learn' && <LearnTab ctx={ctx} />}
-        {tab === 'community' && <CommunityPage embedded />}
+        {tab === 'community' && <CommunityPage embedded profile={profile} offlineActivities={stats.missions} onOpenProfile={() => setTab('profile')} />}
         {tab === 'impact' && <ImpactTab ctx={ctx} />}
         {tab === 'profile' && <ProfileTab ctx={ctx} />}
       </main>

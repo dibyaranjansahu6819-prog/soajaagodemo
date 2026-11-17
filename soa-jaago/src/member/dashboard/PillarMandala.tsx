@@ -6,8 +6,8 @@ import type { Contribution, Pillar } from '../memberImpact';
 
 /**
  * "Impact Mandala" — JAAGO's eight pillars as the petals of a lotus inside a Konark-style
- * sun-wheel. Each petal fills from the centre outward with that pillar's verified points;
- * empty pillars are delicate dotted outlines. When every pillar has points, the lotus is in
+ * sun-wheel. Each petal fills from the centre outward with that pillar's verified activities;
+ * empty pillars are delicate dotted outlines. When every pillar has an activity, the lotus is in
  * full bloom. Scrolling it into view opens the lotus petal by petal.
  */
 
@@ -56,7 +56,7 @@ export default function PillarMandala({
   const [open, setOpen] = useState(false);
   const values = PETALS.map((p) => points[p.pillar] ?? 0);
   const total = values.reduce((a, b) => a + b, 0);
-  const max = Math.max(60, ...values);
+  const max = Math.max(4, ...values);
   const strongest = values.indexOf(Math.max(...values));
   const [active, setActive] = useState(strongest);
   const fullBloom = values.every((v) => v > 0);
@@ -97,7 +97,7 @@ export default function PillarMandala({
   return (
     <div className={`pm${open ? ' is-open' : ''}${fullBloom ? ' is-full' : ''}`} ref={ref}>
       <div className="pm-art">
-        <svg viewBox="-84 -6 608 452" role="img" aria-label={`Impact mandala: ${filled} of 8 pillars active, ${total} points in total`}>
+        <svg viewBox="-84 -6 608 452" role="img" aria-label={`Impact mandala: ${filled} of 8 pillars active, ${total} verified activities`}>
           <defs>
             <radialGradient id="pm-core" cx="50%" cy="42%" r="60%">
               <stop offset="0%" stopColor="#fff7d6" />
@@ -182,7 +182,7 @@ export default function PillarMandala({
                   style={{ ['--c' as string]: p.color, animationDelay: `${300 + i * 90}ms` }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`${p.pillar}: ${v} points`}
+                  aria-label={`${p.pillar}: ${v} ${v === 1 ? 'activity' : 'activities'}`}
                   onPointerEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onClick={() => setActive(i)}
@@ -225,7 +225,7 @@ export default function PillarMandala({
               {total}
             </text>
             <text x={C} y={C + 16} textAnchor="middle" className="pm-total__sub">
-              pts total
+              activities
             </text>
           </g>
         </svg>
@@ -245,12 +245,8 @@ export default function PillarMandala({
           </header>
           <div className="pm-card__stats">
             <div>
-              <b>{detail.pts}</b>
-              <span>verified points</span>
-            </div>
-            <div>
               <b>{detail.count}</b>
-              <span>{detail.count === 1 ? 'activity' : 'activities'}</span>
+              <span>verified {detail.count === 1 ? 'activity' : 'activities'}</span>
             </div>
             <div>
               <b>{detail.hours}</b>

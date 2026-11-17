@@ -6,8 +6,10 @@ import { QrCodeIcon } from '@hugeicons/core-free-icons';
 import { completionChecklist, completionPercent, attendancePayload } from '../memberAuth';
 import type { MemberProfile } from '../memberAuth';
 import { INTERESTS } from '../memberGames';
-import { SKILLS, tierFor } from '../memberImpact';
+import { SKILLS, badgeFor } from '../memberImpact';
 import { MEMBER_LABEL, useStored } from './shared';
+import VouchCard from './VouchCard';
+import { communityAccess } from '../communityAccess';
 import type { DashCtx } from './shared';
 
 /** Larger crop for the portrait card (Unsplash/Google URLs carry their size in the query). */
@@ -31,7 +33,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
   const pct = completionPercent(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile);
   const isStudent = draft.memberType === 'student';
-  const t = tierFor(stats.lifetime);
+  const t = badgeFor(profile);
   const set = <K extends keyof MemberProfile>(k: K, v: MemberProfile[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const toggleIn = (k: 'interests' | 'skills', v: string) => {
     const cur = draft[k] ?? [];
@@ -52,7 +54,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
           name={profile.name}
           title={`${MEMBER_LABEL[profile.memberType]} · ${t.current.name}`}
           handle={profile.jaagoId}
-          status={`${stats.hours} verified hours · ${stats.lifetime} pts`}
+          status={`${stats.hours} verified hours · ${stats.missions} events attended`}
           contactText="My QR"
           contactIcon={QrCodeIcon}
           avatarUrl={portrait(profile.avatar)}
@@ -80,8 +82,8 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
         </p>
         <div className="mdx-idcard__stats">
           <div>
-            <b>{stats.lifetime}</b>
-            <span>Score</span>
+            <b>{stats.missions}</b>
+            <span>Events</span>
           </div>
           <div>
             <b>{stats.hours}</b>
@@ -144,13 +146,31 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
                   <input value={draft.branch ?? ''} onChange={(e) => set('branch', e.target.value)} />
                 </label>
                 <label>
-                  <span>Year</span>
-                  <select value={draft.year ?? ''} onChange={(e) => set('year', e.target.value)}>
+                  <span>Semester you joined in</span>
+                  <select
+                    value={draft.semester ?? ''}
+                    onChange={(e) => {
+                      const sem = Number(e.target.value);
+                      setDraft((d) => ({ ...d, semester: sem, year: `${Math.ceil(sem / 2)}${['st', 'nd', 'rd', 'th'][Math.min(3, Math.ceil(sem / 2) - 1)]} year` }));
+                    }}
+                  >
                     <option value="">Select</option>
-                    {['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'].map((y) => (
-                      <option key={y}>{y}</option>
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n} value={n}>
+                        Semester {n}
+                      </option>
                     ))}
                   </select>
+                </label>
+                <label>
+                  <span>SOA registration number</span>
+                  <input
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="10 digits, e.g. 2241016123"
+                    value={draft.regNo ?? ''}
+                    onChange={(e) => set('regNo', e.target.value.replace(/\D/g, ''))}
+                  />
                 </label>
               </>
             ) : (
@@ -200,6 +220,8 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
             </button>
           </div>
         </section>
+
+        <VouchCard access={communityAccess(profile, stats.missions, true)} myId={profile.jaagoId} onDone={(m) => ctx.notify('Vouch recorded', m)} />
 
         <section className="mdx-card">
           <h2 className="mdp-settings__title">

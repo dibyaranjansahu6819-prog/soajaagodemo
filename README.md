@@ -74,7 +74,9 @@ src/
 ├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder)
 ├── member/
 │   ├── memberAuth.ts             ← member Google sign-in (demo), profile, completion, QR payload
-│   ├── memberImpact.ts           ← pillars, contributions, tiers, leaderboard, commitments, skill bites
+│   ├── memberImpact.ts           ← pillars, contributions, semester badges, commitments, skill bites
+│   ├── communityAccess.ts        ← Voices access rules, daily limits, reports, vouch chain
+│   ├── gameBoard.ts              ← Learn & Act game leaderboard (equal points, once a day)
 │   ├── memberGames.ts · fieldManuals.ts
 │   └── dashboard/                ← tabs (Home, Opportunities, Learn, Impact, Profile), PillarMandala, MemoryGame,
 │                                   FieldLibrary, CountUp, fx.ts (reveal / spotlight / tab ink), shared.tsx
@@ -192,6 +194,75 @@ diagonal stripes, halftone). All styles in `pages/CommunityPage.css` under `.nb-
 | FAB | **Create Post** (bottom-right) with a shine sweep every 3 s → neo-brutal composer (type, theme, title, details) → Publish or Save draft |
 
 Widgets live in `components/community/VoicesWidgets.tsx`: `FilterMenu`, `SpaceCard`, `PollCard`, `PostRow`, `CreatePostModal`.
+Access UI lives in `components/community/VoicesGate.tsx`: `VoicesDisclaimer`, `VoicesAccessPanel`, `ReportDialog`.
+
+### 7.1 Who can read, post and reply
+
+Jaago Voices is an **open discussion board on topics and events for the SOA JAAGO club** — not a chat app.
+
+| Who | Read | Report | Post / reply |
+|---|---|---|---|
+| Visitor (public `/community`, signed out or not) | ✓ | — | — |
+| Signed-in member who isn't an SOA student | ✓ | ✓ | — |
+| SOA student, steps not finished | ✓ | ✓ | — |
+| **Trusted** SOA student | ✓ | ✓ | ✓ 3 posts + 20 replies a day |
+| Admin | ✓ | ✓ | ✓ 10 posts + 100 replies a day |
+
+The public `/community` page is always read-only. Posting and replying happen only inside the member dashboard.
+
+**Who sees the disclaimer:** only signed-in SOA student members who open Voices in the member dashboard and could post or reply under these rules. Visitors and the public `/community` page never see it; they can only read. Signed-in members who aren't SOA students don't see it either; they can read and report.
+
+**To become trusted (all of these):**
+1. **Disclaimer accepted.** It is shown the first time an eligible member opens Voices. The member ticks three boxes: the Community Guidelines (harmful activity can be penalised), the Privacy Policy, and *"my posts, replies and vouches are recorded against my JAAGO ID"*.
+2. **Profile has a valid SOA registration number** (10 digits), a phone number and a profile photo, and the member is a student of an SOA college.
+3. **At least 2 offline JAAGO activities.** Two of the same kind count. The main organiser scans the QR on the member's profile at the venue; it takes a few minutes and the activity appears on the profile as verified.
+4. **A vouch from a trusted member.**
+
+Until then a member can read and report, and the panel at the top of Voices shows which steps are left. In the demo, *"Demo: simulate a vouch"* stands in for a real vouch.
+
+### 7.2 The vouch chain
+
+- **At launch, only the main admin can make people trusted.** They enter the founding bearers by JAAGO ID (`TRUSTED_SEED` in `member/communityAccess.ts`).
+- **After that, only trusted members can vouch** for new ones, from **Profile → Get someone verified**. They give the new member's JAAGO ID, their SOA registration number and how they know them.
+- Before vouching, the voucher sees this disclaimer: *"You are vouching on your own responsibility. Your JAAGO ID is saved with this vouch. If this member is found guilty of harmful activity, the JAAGO team will contact you as the person who gave them access."* They must tick the box to vouch.
+- Every vouch is stored as `voucher → member`, so the chain always leads back to the main admin.
+- **In the worst case** we hold the record of who did the harm (their JAAGO ID, SOA registration number and phone number) **and who gave them access**. That makes it easy to trace the person and contact the JAAGO bearer who vouched for them.
+
+### 7.3 Limits and reports
+
+- **Daily limits:** members get 3 posts and 20 replies; admins get 10 posts and 100 replies. Limits reset at local midnight.
+- **Report** is available on both posts and replies. A member can report each item once and must pick a reason: harmful or hateful, harassment, misinformation, spam, or personal details shared.
+- Reported items go to the **admin report queue**. The admin portal opens it from *Voices moderation*. **The most-reported items appear first**, with the newest breaking ties. Each row shows the author and who vouched for them. *Remove & mute* takes the item down, mutes the author and flags the voucher to be contacted.
+
+### 7.4 Why Groups were removed
+
+Groups (Creative Crew, Green Odisha, …) turned Voices into a set of side chat rooms. They:
+
+- needed moderators for every group;
+- split discussions across many places;
+- invited one-to-one chatting that has nothing to do with JAAGO topics or events;
+- doubled the moderation and management effort for a small core team.
+
+Discussions are now one feed, filtered by **Theme** (the 8 pillars). Team coordination happens in each squad's WhatsApp group, which the squad lead shares after a member claims a spot.
+
+### 7.5 Backend logic (production)
+
+The browser copy in `member/communityAccess.ts` only shapes the UI. **Every rule must be enforced on the server.**
+
+| Table | Key columns | Rule |
+|---|---|---|
+| `profiles` | `id`, `jaago_id`, `reg_no` (unique, 10 digits), `mobile`, `avatar`, `college`, `semester` | `reg_no` and `mobile` are readable only by the owner and admins (RLS) |
+| `activity_checkins` | `member_id`, `event_id`, `scanned_by`, `at` | inserted only by the organiser's scan (Edge Function) |
+| `trust` | `member_id` (PK), `vouched_by`, `at`, `note` | insert allowed only if `vouched_by` is itself trusted, or is the main admin |
+| `voice_disclaimers` | `member_id`, `accepted_at`, `version` | required before any post or reply |
+| `voice_posts` / `voice_replies` | `author_id`, `body`, `created_at`, `hidden` | insert policy: author is trusted, has ≥2 check-ins, accepted the disclaimer, and is under today's limit |
+| `voice_usage` | `member_id`, `day`, `posts`, `replies` | incremented in the same transaction as the insert; 3/20, or 10/100 for admins |
+| `voice_reports` | `target_type`, `target_id`, `reporter_id`, `reason`, `at` | unique (`target`, `reporter`); queue = `GROUP BY target ORDER BY count(*) DESC, max(at) DESC` |
+| `moderation_log` | `action`, `target`, `admin_id`, `voucher_contacted` | append-only |
+
+Posts are also screened by AI moderation (Perspective API or Gemini Flash) before they go live. An item with many reports can be auto-hidden until an admin reviews it.
+
+The demo admin queue is sample data (`AI_FLAGGED_POSTS` in `data/mockData.ts`). The admin portal runs on a different origin from the site, so it cannot read the site's `localStorage` reports; in production both read the `voice_reports` table.
 Data: `data/communityData.ts` (`DISCUSSIONS`, `SPACES`, `POLLS`, `OFFICIAL_UPDATES`, `PEOPLE`, `COMMUNITY_GUIDELINES`, helpers `trendingScore`, `spotlightDiscussions`, `timeAgo`).
 
 ---
@@ -219,7 +290,7 @@ Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → 
 | Mock (`src/data`) | Supabase target |
 |---|---|
 | `EVENTS`, `MISSIONS` | `events`, `missions` (+ RLS) |
-| `LEGENDS`, `DEMO_MEMBERS` | `profiles` (score, badge tier, yearly reset Aug 1) |
+| `LEGENDS`, `DEMO_MEMBERS` | `profiles` (semester, semester badge, events attended) |
 | `DISCUSSIONS` | `voices_posts` (+ `voices_votes` unique per user/post, `voices_reports`) |
 | `SPACES` | `voices_spaces` (Realtime presence for listeners) |
 | `POLLS` | `voices_polls`, `voices_poll_votes` |
@@ -243,20 +314,64 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in [
 **Who can sign in on the member site:** students, local residents and volunteers. (The faculty/org dashboard was removed.)
 
 1. `/login` → **human check** (`ui/CaptchaCheck`, demo) → **Continue with Google** (enabled only after the check).
-2. **Returning member** → straight to `/dashboard`. **First sign-in** → `/onboarding` (asked once): member type (Student / Local resident / Volunteer), name, age, profession, mobile, and college + branch + year (students) or area (others). Saves the profile with **+50 onboarding** and opens `/dashboard?welcome=1`.
+2. **Returning member** → straight to `/dashboard`. **First sign-in** → `/onboarding` (asked once): member type (Student / Local resident / Volunteer), name, age, profession, mobile, and college + branch + **current semester** (students) or area (others). Saves the profile and opens `/dashboard?welcome=1`. Students add their **SOA registration number** on the Profile tab; Jaago Voices needs it.
 3. Profile is stored by `member/memberAuth.ts` (`localStorage.jaago_member_profile`, session `jaago_member_session`) — swap for Supabase `profiles` (RLS: own row only).
 
 **Member dashboard v3** — a community participation & volunteering platform (not a game). Shell `pages/MemberDashboard.tsx` + `MemberDashboard.css` (`mdx-` / `mdp-`), tabs in `src/member/dashboard/`, shared context type `DashCtx` in `member/dashboard/shared.tsx`. Polish effects (sliding tab ink, scroll reveal, card spotlight, top-bar depth) in `member/dashboard/fx.ts`; counters via `CountUp.tsx`. The top bar carries the theme toggle.
 
 | Tab | Contents |
 |---|---|
-| **Home** | welcome banner (header.png cover) with lifetime score + tier, **Member card** shortcut, profile nudge, **"Are you ready?"** band with the eyes button, **Impact mandala** (`PillarMandala`: 8-petal lotus in a Konark wheel — each petal = one pillar, fills from the centre with verified points, dotted when empty, full bloom when all 8 have points; hover / tap a petal for points, activities, hours and the next drive), **Get involved** (volunteer & events, donate, skill-based, campaigns, my activities), upcoming commitments, announcements |
-| **Learn & Act** | tiles with streaks and ⓘ benefits: daily quiz (owl coach), riddle, math sprint (calculator), memory match, skill bites, Field Library bookshelf, take action |
-| **Community** | Jaago Voices embedded |
-| **My Impact** | lifetime score + tier reel (`PickerDrum`), verified stats with count-ups, contribution timeline, top-5 leaderboard with your rank, how points are earned, rewards & recognition |
-| **Profile** (avatar) | **member card** with attendance QR, completion bar (+10 once), details, causes, skills, settings, sign out |
+| **Home** | welcome banner (header.png cover) with the **semester badge** and **events attended**, **Member card** shortcut, a profile nudge you can dismiss, the **"Are you ready?"** band with the eyes button, the **Impact mandala** (`PillarMandala`: each petal is one pillar and fills with its count of verified activities; hover or tap a petal for activities, hours and the next drive), mission cards (minimal until hovered) and the field dispatch, the mission pass and the Live Wire |
+| **Learn & Act** | tiles with streaks and ⓘ benefits (daily quiz, riddle, math sprint, memory match, skill bites, Field Library, take action), then **Did you know?**, then the **game leaderboard** |
+| **Community** | Jaago Voices embedded, with the access panel (§7.1) |
+| **My Impact** | semester badge and events attended, the badge reel (`PickerDrum`), verified stats, contribution timeline, how verification works, rewards & recognition |
+| **Profile** (avatar) | **member card** with attendance QR, completion bar, details (semester, SOA registration number), causes, skills, **Get someone verified** (§7.2), settings, sign out |
 
-**Rewards (lifetime, verified points only)** — `member/memberContent.ts`: Active Contributor 100 (digital badge + certificate) · Community Builder 300 (silver medal + certificate) · Changemaker 600 (gold medal + merch eligibility) · JAAGO Champion 1000 (special recognition). Points: attendance +30, +5 per verified hour, donation +15, skill +20, commitment +10, onboarding +50, complete profile +10. Every contribution is stored as **pending** (`member/memberStore.ts`, `localStorage.jaago_member_ledger`) and only counts once verified. In the demo a dashed **"Demo: verify"** button stands in for the local admin / coordinator.
+### 12.1 No JAAGO score
+
+The member dashboard no longer has a JAAGO score, a points ledger or a score leaderboard. It shows **what was verified**: events attended (QR-scanned by the organiser), hours, donations and skill work. The Hall of Fame on the landing page is now an honour wall of portrait cards, with no ranked podium.
+
+### 12.2 Semester badges (one every 6 months)
+
+`badgeFor(profile)` in `member/memberImpact.ts`:
+
+- There are **8 badges, one per semester**, so 4 years of study earn 8 badges: Seedling, Sprout, Sapling, Pathfinder, Torchbearer, Changemaker, Mentor and JAAGO Legend.
+- A student **starts on the badge of the semester they entered** at sign-up (for example, semester 3 → Sapling).
+- They move up **one badge every 6 months** after joining, capped at badge 8.
+- Older profiles without a semester use their year: year *n* → semester 2*n* − 1. Non-students start at badge 1.
+- The medal, reel and reward cards look the same as before; only the rule behind them changed. Certificates unlock with the badge.
+
+### 12.2a Semester event goal
+
+The welcome card and My Impact show events attended against a goal for the member's current semester. The goal is `eventGoal()` in `member/memberImpact.ts`:
+
+- The goal is **2.5 events per semester** (about 5 a year), so the target is 2.5 × the current semester.
+- A new member who joins in semester 3 is measured against 7.5 events (shown as 8). If they have attended 3 events, the bar shows **40%**.
+- The bar and its percentage label follow this goal, capped at 100%. The line under the bar still shows how many months are left until the next semester badge.
+
+### 12.3 Game leaderboard (Learn & Act)
+
+`member/gameBoard.ts` + `member/dashboard/GameLeaderboard.tsx`. The layout follows Trophy's LeaderboardCard (from `trophy-leaderboard-antigravity-kit`): a title, the date window, a podium and a rankings list, and a run selector. It is built in the project's plain CSS, so no shadcn or Tailwind was added.
+
+- **Only four games count:** Daily Quiz, Riddle of the Day, Math Sprint and Memory Match. Field Library, Skill Bites and Take Action never give leaderboard points.
+- **Every game is worth the same: 10 points,** for the **first finish of each game each day**.
+  - Replays, extra Math Sprint runs and extra Memory Match levels on the same day add nothing.
+  - Memory Match counts **one level a day**.
+  - The most anyone can earn is 40 points a day, so nobody can farm points.
+- Boards run **Monday–Sunday**, with *This week* and *Last week*.
+- The card shows the **top 3 on a podium**, then your row with the members just above and below you, and how far you are behind #3.
+- It shows the **last fetched** ranking with its time. **Update** (top-right) fetches a fresh ranking.
+- Production: one row per (member, game, day) with a unique constraint, ranked on the server.
+
+### 12.4 Mission cards
+
+By default a squad card shows only the mission title, the squad roster (with the "+ YOU" slot), the mobilisation bar and one button: **Claim spot** or **Join waitlist**. Hovering or focusing the card shows the full briefing: objective, meet-up, gear, role picker and the flip to the dossier. On touch screens a **Details** button does the same. The old "Awakens … petal (+pts)" chip was removed.
+
+### 12.5 Sub-heading colour
+
+Sub-headings that sit directly on the moving sand-wave background (page and section sub-headings outside cards) are **cobalt blue** (`#1d3fae`; `#9db8ff` in dark mode), so they stay readable over light and dark bands. Sub-headings inside cards keep their muted ink.
+
+**Rewards** — certificates and medals come with the semester badges (§12.2). Every contribution starts as **pending** and is recorded only once a coordinator verifies it. In the demo, a dashed **"Demo: verify"** button stands in for the local admin or coordinator.
 
 ## 13. Admin portal (separate app)
 
@@ -274,7 +389,7 @@ Point economy & tiers, roles, moderation rules and anti-cheat are specified in [
 | **Local admin — attendance team** | `attendance@soajaago.com` / `Scan@2026` | `LocalAdminDashboard` → **Scan Attendance** (`AttendanceScanner`: camera + `BarcodeDetector` where supported, manual JAAGO-ID entry everywhere, duplicate guard, live check-in list) · Settings |
 | **Local admin — event team** | `events@soajaago.com` / `Event@2026` | `LocalAdminDashboard` → **Hero Poster Updates** (poster JPG/PNG ≤ 5 MB, headline, description, LIVE/Upcoming, button label, date, time, venue, contact, live hero preview) → sent to main admin for approval · My Requests · Settings |
 
-Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), reCAPTCHA token verified server-side (set `VITE_RECAPTCHA_SITE_KEY`; without it a demo check box is shown); never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and awards points.
+Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), reCAPTCHA token verified server-side (set `VITE_RECAPTCHA_SITE_KEY`; without it a demo check box is shown); never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and records the verified activity.
 
 ## 14. Security — must be done before launch
 
@@ -302,6 +417,23 @@ The admin portal stays light.
 ---
 
 ## Changelog
+
+### 2026-11-17
+- **Jaago Voices:**
+  - Groups removed (§7.4).
+  - Read-only for visitors. Posting and replying are for trusted SOA JAAGO club members: 3 posts and 20 replies a day, or 10 and 100 for admins.
+  - New first-visit disclaimer with three boxes to tick, including the privacy policy.
+  - Members need an SOA registration number, phone and photo, plus 2 QR-verified offline activities.
+  - New vouch chain that only trusted members can extend.
+  - Report on replies as well as posts; the admin queue shows the most-reported first.
+- **Members:**
+  - JAAGO score removed; the welcome card shows events attended against the semester goal (2.5 events per semester).
+  - Badges now come one per semester (8 over 4 years).
+  - The mandala counts activities instead of points.
+  - Mission cards are minimal until hovered.
+  - Cobalt sub-headings on the background.
+- **Learn & Act:** the leaderboard link is gone. The order is now games → Did you know? → game leaderboard, with equal points once a day and an Update button.
+- **Landing:** Hall of Fame podium removed (the honour wall stays). The hero chip no longer quotes a score.
 
 ### 2026-11-15
 - **Dark mode** across landing, public pages and the member dashboard (next-themes, `theme-init.js`, `tokens.css`, Sun/Moon toggle; Our Story sky follows the theme) — see §15.

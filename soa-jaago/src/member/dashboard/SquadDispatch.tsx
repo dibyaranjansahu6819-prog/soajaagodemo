@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Clock, Wrench, Info, RotateCcw, ShieldCheck, Backpack, MessageCircle, Check } from 'lucide-react';
+import { MapPin, Clock, Wrench, Info, RotateCcw, ShieldCheck, Backpack, MessageCircle, Check, ChevronDown } from 'lucide-react';
 import type { Mission } from '../../data/mockData';
 import { LEADERBOARD_PEERS } from '../memberImpact';
 import { FIELD_ROLES, MISSION_BRIEFS } from '../fieldData';
@@ -9,9 +9,10 @@ import { pillarLook } from './pillarLook';
 const ROLE_KEYS = Object.keys(FIELD_ROLES) as FieldRole[];
 
 /**
- * "Squad Dispatch" — a mission as a field briefing: objective, meet-up, gear, the squad roster
- * with an empty "+ YOU" slot, a role picker, a mobilisation meter, a mandala-petal preview and a
- * 3D flip to the field dossier (route, safety, what to bring).
+ * "Squad Dispatch" — a mission card that stays minimal (title, squad roster with an empty "+ YOU"
+ * slot, mobilisation meter, one button). Hovering or focusing it — or tapping "Details" on touch —
+ * reveals the full briefing: objective, meet-up, gear, role picker and the 3D flip to the field
+ * dossier (route, safety, what to bring).
  */
 export default function SquadDispatch({
   mission,
@@ -31,7 +32,7 @@ export default function SquadDispatch({
 }) {
   const [flipped, setFlipped] = useState(false);
   const [role, setRole] = useState<FieldRole | null>(null);
-  const [petal, setPetal] = useState(0); // bumps to replay the petal preview
+  const [open, setOpen] = useState(false); // touch screens have no hover: a tap shows the details
   const look = pillarLook(mission.pillar);
   const brief = MISSION_BRIEFS[mission.id];
   const isIn = joinedRole !== null;
@@ -46,10 +47,11 @@ export default function SquadDispatch({
   const chosen = role ?? 'ground';
 
   return (
-    <article className={`sq${flipped ? ' is-flipped' : ''}${isIn ? ' is-in' : ''}`} style={{ ['--pc' as string]: look.color, ['--i' as string]: index }}>
+    <article className={`sq${flipped ? ' is-flipped' : ''}${isIn ? ' is-in' : ''}${open ? ' is-open' : ''}`} style={{ ['--pc' as string]: look.color, ['--i' as string]: index }}>
       <div className="sq-inner">
         {/* ── front: the briefing ── */}
         <div className="sq-face sq-front" aria-hidden={flipped}>
+          <div className="sq-extra">
           <header className="sq-top">
             <span className="sq-code">
               Mission {String(index + 1).padStart(2, '0')} · {mission.pillar}
@@ -61,6 +63,7 @@ export default function SquadDispatch({
               <Info size={14} /> Briefing
             </button>
           </header>
+          </div>
 
           <h3 className="sq-title">
             <span className="sq-icon">
@@ -68,6 +71,7 @@ export default function SquadDispatch({
             </span>
             {mission.title}
           </h3>
+          <div className="sq-extra">
           {brief && (
             <p className="sq-obj">
               <b>Objective:</b> {brief.objective}
@@ -86,6 +90,7 @@ export default function SquadDispatch({
               </li>
             )}
           </ul>
+          </div>
 
           <div className="sq-roster">
             <small>
@@ -131,6 +136,7 @@ export default function SquadDispatch({
               <Check size={16} /> You’re in as <b>{FIELD_ROLES[joinedRole].emoji} {FIELD_ROLES[joinedRole].label}</b>
             </div>
           ) : (
+            <div className="sq-extra">
             <div className="sq-roles" role="radiogroup" aria-label="Choose your field role">
               <small>Choose your field role</small>
               <div>
@@ -141,30 +147,20 @@ export default function SquadDispatch({
                 ))}
               </div>
             </div>
+            </div>
           )}
 
           <footer className="sq-foot">
-            <button className="sq-petal" onClick={() => setPetal((n) => n + 1)} title="Preview your mandala petal">
-              🌸 Awakens: {mission.pillar} petal (+{mission.score} pts)
-              {petal > 0 && (
-                <svg key={petal} className="sq-petal__fx" viewBox="0 0 40 60" aria-hidden="true">
-                  <defs>
-                    <clipPath id={`sqp-${mission.id}-${petal}`}>
-                      <rect className="sq-petal__fill" x="0" y="0" width="40" height="60" />
-                    </clipPath>
-                  </defs>
-                  <path d="M20 58 C4 44 2 22 20 2 C38 22 36 44 20 58Z" className="sq-petal__base" />
-                  <path d="M20 58 C4 44 2 22 20 2 C38 22 36 44 20 58Z" clipPath={`url(#sqp-${mission.id}-${petal})`} fill="var(--pc)" />
-                </svg>
-              )}
+            <button className="sq-more-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+              Details <ChevronDown size={14} />
             </button>
             {isIn ? (
               <button className="sq-cta is-in" onClick={onLeave}>
-                Leave the squad
+                Leave squad
               </button>
             ) : (
               <button className="sq-cta" onClick={() => onClaim(chosen)}>
-                {full ? 'Join the waitlist →' : `Claim your spot as ${FIELD_ROLES[chosen].label} →`}
+                {full ? 'Join waitlist →' : role ? `Claim spot as ${FIELD_ROLES[chosen].label} →` : 'Claim spot →'}
               </button>
             )}
           </footer>

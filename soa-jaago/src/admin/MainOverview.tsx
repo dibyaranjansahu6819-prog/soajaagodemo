@@ -50,7 +50,7 @@ export default function MainOverview({ go, posterRequests, adminName }: { go: (k
   const attention: { key: string; icon: LucideIcon; title: string; body: string; count: number; tone: string }[] = [
     { key: 'verify', icon: ClipboardCheck, title: 'Verify hours & proofs', body: 'Hours, photo proofs and donations waiting for a decision', count: pendingVerify, tone: '#2563eb' },
     { key: 'local-requests', icon: ImageUp, title: 'Poster requests', body: 'Hero posters sent by the event team', count: pendingPosters, tone: '#ea580c' },
-    { key: 'flagged', icon: ShieldAlert, title: 'Flagged posts', body: 'Jaago Voices posts held by AI or 3+ reports', count: flagged, tone: '#dc2626' },
+    { key: 'flagged', icon: ShieldAlert, title: 'Flagged posts', body: 'Reported posts & replies, most-reported first', count: flagged, tone: '#dc2626' },
   ];
   const allClear = attention.every((a) => a.count === 0);
 

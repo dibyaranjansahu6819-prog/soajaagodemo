@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ListChecks, CircleCheck, Circle, Target, HandHeart, MapPin, Clock, Users, ArrowLeft, Info, Delete, Check, Send,
-  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Target as TargetIcon, HeartPulse, GraduationCap, Sprout, ShieldCheck, House, Sparkles, ArrowRight, BookMarked, Flame, Brain, Trophy, ChevronLeft, ChevronRight,
+  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Target as TargetIcon, HeartPulse, GraduationCap, Sprout, ShieldCheck, House, Sparkles, ArrowRight, BookMarked, Flame, Brain, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import MemoryMatrix from './MemoryMatrix';
 import OwlCoach from '../../components/ui/OwlCoach';
@@ -14,6 +14,8 @@ import { FIELD_MANUALS } from '../fieldManuals';
 import { DAILY_GAME_LIMIT, playsToday, addPlayToday, DAILY_QUIZ, readDaily, markDaily, makeSprintQuestion, riddleOfDay, normalizeAnswer, readStreakDays, recordStreak, streakLength } from '../memberGames';
 import type { SprintQ } from '../memberGames';
 import { SKILL_BITES, LEARNING_PATHS, CHALLENGES, COMMITMENTS, CAUSE_SPOTLIGHT } from '../memberImpact';
+import { awardGame } from '../gameBoard';
+import GameLeaderboard from './GameLeaderboard';
 import { useStored } from './shared';
 import type { DashCtx } from './shared';
 
@@ -72,10 +74,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
   const done = (k: 'quiz' | 'riddle') => {
     setDaily(markDaily(k));
     mark(k);
-  };
-  const openLeaderboard = () => {
-    ctx.go('impact');
-    window.setTimeout(() => document.getElementById('mdp-leaderboard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 450);
+    awardGame(k);
   };
   const rating = sprintRating(sprintBest);
 
@@ -120,7 +119,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
     },
     {
       key: 'act', title: 'Take Action', status: taken ? `${taken} active` : 'Pledges & commitments', icon: HandHeart, tint: '#16a34a',
-      benefit: 'Turns learning into real work — pledges and commitments that earn verified points.',
+      benefit: 'Turns learning into real work — pledges and commitments that become verified activities.',
       corner: <span className="mdp-corner is-pct">{pct(taken, actions.length)}</span>,
     },
   ];
@@ -140,8 +139,8 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
         </div>
         <section className="mdp-card mdp-spot__panel">
           {open === 'quiz' && <QuizCard onDone={() => done('quiz')} />}
-          {open === 'sprint' && <MathSprint onDone={() => mark('sprint')} />}
-          {open === 'memory' && <MemoryMatrix onWin={() => mark('memory')} />}
+          {open === 'sprint' && <MathSprint onDone={() => (mark('sprint'), awardGame('sprint'))} />}
+          {open === 'memory' && <MemoryMatrix onWin={() => (mark('memory'), awardGame('memory'))} />}
           {open === 'library' && <FieldLibrary onRead={() => mark('library')} />}
           {open === 'learn' && (
             <>
@@ -194,10 +193,6 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
         })}
       </div>
 
-      <button type="button" className="mdp-boardlink" onClick={openLeaderboard}>
-        <Trophy size={15} /> <span>Check the leaderboard and your rank</span> <ArrowRight size={14} />
-      </button>
-
       {/* One fact a day, tied to a real action */}
       <section className="mdp-spotlight mdp-spotlight--compact">
         <img src={CAUSE_SPOTLIGHT.image} alt="" loading="lazy" />
@@ -216,6 +211,9 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
           </div>
         </div>
       </section>
+
+      {/* Game leaderboard: top 3 and your place, refreshed with Update */}
+      <GameLeaderboard profile={ctx.profile} />
     </div>
   );
 }

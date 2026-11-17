@@ -23,9 +23,13 @@ export interface MemberProfile {
   college?: string;
   branch?: string;
   year?: string;
+  /** Current semester (1–8) as entered by the student; drives the semester badge */
+  semester?: number;
+  /** SOA registration number (10 digits) — required to post in Jaago Voices */
+  regNo?: string;
   // Local / volunteer
   area?: string;
-  // Optional — completes the profile (+10 JAAGO score)
+  // Optional — completes the profile
   bio?: string;
   interests?: string[];
   emergencyContact?: string;
@@ -112,8 +116,9 @@ export function completionChecklist(p: MemberProfile) {
     { key: 'profession', label: 'Profession', done: Boolean(p.profession) },
     { key: 'mobile', label: 'Mobile number', done: /^\d{10}$/.test(p.mobile) },
     isStudent
-      ? { key: 'college', label: 'College, branch & year', done: Boolean(p.college && p.branch && p.year) }
+      ? { key: 'college', label: 'College, branch & semester', done: Boolean(p.college && p.branch && (p.semester || p.year)) }
       : { key: 'area', label: 'Your area / locality', done: Boolean(p.area) },
+    ...(isStudent ? [{ key: 'regNo', label: 'SOA registration number (for Jaago Voices)', done: /^\d{10}$/.test(p.regNo ?? '') }] : []),
     { key: 'interests', label: 'Pick causes you care about', done: (p.interests?.length ?? 0) > 0 },
     { key: 'bio', label: 'One-line bio', done: Boolean(p.bio) },
     { key: 'emergency', label: 'Emergency contact', done: Boolean(p.emergencyContact) },

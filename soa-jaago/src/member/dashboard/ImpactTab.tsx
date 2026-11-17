@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
 import {
-  Clock, Compass, Gift, Wrench, CircleCheck, Hourglass, ShieldCheck, Lock, Award, Download, Info,
+  Clock, Compass, Gift, Wrench, CircleCheck, Hourglass, ShieldCheck, Lock, Award, Download, QrCode, CalendarDays,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { TIERS, tierFor, POINT_RULES, LEADERBOARD_PEERS } from '../memberImpact';
+import { TIERS, badgeFor, entrySemester, eventGoal, BADGE_MONTHS } from '../memberImpact';
 import type { ContributionType } from '../memberImpact';
-import { PageHead, SectionHead, fmtDate, MEMBER_LABEL } from './shared';
+import { PageHead, SectionHead, fmtDate } from './shared';
 import CountUp from './CountUp';
 import PickerDrum from '../../components/ui/PickerDrum';
 import type { DashCtx } from './shared';
@@ -18,18 +17,19 @@ const TYPE_ICON: Record<ContributionType, LucideIcon> = {
   campaign: ShieldCheck,
 };
 
+/** How a contribution becomes "verified" — there are no points, only checked records. */
+const VERIFY_RULES: { label: string; rule: string }[] = [
+  { label: 'Missions & events', rule: 'The organiser scans your profile QR on site — it shows on your profile in a few minutes' },
+  { label: 'Donations', rule: 'Verified once the donation desk receives and checks the items' },
+  { label: 'Skill work', rule: 'Verified when the coordinator approves what you delivered' },
+  { label: 'Semester badges', rule: `One every ${BADGE_MONTHS} months from the semester you entered — 8 across 4 years` },
+];
+
 export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
   const { stats, profile } = ctx;
-  const t = tierFor(stats.lifetime);
+  const t = badgeFor(profile);
+  const g = eventGoal(t.semester, stats.missions);
   const TierIcon = t.current.icon;
-  const [board, setBoard] = useState<'monthly' | 'overall'>('monthly');
-
-  const rows = useMemo(() => {
-    const me = { id: 'me', name: `${profile.name} (you)`, org: MEMBER_LABEL[profile.memberType], avatar: profile.avatar, lifetime: stats.lifetime, monthly: stats.monthly, me: true };
-    const list = [...LEADERBOARD_PEERS.map((p) => ({ ...p, me: false })), me];
-    const key = board === 'monthly' ? 'monthly' : 'lifetime';
-    return list.sort((a, b) => b[key] - a[key]);
-  }, [board, profile, stats.lifetime, stats.monthly]);
 
   return (
     <div className="mdp-impact">
@@ -41,20 +41,22 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
             <TierIcon size={26} />
           </span>
           <div>
-            <small>Lifetime tier</small>
+            <small>Semester {t.semester} badge</small>
             <strong>{t.current.name}</strong>
             <span>{t.current.reward}</span>
           </div>
         </div>
         <div className="mdp-impact__score">
           <strong>
-            <CountUp value={stats.lifetime} />
+            <CountUp value={stats.missions} />
           </strong>
-          <small>Lifetime JAAGO score</small>
-          <div className="mdx-meter">
-            <span style={{ width: `${t.pct}%` }} />
+          <small>
+            Events attended · {g.pct}% of the semester {t.semester} goal ({g.goal})
+          </small>
+          <div className="mdx-meter" aria-label={`Semester ${t.semester} event goal ${g.pct}%`}>
+            <span style={{ width: `${g.pct}%` }} />
           </div>
-          <p>{t.next ? `${t.toNext} pts to ${t.next.name} — ${t.next.reward.toLowerCase()}` : 'Highest tier reached.'}</p>
+          <p>{t.next ? `${t.monthsToNext} ${t.monthsToNext === 1 ? 'month' : 'months'} to ${t.next.name} (semester ${t.next.min}) — ${t.next.reward.toLowerCase()}` : 'All 8 semester badges earned.'}</p>
         </div>
       </section>
 
@@ -77,17 +79,16 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
         ))}
       </div>
 
-
-      {/* Tier reel: spin through every rank and preview its badge & reward */}
+      {/* Badge reel: spin through all 8 semester badges */}
       <section className="mdp-card">
-        <SectionHead title="Achievement tiers" sub="Spin the reel to preview every rank, its badge and reward · lifetime, never resets" />
+        <SectionHead title="Semester badges" sub={`One badge every ${BADGE_MONTHS} months · 8 across 4 years · you started at semester ${entrySemester(profile)}`} />
         <PickerDrum
-          label="Achievement tiers"
+          label="Semester badges"
           start={t.index}
-          items={TIERS.map((tier, i) => ({
+          items={TIERS.map((tier) => ({
             key: tier.name,
             title: tier.name,
-            sub: i === 0 ? 'Where everyone starts' : `From ${tier.min.toLocaleString()} pts`,
+            sub: `Semester ${tier.min}`,
             thumb: (
               <span className="tr-thumb" style={{ ['--tier' as string]: tier.color }}>
                 <tier.icon size={20} />
@@ -98,17 +99,19 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
             const tier = TIERS[i];
             const reached = t.index >= i;
             const here = t.index === i;
-            const toGo = Math.max(0, tier.min - stats.lifetime);
+            const monthsAway = here || reached ? 0 : t.monthsToNext + (i - t.index - 1) * BADGE_MONTHS;
             return (
               <div className={`tr-card${reached ? ' is-reached' : ''}`} style={{ ['--tier' as string]: tier.color }}>
                 <span className="tr-card__badge">{reached ? <tier.icon size={44} /> : <Lock size={34} />}</span>
-                <small>Tier {i + 1} of {TIERS.length}</small>
+                <small>
+                  Badge {i + 1} of {TIERS.length} · semester {tier.min}
+                </small>
                 <strong>{tier.name}</strong>
                 <p>{tier.reward}</p>
-                <span className="tr-card__status">{here ? 'You are here' : reached ? 'Unlocked ✓' : `${toGo.toLocaleString()} pts to go`}</span>
+                <span className="tr-card__status">{here ? 'You are here' : reached ? 'Earned ✓' : `In about ${monthsAway} months`}</span>
                 {!reached && (
                   <div className="mdx-meter mdx-meter--thin">
-                    <span style={{ width: `${Math.min(100, (stats.lifetime / Math.max(1, tier.min)) * 100)}%` }} />
+                    <span style={{ width: `${Math.min(100, ((t.index + t.pct / 100) / i) * 100)}%` }} />
                   </div>
                 )}
               </div>
@@ -141,7 +144,7 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
                   <span className={ok ? 'mdp-pts' : 'mdp-pts is-wait'}>
                     {ok ? (
                       <>
-                        <CircleCheck size={13} /> +{c.points}
+                        <CircleCheck size={13} /> Verified
                       </>
                     ) : (
                       <>
@@ -156,73 +159,33 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
         </section>
 
         <div className="mdp-stack">
-          {/* Leaderboard: top 5 + your rank */}
-          <section className="mdp-card" id="mdp-leaderboard">
-            <SectionHead
-              title="Leaderboard · top 5"
-              action={
-                <div className="mdp-seg mdp-seg--sm" role="tablist">
-                  <button role="tab" aria-selected={board === 'monthly'} className={board === 'monthly' ? 'is-on' : ''} onClick={() => setBoard('monthly')}>
-                    This month
-                  </button>
-                  <button role="tab" aria-selected={board === 'overall'} className={board === 'overall' ? 'is-on' : ''} onClick={() => setBoard('overall')}>
-                    Overall
-                  </button>
-                </div>
-              }
-            />
-            {(() => {
-              const myRank = rows.findIndex((r) => r.me) + 1;
-              const top = rows.slice(0, 5);
-              const me = rows[myRank - 1];
-              const val = (r: (typeof rows)[number]) => (board === 'monthly' ? r.monthly : r.lifetime);
-              const row = (r: (typeof rows)[number], rank: number) => (
-                <li key={r.id} className={`${r.me ? 'is-me' : ''}${rank <= 3 ? ` is-top${rank}` : ''}`}>
-                  <span className="mdp-board__rank">{rank}</span>
-                  <img src={r.avatar} alt="" loading="lazy" />
-                  <div>
-                    <strong>{r.name}</strong>
-                    <small>{r.org}</small>
-                  </div>
-                  <b>{val(r).toLocaleString()}</b>
-                </li>
-              );
-              const gap = myRank > 5 ? val(rows[4]) - val(me) : 0;
-              return (
-                <>
-                  <ol className="mdp-board">{top.map((r, i) => row(r, i + 1))}</ol>
-                  {myRank > 5 && (
-                    <>
-                      <div className="mdp-board__gap" aria-hidden="true">
-                        ⋯
-                      </div>
-                      <ol className="mdp-board" start={myRank}>
-                        {row(me, myRank)}
-                      </ol>
-                    </>
-                  )}
-                  <p className="mdp-board__you">
-                    Your rank: <b>#{myRank}</b> of {rows.length}
-                    {myRank > 5 ? ` · ${gap.toLocaleString()} pts to reach the top 5` : ' · you’re in the top 5!'}
-                  </p>
-                </>
-              );
-            })()}
-            <p className="mdp-note">
-              <Info size={13} /> Monthly ranks reset on the 1st. Your lifetime tier is never affected.
-            </p>
-          </section>
-
-          {/* How points work */}
           <section className="mdp-card">
-            <SectionHead title="How points are earned" sub="Only verified contributions count" />
+            <SectionHead title="How verification works" sub="Only checked records count — no points, no score" />
             <ul className="mdp-rules">
-              {POINT_RULES.map((r) => (
-                <li key={r.type}>
+              {VERIFY_RULES.map((r) => (
+                <li key={r.label}>
                   <strong>{r.label}</strong>
                   <span>{r.rule}</span>
                 </li>
               ))}
+            </ul>
+          </section>
+
+          <section className="mdp-card">
+            <SectionHead title="Your attendance QR" sub="The quickest way to get an activity verified" />
+            <ul className="mdp-rules">
+              <li>
+                <strong>
+                  <QrCode size={14} /> At the venue
+                </strong>
+                <span>Open Profile → Member card and show the QR to the main organiser before you leave.</span>
+              </li>
+              <li>
+                <strong>
+                  <CalendarDays size={14} /> Same day
+                </strong>
+                <span>The activity appears in your timeline, marked verified, within a few minutes.</span>
+              </li>
             </ul>
           </section>
         </div>
@@ -230,7 +193,7 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
 
       {/* Rewards & recognition */}
       <section className="mdp-card">
-        <SectionHead title="Rewards & recognition" sub="Certificates and medals unlock with your lifetime tier" />
+        <SectionHead title="Rewards & recognition" sub="Certificates and medals come with your semester badges" />
         <div className="mdp-rewards">
           {TIERS.slice(1).map((tier, i) => {
             const earned = t.index >= i + 1;
@@ -244,7 +207,7 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
                     <Download size={13} /> Get certificate
                   </button>
                 ) : (
-                  <span className="mdp-reward__lock">{Math.max(0, tier.min - stats.lifetime)} pts to go</span>
+                  <span className="mdp-reward__lock">Semester {tier.min}</span>
                 )}
               </div>
             );

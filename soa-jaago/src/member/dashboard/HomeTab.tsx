@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Compass, ChevronRight, Clock, QrCode, MapPin, Users, Sun, X } from 'lucide-react';
 import EyesButton from '../../components/ui/EyesButton';
-import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
+import { badgeFor, eventGoal, COMMITMENTS, pillarCounts } from '../memberImpact';
 import PillarMandala from './PillarMandala';
 import RevealText from './RevealText';
 import CountUp from './CountUp';
@@ -14,7 +14,8 @@ import OpportunitiesTab from './OpportunitiesTab';
 export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: OppView; setView: (v: OppView) => void }) {
   const { profile, stats, activities, go } = ctx;
   const first = profile.name.split(' ')[0];
-  const t = tierFor(stats.lifetime);
+  const t = badgeFor(profile);
+  const g = eventGoal(t.semester, stats.missions);
   const TierIcon = t.current.icon;
   const complete = completionPercent(profile);
   // the profile reminder can be dismissed; it comes back after 14 days if the profile is still incomplete
@@ -64,24 +65,30 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
                 </span>
               </span>
               <div>
-                <small>Current tier</small>
+                <small>Semester {t.semester} badge</small>
                 <strong>{t.current.name}</strong>
               </div>
             </div>
             <div className="mdp-scorecard__num">
-              <CountUp value={stats.lifetime} />
-              <small>Lifetime JAAGO score · verified</small>
+              <CountUp value={stats.missions} />
+              <small>Events attended · QR-verified</small>
             </div>
-            <div className="mdx-meter mdp-scorecard__meter" aria-label={`Progress to next tier ${t.pct}%`}>
-              <span style={{ width: `${t.pct}%` }} />
+            <div className="mdp-scorecard__goal">
+              <span>
+                {stats.missions} of {g.goal} events for semester {t.semester}
+              </span>
+              <b>{g.pct}%</b>
+            </div>
+            <div className="mdx-meter mdp-scorecard__meter" aria-label={`Semester ${t.semester} event goal ${g.pct}%`}>
+              <span style={{ width: `${g.pct}%` }} />
             </div>
             <p className="mdp-scorecard__next">
               {t.next ? (
                 <>
-                  <b>{t.toNext}</b> pts to <b>{t.next.name}</b>
+                  <b>{t.monthsToNext}</b> {t.monthsToNext === 1 ? 'month' : 'months'} to <b>{t.next.name}</b>
                 </>
               ) : (
-                'Highest tier reached — thank you, Champion.'
+                'All 8 badges earned — thank you, Legend.'
               )}
             </p>
             <button className="mdp-link" onClick={() => go('impact')}>
@@ -171,7 +178,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
       {/* Impact mandala — the eight pillars as a blooming lotus */}
       <section className="mdp-card pm-wrap">
         <SectionHead title="Your impact mandala" sub="Hover a petal to see that pillar and the next drive you can join" />
-        <PillarMandala points={pillarPoints(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
+        <PillarMandala points={pillarCounts(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
       </section>
 
       {/* Opportunities live on Home — no separate tab */}
