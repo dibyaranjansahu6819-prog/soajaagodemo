@@ -1,0 +1,216 @@
+import { useState } from 'react';
+import { MapPin, Clock, Wrench, Info, RotateCcw, ShieldCheck, Backpack, MessageCircle, Check } from 'lucide-react';
+import type { Mission } from '../../data/mockData';
+import { LEADERBOARD_PEERS } from '../memberImpact';
+import { FIELD_ROLES, MISSION_BRIEFS } from '../fieldData';
+import type { FieldRole } from '../fieldData';
+import { pillarLook } from './pillarLook';
+
+const ROLE_KEYS = Object.keys(FIELD_ROLES) as FieldRole[];
+
+/**
+ * "Squad Dispatch" — a mission as a field briefing: objective, meet-up, gear, the squad roster
+ * with an empty "+ YOU" slot, a role picker, a mobilisation meter, a mandala-petal preview and a
+ * 3D flip to the field dossier (route, safety, what to bring).
+ */
+export default function SquadDispatch({
+  mission,
+  index,
+  avatar,
+  joinedRole,
+  onClaim,
+  onLeave,
+}: {
+  mission: Mission;
+  index: number;
+  avatar: string;
+  /** the role the member signed up with, or null if not in the squad */
+  joinedRole: FieldRole | null;
+  onClaim: (role: FieldRole) => void;
+  onLeave: () => void;
+}) {
+  const [flipped, setFlipped] = useState(false);
+  const [role, setRole] = useState<FieldRole | null>(null);
+  const [petal, setPetal] = useState(0); // bumps to replay the petal preview
+  const look = pillarLook(mission.pillar);
+  const brief = MISSION_BRIEFS[mission.id];
+  const isIn = joinedRole !== null;
+  const total = mission.volunteers.total;
+  const filled = Math.min(mission.volunteers.current + (isIn ? 1 : 0), total);
+  const needed = Math.max(0, total - filled);
+  const full = needed === 0 && !isIn;
+  const readyDone = brief?.ready.filter((r) => r.done).length ?? 0;
+  const readyTotal = (brief?.ready.length ?? 0) + 1;
+  const mobil = Math.round(((readyDone + filled / total) / readyTotal) * 100);
+  const faces = LEADERBOARD_PEERS.slice(index, index + 5);
+  const chosen = role ?? 'ground';
+
+  return (
+    <article className={`sq${flipped ? ' is-flipped' : ''}${isIn ? ' is-in' : ''}`} style={{ ['--pc' as string]: look.color, ['--i' as string]: index }}>
+      <div className="sq-inner">
+        {/* ── front: the briefing ── */}
+        <div className="sq-face sq-front" aria-hidden={flipped}>
+          <header className="sq-top">
+            <span className="sq-code">
+              Mission {String(index + 1).padStart(2, '0')} · {mission.pillar}
+            </span>
+            <span className={`sq-status${full ? ' is-full' : ''}`}>
+              <i /> {full ? 'Squad full' : isIn ? 'You’re in' : 'Mobilizing'}
+            </span>
+            <button className="sq-flip" onClick={() => setFlipped(true)} aria-label="Open the field dossier">
+              <Info size={14} /> Briefing
+            </button>
+          </header>
+
+          <h3 className="sq-title">
+            <span className="sq-icon">
+              <look.icon size={20} />
+            </span>
+            {mission.title}
+          </h3>
+          {brief && (
+            <p className="sq-obj">
+              <b>Objective:</b> {brief.objective}
+            </p>
+          )}
+          <ul className="sq-logi">
+            <li>
+              <MapPin size={14} /> <span>Meet-up: {brief?.meetup ?? mission.location}</span>
+            </li>
+            <li>
+              <Clock size={14} /> <span>{brief?.time ?? `${mission.startDate} – ${mission.endDate}`}</span>
+            </li>
+            {brief && (
+              <li>
+                <Wrench size={14} /> <span>Gear: {brief.gear}</span>
+              </li>
+            )}
+          </ul>
+
+          <div className="sq-roster">
+            <small>
+              Squad roster · {filled} / {total} filled
+            </small>
+            <div className="sq-faces">
+              {faces.map((p) => (
+                <img key={p.id} src={p.avatar} alt="" loading="lazy" />
+              ))}
+              {filled > faces.length + 1 && <span className="sq-more">+{filled - faces.length - (isIn ? 1 : 0)}</span>}
+              <span className={`sq-you${isIn ? ' is-taken' : ''}`}>
+                {isIn ? <img src={avatar} alt="You" /> : <em>+ YOU</em>}
+                {!isIn && <img className="sq-you__ghost" src={avatar} alt="" />}
+              </span>
+            </div>
+            {brief && (
+              <small className="sq-lead">
+                {brief.lead} · {brief.mix}
+              </small>
+            )}
+          </div>
+
+          <div className="sq-meter">
+            <div className="sq-meter__row">
+              <span>Mobilization</span>
+              <b>{mobil}% ready</b>
+            </div>
+            <div className="sq-meter__bar">
+              <span style={{ width: `${mobil}%` }} />
+            </div>
+            <div className="sq-meter__list">
+              {brief?.ready.map((r) => (
+                <span key={r.label} className={r.done ? 'is-done' : ''}>
+                  {r.done ? '✓' : '⏳'} {r.label}
+                </span>
+              ))}
+              <span className={needed ? '' : 'is-done'}>{needed ? `⏳ ${needed} volunteers needed` : '✓ Squad complete'}</span>
+            </div>
+          </div>
+
+          {isIn ? (
+            <div className="sq-joined">
+              <Check size={16} /> You’re in as <b>{FIELD_ROLES[joinedRole].emoji} {FIELD_ROLES[joinedRole].label}</b>
+            </div>
+          ) : (
+            <div className="sq-roles" role="radiogroup" aria-label="Choose your field role">
+              <small>Choose your field role</small>
+              <div>
+                {ROLE_KEYS.map((k) => (
+                  <button key={k} role="radio" aria-checked={role === k} className={role === k ? 'is-on' : ''} onClick={() => setRole(k)} title={FIELD_ROLES[k].hint}>
+                    {FIELD_ROLES[k].emoji} {FIELD_ROLES[k].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <footer className="sq-foot">
+            <button className="sq-petal" onClick={() => setPetal((n) => n + 1)} title="Preview your mandala petal">
+              🌸 Awakens: {mission.pillar} petal (+{mission.score} pts)
+              {petal > 0 && (
+                <svg key={petal} className="sq-petal__fx" viewBox="0 0 40 60" aria-hidden="true">
+                  <defs>
+                    <clipPath id={`sqp-${mission.id}-${petal}`}>
+                      <rect className="sq-petal__fill" x="0" y="0" width="40" height="60" />
+                    </clipPath>
+                  </defs>
+                  <path d="M20 58 C4 44 2 22 20 2 C38 22 36 44 20 58Z" className="sq-petal__base" />
+                  <path d="M20 58 C4 44 2 22 20 2 C38 22 36 44 20 58Z" clipPath={`url(#sqp-${mission.id}-${petal})`} fill="var(--pc)" />
+                </svg>
+              )}
+            </button>
+            {isIn ? (
+              <button className="sq-cta is-in" onClick={onLeave}>
+                Leave the squad
+              </button>
+            ) : (
+              <button className="sq-cta" onClick={() => onClaim(chosen)}>
+                {full ? 'Join the waitlist →' : `Claim your spot as ${FIELD_ROLES[chosen].label} →`}
+              </button>
+            )}
+          </footer>
+        </div>
+
+        {/* ── back: the field dossier ── */}
+        <div className="sq-face sq-back" aria-hidden={!flipped}>
+          <header className="sq-top">
+            <span className="sq-code">Field dossier · {mission.pillar}</span>
+            <button className="sq-flip" onClick={() => setFlipped(false)} aria-label="Back to the briefing">
+              <RotateCcw size={14} /> Back
+            </button>
+          </header>
+          <h3 className="sq-title">{mission.title}</h3>
+          {brief && (
+            <>
+              <div className="sq-route" aria-label={`Route: ${brief.route.join(' to ')}`}>
+                {brief.route.map((stop, k) => (
+                  <span key={stop} className="sq-route__stop">
+                    <i>{k + 1}</i>
+                    {stop}
+                  </span>
+                ))}
+              </div>
+              <div className="sq-dossier">
+                <h4>
+                  <ShieldCheck size={15} /> Safety
+                </h4>
+                <ul>
+                  {brief.safety.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+                <h4>
+                  <Backpack size={15} /> Bring
+                </h4>
+                <p>{brief.bring}</p>
+                <h4>
+                  <MessageCircle size={15} /> Squad group
+                </h4>
+                <p>{isIn ? 'Your lead adds you to the squad’s WhatsApp group before the drive.' : 'The squad group link is shared once you claim a spot.'}</p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

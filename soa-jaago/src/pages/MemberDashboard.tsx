@@ -22,6 +22,8 @@ import LiquidNavbar from '../components/ui/LiquidNavbar';
 import type { LiquidNavItem, NimbusFx } from '../components/ui/LiquidNavbar';
 import { useTheme } from 'next-themes';
 import SunMoonThemeToggle from '../components/ui/SunMoonThemeToggle';
+import ShaderWaves from '../components/ui/ShaderWaves';
+import { SAND_WAVE_COLORS, SAND_WAVE_COLORS_NIGHT } from '../components/ui/waveColors';
 import './MemberDashboard.css';
 
 const TABS: { key: Tab; label: string; icon: typeof Home }[] = [
@@ -169,6 +171,10 @@ export default function MemberDashboard() {
 
   return (
     <div className="mdx mdp">
+      {/* the landing page's wave shader in warm sand / sunset peach (dusk version in dark mode) */}
+      <div className="mdx-sky" aria-hidden="true">
+        <ShaderWaves speed={0.6} drift={0.7} grain={0.16} vignette={0.18} colors={resolvedTheme === 'dark' ? SAND_WAVE_COLORS_NIGHT : SAND_WAVE_COLORS} />
+      </div>
       <header className="mdx-top" ref={topRef}>
         <div className="mdx-top__inner">
           <Link to="/" className="mdx-back" aria-label="Back to home">

@@ -1,6 +1,10 @@
 import { useState } from 'react';
+import SquadDispatch from './SquadDispatch';
+import FieldBoard from './FieldBoard';
+import { FIELD_ROLES, MISSION_BRIEFS } from '../fieldData';
+import type { FieldRole } from '../fieldData';
 import {
-  MapPin, CalendarDays, Users, CircleCheck, HandHeart, Gift, Wrench, Megaphone, ListChecks, Clock,
+  CalendarDays, CircleCheck, HandHeart, Gift, Wrench, Megaphone, ListChecks, Clock,
   BookOpen, Shirt, PenTool, Puzzle, Leaf, Package, Laptop, Palette, Camera, GraduationCap, FileText, Award,
   Download, Lock,
 } from 'lucide-react';
@@ -79,111 +83,51 @@ export default function OpportunitiesTab({
 }
 
 /* ── Volunteer & events ── */
-function VolunteerView({ ctx }: { ctx: DashCtx }) {
-  const { hasActivity, addActivity, removeActivity, notify } = ctx;
-  const events = EVENTS.filter((e) => e.status !== 'COMPLETED');
+/** Reads the field role back out of a mission activity's detail line. */
+const roleOf = (detail?: string): FieldRole => (Object.keys(FIELD_ROLES) as FieldRole[]).find((k) => detail?.includes(FIELD_ROLES[k].label)) ?? 'ground';
 
-  const toggleMission = (id: string, title: string, when: string) => {
-    if (hasActivity(id)) {
-      removeActivity(id);
-      notify('Registration cancelled', title);
-    } else {
-      addActivity({ refId: id, kind: 'mission', title, when, status: 'upcoming', detail: 'Show your QR at the venue' });
-      notify('Registered', `${title} — show your QR at the venue to log verified hours.`);
-    }
-  };
+function VolunteerView({ ctx }: { ctx: DashCtx }) {
+  const { hasActivity, addActivity, removeActivity, notify, profile } = ctx;
+  const events = EVENTS.filter((e) => e.status !== 'COMPLETED');
 
   return (
     <>
-      <SectionHead title="On-ground missions" sub="Register, attend, and your hours are verified by QR scan." />
-      <div className="mdp-mission-grid">
-        {MISSIONS.map((m) => {
-          const isIn = Boolean(hasActivity(m.id));
-          const fill = Math.min(100, Math.round((m.volunteers.current / m.volunteers.total) * 100));
+      <SectionHead title="On-ground missions" sub="Pick your field role and claim a spot — your squad is mobilizing." />
+      <div className="sq-grid">
+        {MISSIONS.map((m, i) => {
+          const act = hasActivity(m.id);
           return (
-            <article key={m.id} className={`mdp-mission ${isIn ? 'is-in' : ''}`}>
-              <div className="mdp-mission__img">
-                <img src={m.image} alt="" loading="lazy" />
-                <span className="mdx-pill mdx-pill--solid">{m.pillar}</span>
-              </div>
-              <div className="mdp-mission__body">
-                <h3>{m.title}</h3>
-                <p>{m.description}</p>
-                <ul className="mdx-meta">
-                  <li>
-                    <MapPin size={13} /> {m.location}
-                  </li>
-                  <li>
-                    <CalendarDays size={13} /> {m.startDate} – {m.endDate}
-                  </li>
-                </ul>
-                <div className="mdx-mission__vol">
-                  <span>
-                    <Users size={13} /> {m.volunteers.current}/{m.volunteers.total} volunteers
-                  </span>
-                  <div className="mdx-meter mdx-meter--thin">
-                    <span style={{ width: `${fill}%` }} />
-                  </div>
-                </div>
-                <button className={`mdx-btn ${isIn ? 'mdx-btn--done' : ''}`} onClick={() => toggleMission(m.id, m.title, `${m.startDate} – ${m.endDate}`)}>
-                  {isIn ? (
-                    <>
-                      <CircleCheck size={16} /> Registered
-                    </>
-                  ) : (
-                    'Register'
-                  )}
-                </button>
-              </div>
-            </article>
+            <SquadDispatch
+              key={m.id}
+              mission={m}
+              index={i}
+              avatar={profile.avatar}
+              joinedRole={act ? roleOf(act.detail) : null}
+              onClaim={(role) => {
+                const r = FIELD_ROLES[role];
+                addActivity({ refId: m.id, kind: 'mission', title: m.title, when: MISSION_BRIEFS[m.id]?.time ?? `${m.startDate} – ${m.endDate}`, status: 'upcoming', detail: `Role: ${r.label} · show your pass QR at the meet-up` });
+                notify('You’re in the squad', `${m.title} — joining as ${r.emoji} ${r.label}.`);
+              }}
+              onLeave={() => {
+                removeActivity(m.id);
+                notify('You left the squad', m.title);
+              }}
+            />
           );
         })}
       </div>
 
-      <SectionHead title="Events" sub="Camps, drives and drop-in sessions" />
-      <div className="mdp-events">
-        {events.map((e) => {
-          const isIn = Boolean(hasActivity(e.id));
-          return (
-            <article key={e.id} className="mdp-event">
-              <img src={e.image} alt="" loading="lazy" />
-              <div className="mdp-event__body">
-                <div className="mdp-event__tags">
-                  <span className="mdx-pill">{e.category}</span>
-                  {e.status === 'LIVE' && <span className="mdp-live">Live now</span>}
-                </div>
-                <h3>{e.title}</h3>
-                <ul className="mdx-meta">
-                  <li>
-                    <CalendarDays size={13} /> {e.date} · {e.startTime}
-                  </li>
-                  <li>
-                    <MapPin size={13} /> {e.venue}
-                  </li>
-                </ul>
-              </div>
-              <button
-                className={`mdx-btn ${isIn ? 'mdx-btn--done' : ''}`}
-                onClick={() => {
-                  if (isIn) removeActivity(e.id);
-                  else {
-                    addActivity({ refId: e.id, kind: 'event', title: e.title, when: `${e.date} · ${e.startTime}`, status: 'upcoming' });
-                    notify('Event registration confirmed', e.title);
-                  }
-                }}
-              >
-                {isIn ? (
-                  <>
-                    <CircleCheck size={16} /> Going
-                  </>
-                ) : (
-                  'Register'
-                )}
-              </button>
-            </article>
-          );
-        })}
-      </div>
+      <FieldBoard
+        events={events}
+        isIn={(id) => Boolean(hasActivity(id))}
+        onToggle={(e) => {
+          if (hasActivity(e.id)) removeActivity(e.id);
+          else {
+            addActivity({ refId: e.id, kind: 'event', title: e.title, when: `${e.date} · ${e.startTime}`, status: 'upcoming' });
+            notify('You’re on the list', e.title);
+          }
+        }}
+      />
     </>
   );
 }

@@ -1,12 +1,13 @@
-import { Compass, CalendarDays, ChevronRight, Megaphone, Clock, QrCode, MapPin, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Compass, ChevronRight, Clock, QrCode, MapPin, Users, Sun, X } from 'lucide-react';
 import EyesButton from '../../components/ui/EyesButton';
-import { OFFICIAL_UPDATES } from '../../data/communityData';
 import { tierFor, COMMITMENTS, pillarPoints } from '../memberImpact';
 import PillarMandala from './PillarMandala';
 import RevealText from './RevealText';
 import CountUp from './CountUp';
 import { completionPercent } from '../memberAuth';
-import { MEMBER_LABEL, SectionHead, greeting, STATUS_LABEL } from './shared';
+import { MEMBER_LABEL, SectionHead, greeting, useStored } from './shared';
+import { FieldPass, LiveWire } from './HomeField';
 import type { DashCtx, OppView } from './shared';
 import OpportunitiesTab from './OpportunitiesTab';
 
@@ -16,6 +17,10 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
   const t = tierFor(stats.lifetime);
   const TierIcon = t.current.icon;
   const complete = completionPercent(profile);
+  // the profile reminder can be dismissed; it comes back after 14 days if the profile is still incomplete
+  const [nudgeHiddenAt, setNudgeHiddenAt] = useStored<number>('jaago_nudge_hidden_at', 0);
+  const [openedAt] = useState(() => Date.now());
+  const nudgeHidden = openedAt - nudgeHiddenAt < 14 * 864e5 || (nudgeHiddenAt > openedAt);
 
   const upcoming = activities.filter((a) => a.status === 'upcoming').slice(0, 4);
 
@@ -26,9 +31,13 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
         <div className="mdp-welcome__cover" aria-hidden="true">
           <img src="/images/header.png" alt="" />
         </div>
+        <span className="mdp-welcome__orb is-a" aria-hidden="true" />
+        <span className="mdp-welcome__orb is-b" aria-hidden="true" />
         <div className="mdp-welcome__body">
           <div className="mdp-welcome__text">
-            <span className="mdp-welcome__eyebrow">{greeting()}</span>
+            <span className="mdp-welcome__eyebrow">
+              <Sun size={14} /> {greeting()}
+            </span>
             <h1>
               <RevealText text="Welcome back," /> <span className="mdp-welcome__name">{first}</span>
             </h1>
@@ -48,8 +57,11 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
 
           <div className="mdp-scorecard" style={{ ['--tier' as string]: t.current.color }}>
             <div className="mdp-scorecard__top">
-              <span className="mdp-scorecard__badge">
-                <TierIcon size={18} />
+              <span className="tier-medal" aria-hidden="true">
+                <span className="tier-medal__orbit" />
+                <span className="tier-medal__coin">
+                  <TierIcon size={20} />
+                </span>
               </span>
               <div>
                 <small>Current tier</small>
@@ -60,7 +72,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
               <CountUp value={stats.lifetime} />
               <small>Lifetime JAAGO score · verified</small>
             </div>
-            <div className="mdx-meter" aria-label={`Progress to next tier ${t.pct}%`}>
+            <div className="mdx-meter mdp-scorecard__meter" aria-label={`Progress to next tier ${t.pct}%`}>
               <span style={{ width: `${t.pct}%` }} />
             </div>
             <p className="mdp-scorecard__next">
@@ -79,8 +91,16 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
         </div>
       </section>
 
-      {complete < 100 && (
-        <button className="mdx-nudge" onClick={() => go('profile')}>
+      {complete < 100 && !nudgeHidden && (
+        <div
+          className="mdx-nudge"
+          role="link"
+          tabIndex={0}
+          onClick={() => go('profile')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') go('profile');
+          }}
+        >
           <div className="mdx-nudge__ring" style={{ ['--p' as string]: complete }}>
             <span>{complete}%</span>
           </div>
@@ -88,8 +108,18 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
             <strong>Complete your profile</strong>
             <span>Add your skills and causes so we can recommend the right opportunities.</span>
           </div>
-          <ChevronRight size={18} />
-        </button>
+          <button
+            type="button"
+            className="mdx-nudge__x"
+            aria-label="Hide this reminder"
+            onClick={(e) => {
+              e.stopPropagation();
+              setNudgeHiddenAt(Date.now());
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
       )}
 
       {/* "Are you ready?" — one concrete commitment people are counting on */}
@@ -97,6 +127,8 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
         const next = COMMITMENTS.find((c) => !ctx.hasActivity(c.id));
         return (
           <section className="mdp-ready">
+            <span className="mdp-ready__sun" aria-hidden="true" />
+            <span className="mdp-ready__sun" aria-hidden="true" />
             <div className="mdp-ready__text">
               <span className="mdp-ready__eyebrow">Are you ready?</span>
               {next ? (
@@ -104,9 +136,17 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
                   <h2>
                     <RevealText text={next.title} key={next.id} />
                   </h2>
-                  <p>
-                    <Clock size={14} /> {next.when} · <MapPin size={14} /> {next.where} · <Users size={14} /> {next.spots} spots left
-                  </p>
+                  <div className="mdp-ready__chips">
+                    <span>
+                      <Clock size={14} /> {next.when}
+                    </span>
+                    <span>
+                      <MapPin size={14} /> {next.where}
+                    </span>
+                    <span className="is-hot">
+                      <Users size={14} /> {next.spots} spots left
+                    </span>
+                  </div>
                 </>
               ) : (
                 <>
@@ -138,51 +178,8 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
       <OpportunitiesTab ctx={ctx} view={view} setView={setView} embedded />
 
       <div className="mdp-grid mdp-grid--half mdp-home__side">
-        <section className="mdp-card">
-          <SectionHead title="Upcoming commitments" sub="What you've signed up for" />
-          {upcoming.length === 0 ? (
-            <div className="mdp-empty">
-              <CalendarDays size={22} />
-              <p>No commitments yet. Register for a mission or take up a community commitment.</p>
-              <button className="mdp-link" onClick={() => go('opportunities', 'volunteer')}>
-                Browse opportunities <ChevronRight size={14} />
-              </button>
-            </div>
-          ) : (
-            <ul className="mdp-list">
-              {upcoming.map((a) => (
-                <li key={a.id}>
-                  <span className="mdp-list__icon">
-                    <CalendarDays size={16} />
-                  </span>
-                  <div>
-                    <strong>{a.title}</strong>
-                    <small>{a.when}</small>
-                  </div>
-                  <span className="mdp-status is-upcoming">{STATUS_LABEL[a.status]}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="mdp-card">
-          <SectionHead title="Announcements" />
-          <ul className="mdp-news">
-            {OFFICIAL_UPDATES.map((u) => (
-              <li key={u.id}>
-                <Megaphone size={15} />
-                <div>
-                  <strong>{u.title}</strong>
-                  <p>{u.body}</p>
-                  <small>
-                    <Clock size={11} /> {u.date}
-                  </small>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
+        <FieldPass profile={profile} upcoming={upcoming} onBrowse={() => go('opportunities', 'volunteer')} />
+        <LiveWire />
       </div>
     </div>
   );
