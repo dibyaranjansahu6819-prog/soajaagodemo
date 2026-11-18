@@ -1,3 +1,4 @@
+import RandomLetterSwap from '../../components/ui/RandomLetterSwap';
 import { MapPin, CalendarDays, Users, CircleCheck, ArrowRight, Radio } from 'lucide-react';
 import type { EventItem } from '../../data/mockData';
 import { EVENT_DISPATCH, DEFAULT_DISPATCH } from '../fieldData';
@@ -48,7 +49,7 @@ export default function FieldBoard({ events, isIn, onToggle }: { events: EventIt
                   </>
                 ) : (
                   <>
-                    {left === 0 ? 'Join waitlist' : d.verb} <ArrowRight size={14} />
+                    <RandomLetterSwap label={left === 0 ? 'Join waitlist' : d.verb} /> <ArrowRight size={14} />
                   </>
                 )}
               </button>

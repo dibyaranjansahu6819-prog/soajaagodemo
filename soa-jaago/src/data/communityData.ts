@@ -34,17 +34,6 @@ export interface Discussion {
   resolved?: boolean;
 }
 
-export interface Space {
-  id: string;
-  title: string;
-  host: string;
-  speakers: string[];
-  listeners: number;
-  status: 'LIVE' | 'SCHEDULED' | 'ENDED';
-  when: string;
-  theme: ThemeKey;
-}
-
 export interface PollOption {
   id: string;
   label: string;
@@ -267,39 +256,6 @@ export function timeAgo(hours: number) {
   return days === 1 ? '1 day ago' : `${days} days ago`;
 }
 
-export const SPACES: Space[] = [
-  {
-    id: 's1',
-    title: 'Should JAAGO expand beyond Bhubaneswar?',
-    host: 'Ananya',
-    speakers: ['Ananya (Host)', 'Dr. Meena', 'Rohan'],
-    listeners: 42,
-    status: 'LIVE',
-    when: 'Started 18 min ago',
-    theme: 'Village Dev',
-  },
-  {
-    id: 's2',
-    title: 'Monsoon plantation planning — which saplings survive?',
-    host: 'Rohan',
-    speakers: ['Rohan (Host)', 'Neha'],
-    listeners: 0,
-    status: 'SCHEDULED',
-    when: 'Tomorrow · 7:00 PM',
-    theme: 'Environment',
-  },
-  {
-    id: 's3',
-    title: 'Running a health camp on ₹0 budget',
-    host: 'Dr. Meena',
-    speakers: ['Dr. Meena (Host)', 'Eshani', 'Aditya'],
-    listeners: 118,
-    status: 'ENDED',
-    when: 'Ended 2 days ago · 118 listened',
-    theme: 'Health',
-  },
-];
-
 export const POLLS: Poll[] = [
   {
     id: 'pl1',
@@ -391,7 +347,7 @@ const REPLY_LINES = [
   'Could we pilot it in one ward first and measure the turnout?',
   'Agree with this — and let’s log hours so volunteers get verified credit.',
   'I live nearby and can be the on-ground point of contact.',
-  'Good point. Let’s add it to the agenda for the next JAAGO Space.',
+  'Good point. Let’s add it to the agenda for the next club meeting.',
 ];
 
 const hashStr = (s: string) => {

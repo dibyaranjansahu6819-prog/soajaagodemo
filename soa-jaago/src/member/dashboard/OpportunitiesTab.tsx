@@ -1,3 +1,4 @@
+import RandomLetterSwap from '../../components/ui/RandomLetterSwap';
 import { useState } from 'react';
 import SquadDispatch from './SquadDispatch';
 import FieldBoard from './FieldBoard';
@@ -68,7 +69,7 @@ export default function OpportunitiesTab({
       <nav className="mdp-subnav" aria-label="Opportunity types">
         {VIEWS.map((v) => (
           <button key={v.key} className={view === v.key ? 'is-on' : ''} onClick={() => setView(v.key)} aria-current={view === v.key ? 'page' : undefined}>
-            <v.icon size={15} /> {v.label}
+            <v.icon size={15} /> <RandomLetterSwap label={v.label} />
           </button>
         ))}
       </nav>

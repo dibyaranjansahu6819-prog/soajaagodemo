@@ -59,3 +59,12 @@
 @media (max-width: 1200px) { .ad-kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 1024px) { .ad-two-col { grid-template-columns: 1fr; } }
 @media (max-width: 768px) { .ad-kpis { grid-template-columns: repeat(2, 1fr); } .ad-quick-btns { flex-direction: column; } }
+
+/* ═══ Toast (replaces alert pop-ups) ═══ */
+.ad-toast { position: fixed; right: 24px; bottom: 24px; z-index: 2000; display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 32px)); padding: 12px 14px 12px 16px; border-radius: 14px; background: #0f172a; color: #f8fafc; font-size: 13.5px; font-weight: 600; line-height: 1.45; box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.6); animation: adToast 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.ad-toast button { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: inherit; cursor: pointer; }
+@keyframes adToast { from { opacity: 0; transform: translateY(10px); } }
+
+/* semester badge chip in the members table */
+.ad-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--b) 12%, #fff); color: color-mix(in srgb, var(--b) 80%, #111); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ad-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--b); }

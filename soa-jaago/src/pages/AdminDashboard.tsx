@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   Home, Rocket, Calendar, Users, CheckSquare, AlertTriangle, Gift, FileWarning,
   ClipboardList, Trophy, BarChart3, Settings, ShieldAlert, UserCog,
-  Search, Upload, RefreshCw, Clapperboard
+  Search, Upload, RefreshCw, Clapperboard, ShieldCheck, X
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import AdminShell from '../admin/AdminShell';
@@ -12,6 +12,8 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import LocalAdminManager from '../admin/LocalAdminManager';
 import VideoLibraryManager from '../admin/VideoLibraryManager';
+import TrustManager from '../admin/TrustManager';
+import { badgeFor } from '../member/memberImpact';
 import { endAdminSession, getAdminSession } from '../admin/adminAuth';
 import {
   ENGAGEMENT_TREEMAP, PAGE_ANALYTICS,
@@ -27,6 +29,13 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { isLoggedIn, login, logout, approvals, approveRequest, rejectRequest, sos, toggleSOS, setEventLive } = useApp();
   const [activeKey, setActiveKey] = useState('overview');
+  // small confirmation toast instead of browser alert() pop-ups
+  const [toast, setToast] = useState('');
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(''), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // SOS state
   const [sosType, setSosType] = useState('Blood Emergency');
@@ -69,7 +78,7 @@ export default function AdminDashboard() {
       items: [
         { key: 'verify', label: 'Verify hours & proofs', icon: CheckSquare, badge: pendingApprovals.length, tone: 'red', hint: 'verification queue attendance donations' },
         { key: 'local-requests', label: 'Poster requests', icon: ClipboardList, badge: pendingPosters, tone: 'red', hint: 'local admin event team hero' },
-        { key: 'flagged', label: 'Voices moderation', icon: FileWarning, badge: flaggedPosts.length, tone: 'red', hint: 'ai flagged reported community posts' },
+        { key: 'flagged', label: 'Voices report queue', icon: FileWarning, badge: flaggedPosts.length, tone: 'red', hint: 'reported posts replies moderation' },
       ],
     },
     {
@@ -85,6 +94,7 @@ export default function AdminDashboard() {
       label: 'People',
       items: [
         { key: 'members', label: 'Members & volunteers', icon: Users },
+        { key: 'trust', label: 'Trust & vouch chain', icon: ShieldCheck, hint: 'voices trusted members vouch' },
         { key: 'local-admins', label: 'Local admins', icon: UserCog, hint: 'attendance events team accounts' },
       ],
     },
@@ -124,12 +134,12 @@ export default function AdminDashboard() {
       startDate: 'Today',
       endDate: '30 Nov 2026',
       volunteers: { current: 1, total: 50 },
-      score: 30,
+      score: 0, // legacy field — there is no JAAGO score
     };
     setAdminMissions([newM, ...adminMissions]);
     setShowAddMissionModal(false);
     setNewMissionTitle('');
-    alert(`✅ Mission "${newM.title}" published live across SOA JAAGO!`);
+    setToast(`Mission "${newM.title}" is live on the member dashboard.`);
   };
 
   return (
@@ -215,7 +225,7 @@ export default function AdminDashboard() {
                 <h2>Hero Carousel & Poster Manager</h2>
                 <p>Manage the homepage carousel slides. Toggle LIVE status to pin events to position #1 in real time.</p>
               </div>
-              <button className="btn btn-primary" onClick={() => alert('Select a new high-resolution poster image to upload...')}>
+              <button className="btn btn-primary" onClick={() => setToast('Select a new high-resolution poster image to upload...')}>
                 <Upload size={14} /> Upload New Poster
               </button>
             </div>
@@ -238,14 +248,14 @@ export default function AdminDashboard() {
                         style={{ flex: 1 }}
                         onClick={() => {
                           setEventLive(e.id);
-                          alert(`Pinned "${e.title}" as LIVE on the Landing Page!`);
+                          setToast(`Pinned "${e.title}" as LIVE on the Landing Page!`);
                         }}
                       >
                         {e.status === 'LIVE' ? 'Currently LIVE' : 'Set as LIVE 🟢'}
                       </button>
                       <button
                         className="btn btn-outline btn-sm"
-                        onClick={() => alert(`Editing event details for ${e.title}...`)}
+                        onClick={() => setToast(`Editing event details for ${e.title}...`)}
                       >
                         Edit
                       </button>
@@ -263,7 +273,7 @@ export default function AdminDashboard() {
             <div className="md-subview-header">
               <div>
                 <h2>Members & Volunteers Directory (812 Total)</h2>
-                <p>View verified volunteer hours, badge tier credentials, and contact records.</p>
+                <p>Semester badges, QR-verified events and hours, and Jaago Voices access. There is no JAAGO score.</p>
               </div>
               <div className="topbar-search" style={{ maxWidth: 260 }}>
                 <Search size={15} color="#94a3b8" />
@@ -280,55 +290,48 @@ export default function AdminDashboard() {
                 <thead>
                   <tr>
                     <th>Member</th>
-                    <th>Role & Organization</th>
-                    <th>Badge Tier</th>
-                    <th>Verified Hours</th>
-                    <th>Points</th>
-                    <th>Actions</th>
+                    <th>Role & organisation</th>
+                    <th>Semester badge</th>
+                    <th>Events attended</th>
+                    <th>Verified hours</th>
+                    <th>Voices</th>
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
-                  {DEMO_MEMBERS.map(m => (
-                    <tr key={m.id}>
-                      <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <img src={m.avatar} alt={m.name} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
-                        <div>
-                          <strong>{m.name}</strong>
-                          <p style={{ fontSize: 11, color: '#64748b' }}>{m.email}</p>
-                        </div>
-                      </td>
-                      <td>{m.profession} · {m.area || m.college || 'Odisha'}</td>
-                      <td><span className="badge badge-approved">🎯 {m.badge}</span></td>
-                      <td><strong>{m.verifiedHours} hrs</strong></td>
-                      <td><strong>{m.score} pts</strong></td>
-                      <td>
-                        <button
-                          className="btn btn-primary btn-sm"
-                          onClick={() => alert(`Promoted ${m.name} to Mission Team Leader! +50 bonus points.`)}
-                        >
-                          Promote Leader
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  <tr>
-                    <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#2563eb', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                        SP
-                      </div>
-                      <div>
-                        <strong>Sneha Patnaik</strong>
-                        <p style={{ fontSize: 11, color: '#64748b' }}>sneha@soa.ac.in</p>
-                      </div>
-                    </td>
-                    <td>Student · SOA ITER (CSE)</td>
-                    <td><span className="badge badge-live">🌟 Awakened</span></td>
-                    <td><strong>94 hrs</strong></td>
-                    <td><strong>640 pts</strong></td>
-                    <td>
-                      <button className="btn btn-outline btn-sm">View Profile</button>
-                    </td>
-                  </tr>
+                  {DEMO_MEMBERS.filter((m) => !memberSearch.trim() || `${m.name} ${m.email}`.toLowerCase().includes(memberSearch.trim().toLowerCase())).map((m, i) => {
+                    // ✎ sample: semester and join date stand in for the profile fields
+                    const badge = badgeFor({ semester: (i % 6) + 2, joinedAt: '2026-07-01' });
+                    const events = Math.max(1, Math.round(m.verifiedHours / 4));
+                    const trusted = events >= 2 && i % 3 !== 2;
+                    return (
+                      <tr key={m.id}>
+                        <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <img src={m.avatar} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
+                          <div>
+                            <strong>{m.name}</strong>
+                            <p style={{ fontSize: 11, color: '#64748b' }}>{m.email}</p>
+                          </div>
+                        </td>
+                        <td>{m.profession} · {m.area || m.college || 'Odisha'}</td>
+                        <td>
+                          <span className="ad-badge" style={{ ['--b' as string]: badge.current.color }}>
+                            {badge.current.name} · sem {badge.semester}
+                          </span>
+                        </td>
+                        <td><strong>{events}</strong></td>
+                        <td>{m.verifiedHours} hrs</td>
+                        <td>
+                          <span className={`ap-status${trusted ? ' is-on' : ''}`}>{trusted ? 'trusted' : 'read only'}</span>
+                        </td>
+                        <td>
+                          <button className="btn btn-outline btn-sm" onClick={() => setToast(`Opening ${m.name}'s profile and activity log.`)}>
+                            View profile
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -347,7 +350,7 @@ export default function AdminDashboard() {
                 className="btn btn-success btn-sm"
                 onClick={() => {
                   pendingApprovals.forEach(a => approveRequest(a.id));
-                  alert('✅ Approved all pending submissions in bulk!');
+                  setToast('✅ Approved all pending submissions in bulk!');
                 }}
               >
                 Approve All Pending ({pendingApprovals.length})
@@ -437,7 +440,7 @@ export default function AdminDashboard() {
                     style={{ width: '100%', marginTop: 16 }}
                     onClick={() => {
                       if (!sos.active) toggleSOS();
-                      alert('🚨 Universal Emergency Beacon dispatched across all active platform banners!');
+                      setToast('🚨 Universal Emergency Beacon dispatched across all active platform banners!');
                     }}
                   >
                     ⚡ Transmit Live Emergency Beacon
@@ -505,7 +508,7 @@ export default function AdminDashboard() {
                       <td>
                         <button
                           className="btn btn-success btn-sm"
-                          onClick={() => alert(`Donation by ${d.donorName} marked verified! +${d.points} points awarded.`)}
+                          onClick={() => setToast(`Donation by ${d.donorName} marked verified — it now shows on their profile.`)}
                         >
                           Verify & Allocate
                         </button>
@@ -524,7 +527,7 @@ export default function AdminDashboard() {
             <div className="md-subview-header">
               <div>
                 <h2>Jaago Voices report queue</h2>
-                <p>Reported posts and replies, most-reported first. Each row shows who vouched for the author, so the voucher can be contacted if the author is found guilty.</p>
+                <p>Reported posts and replies, most-reported first. Each row shows who vouched for the author, so the voucher can be contacted if the author is found guilty. Limits: members 3 posts + 20 replies a day, admins 10 + 100.</p>
               </div>
             </div>
 
@@ -560,7 +563,7 @@ export default function AdminDashboard() {
                           className="btn btn-outline btn-sm"
                           onClick={() => {
                             setFlaggedPosts(prev => prev.filter(x => x.id !== f.id));
-                            alert('Post approved & unhidden in community feed.');
+                            setToast('Kept — the item stays live and its reports are cleared.');
                           }}
                         >
                           Keep
@@ -569,7 +572,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           onClick={() => {
                             setFlaggedPosts(prev => prev.filter(x => x.id !== f.id));
-                            alert(`Removed. ${f.author} is muted from Jaago Voices and their voucher ${f.vouchedBy} will be contacted.`);
+                            setToast(`Removed. ${f.author} is muted from Jaago Voices and their voucher ${f.vouchedBy} will be contacted.`);
                           }}
                         >
                           Remove & Mute
@@ -633,7 +636,7 @@ export default function AdminDashboard() {
                                 setLocalRequests(prev =>
                                   prev.map(x => (x.id === r.id ? { ...x, status: 'APPROVED' } : x))
                                 );
-                                alert(`Approved poster request for ${r.title}!`);
+                                setToast(`Approved poster request for ${r.title}!`);
                               }}
                             >
                               ✓ Approve
@@ -671,7 +674,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 className="btn btn-outline"
-                onClick={() => alert('Simulating annual reset: Archived 2024-25 cohort to All-Time Legends.')}
+                onClick={() => setToast('Annual reset simulated: the 2025-26 honour wall was archived.')}
               >
                 <RefreshCw size={14} /> Annual Reset Simulation
               </button>
@@ -687,7 +690,7 @@ export default function AdminDashboard() {
                         <img src={l.avatar} alt={l.name} style={{ width: 36, height: 36, borderRadius: '50%' }} />
                         <div>
                           <strong>{l.name}</strong>
-                          <p style={{ fontSize: 11, color: '#64748b' }}>{l.org} · {l.score} pts ({l.hours} hrs)</p>
+                          <p style={{ fontSize: 11, color: '#64748b' }}>{l.org} · {l.hours} verified hrs</p>
                         </div>
                       </div>
                       <span className="badge badge-live">👑 Inducted</span>
@@ -699,7 +702,6 @@ export default function AdminDashboard() {
               <div className="card ad-panel">
                 <h3 className="md-card-title">Induction Criteria</h3>
                 <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6, marginTop: 8 }}>
-                  • Minimum 900+ JAAGO Score in current academic year.<br />
                   • Minimum 300+ Verified Volunteer Service Hours.<br />
                   • Leadership in at least 3 distinct pillars.<br />
                   • Peer recommendation & Faculty Advisory endorsement.
@@ -707,7 +709,7 @@ export default function AdminDashboard() {
                 <button
                   className="btn btn-primary"
                   style={{ width: '100%', marginTop: 24 }}
-                  onClick={() => alert('Nomination ballot opened for next month!')}
+                  onClick={() => setToast('Nominations for the honour wall are open for next month.')}
                 >
                   Open Next Semester Nominations
                 </button>
@@ -762,6 +764,8 @@ export default function AdminDashboard() {
         )}
 
         {/* ===================== TAB: LOCAL ADMINS ===================== */}
+        {activeKey === 'trust' && <TrustManager notify={setToast} />}
+
         {activeKey === 'local-admins' && <LocalAdminManager />}
 
         {/* ===================== TAB: VIDEO LIBRARY ===================== */}
@@ -805,7 +809,7 @@ export default function AdminDashboard() {
 
               <button
                 className="btn btn-primary"
-                onClick={() => alert(`Platform policy updated: Exam season freeze saved (Resume: ${freezeDate}).`)}
+                onClick={() => setToast(`Platform policy updated: Exam season freeze saved (Resume: ${freezeDate}).`)}
               >
                 Save Settings
               </button>
@@ -868,6 +872,14 @@ export default function AdminDashboard() {
               </button>
             </form>
           </div>
+        </div>
+      )}
+    {toast && (
+        <div className="ad-toast" role="status">
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast('')} aria-label="Dismiss">
+            <X size={14} />
+          </button>
         </div>
       )}
     </AdminShell>

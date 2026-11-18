@@ -3,6 +3,7 @@ import { Compass, ChevronRight, Clock, QrCode, MapPin, Users, Sun, X } from 'luc
 import EyesButton from '../../components/ui/EyesButton';
 import { badgeFor, eventGoal, COMMITMENTS, pillarCounts } from '../memberImpact';
 import PillarMandala from './PillarMandala';
+import MagicBento from '../../components/ui/MagicBento';
 import RevealText from './RevealText';
 import CountUp from './CountUp';
 import { completionPercent } from '../memberAuth';
@@ -28,7 +29,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
   return (
     <div className="mdp-home">
       {/* Personalised welcome banner — header.png cover */}
-      <section className="mdp-welcome">
+      <section className="mdp-welcome" data-tilt-max="2.5">
         <div className="mdp-welcome__cover" aria-hidden="true">
           <img src="/images/header.png" alt="" />
         </div>
@@ -176,10 +177,18 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
       })()}
 
       {/* Impact mandala — the eight pillars as a blooming lotus */}
-      <section className="mdp-card pm-wrap">
+      <div className="pm-block">
         <SectionHead title="Your impact mandala" sub="Hover a petal to see that pillar and the next drive you can join" />
-        <PillarMandala points={pillarCounts(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
-      </section>
+        <MagicBento columns={1} rowHeight={0} gap={0} radius={24} spotlightRadius={460} tiltDeg={3} className="pm-bento">
+          <section className="mdp-card pm-wrap magic-bento-card" style={{ ['--card-accent' as string]: '#fdba74' }}>
+            <span className="magic-bento-card__glare" aria-hidden="true" />
+            <span className="pm-emoji" role="img" aria-label="Impact">
+              🌍
+            </span>
+            <PillarMandala points={pillarCounts(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
+          </section>
+        </MagicBento>
+      </div>
 
       {/* Opportunities live on Home — no separate tab */}
       <OpportunitiesTab ctx={ctx} view={view} setView={setView} embedded />

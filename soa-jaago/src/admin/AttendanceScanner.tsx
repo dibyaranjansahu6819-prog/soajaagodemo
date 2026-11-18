@@ -9,7 +9,6 @@ import './adminPanels.css';
 export interface Checkin {
   jaagoId: string;
   at: string;
-  points: number;
 }
 
 const CHECKINS_KEY = 'jaago_checkins';
@@ -36,7 +35,6 @@ interface BarcodeDetectorLike {
   detect(src: CanvasImageSource): Promise<{ rawValue: string }[]>;
 }
 
-const POINTS = 30;
 
 export default function AttendanceScanner({ eventName, capacity }: { eventName: string; capacity: number }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -61,11 +59,11 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
     seen.current.add(parsed.jaagoId);
     const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     setList((l) => {
-      const next = [{ jaagoId: parsed.jaagoId, at: time, points: POINTS }, ...l];
+      const next = [{ jaagoId: parsed.jaagoId, at: time }, ...l];
       saveCheckins(next);
       return next;
     });
-    setLast({ ok: true, text: `${parsed.jaagoId} marked present · +${POINTS} pts` });
+    setLast({ ok: true, text: `${parsed.jaagoId} marked present · activity verified` });
     try {
       navigator.vibrate?.(80);
     } catch {
@@ -184,12 +182,12 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
               <li key={c.jaagoId}>
                 <code>{c.jaagoId}</code>
                 <span>{c.at}</span>
-                <b>+{c.points}</b>
+                <b>Verified</b>
               </li>
             ))}
           </ul>
         )}
-        <p className="ap-muted ap-foot">Production: each scan calls a Supabase Edge Function that checks the event is live, the member exists and was not already marked, then awards points.</p>
+        <p className="ap-muted ap-foot">Production: each scan calls a Supabase Edge Function that checks the event is live, the member exists and was not already marked, then records the verified activity on the member's profile (it counts towards their events attended and the 2 offline activities Jaago Voices needs).</p>
       </div>
     </div>
   );

@@ -9,14 +9,12 @@ import {
   addReport,
   hasReported,
   acceptDisclaimer,
-  readDisclaimer,
   saveTrust,
   TRUSTED_SEED,
 } from '../member/communityAccess';
-import { VoicesDisclaimer, VoicesAccessPanel, ReportDialog, type ReportTarget } from '../components/community/VoicesGate';
+import { VoicesDisclaimer, VoicesAccessPanel, ReportDialog, VoicesPortal, type ReportTarget } from '../components/community/VoicesGate';
 import {
   House,
-  Mic,
   Users,
   Bookmark,
   FileText,
@@ -36,7 +34,6 @@ import type { LucideIcon } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import {
   FilterMenu,
-  SpaceCard,
   PollCard,
   PostRow,
   CreatePostModal,
@@ -46,7 +43,6 @@ import {
 import { LivePulse, NewPostsPill } from '../components/community/LiveFeed';
 import {
   DISCUSSIONS,
-  SPACES,
   POLLS,
   OFFICIAL_UPDATES,
   PEOPLE,
@@ -59,7 +55,7 @@ import {
 } from '../data/communityData';
 import './CommunityPage.css';
 
-type View = 'home' | 'spaces' | 'people' | 'saved' | 'drafts' | 'idea' | 'guidelines' | 'poll';
+type View = 'home' | 'people' | 'saved' | 'drafts' | 'idea' | 'guidelines' | 'poll';
 type SortKey = 'trending' | 'latest' | 'popular' | 'viewed';
 type ThemeFilter = 'all' | ThemeKey;
 
@@ -137,7 +133,9 @@ export default function CommunityPage({
   const profile = profileProp ?? (signedIn ? getProfile() : null);
   // Trust can change on this page (demo vouch), so it's re-read through `trustTick`.
   const [trustTick, setTrustTick] = useState(0);
-  const [disclaimerOpen, setDisclaimerOpen] = useState(() => embedded && signedIn && !readDisclaimer());
+  // The disclaimer greets members every time they open Community in the dashboard, with its boxes
+  // unticked; until they agree once, posting stays locked (see communityAccess).
+  const [disclaimerOpen, setDisclaimerOpen] = useState(() => embedded && signedIn);
   const access = useMemo(
     () => communityAccess(embedded ? profile : null, offlineActivities ?? (profile ? impactStats(profile).missions : 0), embedded && signedIn),
     // trustTick / disclaimerOpen re-read the stored trust and disclaimer
@@ -390,13 +388,11 @@ export default function CommunityPage({
     setToast('📝 Saved to My Drafts');
   };
 
-  const liveSpace = SPACES.find((s) => s.status === 'LIVE') ?? SPACES[0];
   const ideaOfWeek = [...posts].filter((p) => p.kind === 'Idea Pitch').sort((a, b) => b.upvotes - a.upvotes)[0];
   const livePoll = POLLS.find((p) => p.status === 'LIVE');
 
   const NAV: { key: View; label: string; icon: LucideIcon; count?: number; alert?: boolean }[] = [
     { key: 'home', label: 'Home', icon: House },
-    { key: 'spaces', label: 'JAAGO Spaces', icon: Mic },
     { key: 'people', label: 'People Directory', icon: Users },
     { key: 'saved', label: 'Saved', icon: Bookmark, count: saved.size || undefined },
     { key: 'drafts', label: 'My Drafts', icon: FileText, count: drafts.length || undefined },
@@ -546,16 +542,6 @@ export default function CommunityPage({
                 )}
               </section>
 
-              {/* Live space */}
-              <section className="nb-block">
-                <h2 className="nb-block__head nb-block__head--yellow">
-                  <Mic size={20} strokeWidth={2.6} /> JAAGO SPACES — {liveSpace.status === 'LIVE' ? 'LIVE NOW' : 'UP NEXT'}
-                </h2>
-                <div className="nb-block__body">
-                  <SpaceCard space={liveSpace} />
-                </div>
-              </section>
-
               {/* Discussions */}
               <section className="nb-block nb-feed" ref={feedRef}>
                 <NewPostsPill posts={pending} onShow={showPending} />
@@ -572,19 +558,6 @@ export default function CommunityPage({
                 </div>
               </section>
             </>
-          )}
-
-          {view === 'spaces' && (
-            <section className="nb-block">
-              <h2 className="nb-block__head nb-block__head--yellow">
-                <Mic size={20} strokeWidth={2.6} /> JAAGO SPACES
-              </h2>
-              <div className="nb-block__body nb-stack">
-                {SPACES.map((s) => (
-                  <SpaceCard key={s.id} space={s} compact />
-                ))}
-              </div>
-            </section>
           )}
 
           {view === 'poll' && (
@@ -752,10 +725,13 @@ export default function CommunityPage({
       </button>
 
       {composerOpen && (
-        <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={publish} onSaveDraft={saveDraft} postsLeft={postsLeft} postLimit={access.limits.posts} repliesLeft={repliesLeft} />
+        <VoicesPortal>
+          <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={publish} onSaveDraft={saveDraft} postsLeft={postsLeft} postLimit={access.limits.posts} repliesLeft={repliesLeft} />
+        </VoicesPortal>
       )}
 
       {loginGate && (
+        <VoicesPortal>
         <div className="nb-modal" role="dialog" aria-modal="true" aria-labelledby="nb-gate-title" onClick={() => setLoginGate(null)}>
           <div className="nb-modal__card nb-gate" onClick={(e) => e.stopPropagation()}>
             <header className="nb-modal__head">
@@ -787,6 +763,7 @@ export default function CommunityPage({
             </footer>
           </div>
         </div>
+        </VoicesPortal>
       )}
 
       {disclaimerOpen && access.level !== 'visitor' && access.level !== 'not-soa' && (

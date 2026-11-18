@@ -145,7 +145,8 @@ export const MIN_OFFLINE_ACTIVITIES = 2;
 /** SOA registration numbers are 10 digits, e.g. 2241016123. */
 export const REG_NO_PATTERN = /^\d{10}$/;
 
-export const isSoaCollege = (college?: string) => Boolean(college && /\b(SOA|ITER|IMS|SUM|IBCS|SNS|SOA-?\s?University)\b/i.test(college));
+export const isSoaCollege = (college?: string) =>
+  Boolean(college && /\b(SOA|ITER|IMS|SUM|IBCS|SNS|IDS|SPS|Siksha|Anusandhan)\b/i.test(college));
 
 export type AccessLevel = 'visitor' | 'not-soa' | 'needs-profile' | 'needs-disclaimer' | 'pending' | 'trusted';
 

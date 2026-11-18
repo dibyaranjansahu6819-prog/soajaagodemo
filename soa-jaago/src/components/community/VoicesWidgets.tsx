@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Mic,
-  Hand,
   ArrowRight,
   ChartBar,
   Clock,
@@ -26,7 +24,6 @@ import {
   type Reply,
   type Discussion,
   type Poll,
-  type Space,
   type DiscussionKind,
   type ThemeKey,
 } from '../../data/communityData';
@@ -109,119 +106,6 @@ export function FilterMenu<T extends string>({
         </ul>
       )}
     </div>
-  );
-}
-
-/* ─────────────────────────── Live Space card ─────────────────────────── */
-
-const REACTIONS = ['👏', '❤️', '👍', '🔥'];
-
-export function SpaceCard({ space, compact = false }: { space: Space; compact?: boolean }) {
-  const [joined, setJoined] = useState(false);
-  const [hand, setHand] = useState(false);
-  const [listeners, setListeners] = useState(space.listeners);
-  const [bursts, setBursts] = useState<{ id: number; emoji: string; x: number }[]>([]);
-  const burstId = useRef(0);
-  const isLive = space.status === 'LIVE';
-  const isEnded = space.status === 'ENDED';
-
-  // Live listener count drifts a little, like a real room
-  useEffect(() => {
-    if (!isLive) return;
-    const t = setInterval(() => {
-      setListeners((n) => Math.max(1, n + Math.round(Math.random() * 4 - 1.6)));
-    }, 2600);
-    return () => clearInterval(t);
-  }, [isLive]);
-
-  const react = (emoji: string) => {
-    const id = ++burstId.current;
-    setBursts((b) => [...b, { id, emoji, x: 10 + Math.random() * 80 }]);
-    setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 1400);
-  };
-
-  const toggleJoin = () => {
-    setJoined((j) => !j);
-    setListeners((n) => n + (joined ? -1 : 1));
-    if (joined) setHand(false);
-  };
-
-  return (
-    <article className={`nb-space is-${space.status.toLowerCase()}${compact ? ' is-compact' : ''}`}>
-      <div className="nb-space__art" aria-hidden="true">
-        <img src="/images/community/spaces-mic.webp" alt="" draggable={false} />
-        {isLive && <span className="nb-space__wave" />}
-      </div>
-
-      <div className="nb-space__body">
-        <div className="nb-space__top">
-          {isLive && (
-            <span className="nb-live-badge">
-              <span className="nb-live-dot" /> LIVE
-            </span>
-          )}
-          {space.status === 'SCHEDULED' && <span className="nb-sched-badge">⏰ SCHEDULED</span>}
-          {isEnded && <span className="nb-ended-badge">ENDED</span>}
-          <span className="nb-space__when">{space.when}</span>
-        </div>
-
-        <h3 className="nb-space__title">“{space.title}”</h3>
-
-        <p className="nb-space__meta">
-          <Mic size={14} /> <strong>Speakers:</strong> {space.speakers.join(' · ')}
-        </p>
-        {!isEnded && space.status !== 'SCHEDULED' && (
-          <p className="nb-space__meta">
-            <Users size={14} /> <strong>{listeners}</strong> listening
-          </p>
-        )}
-
-        {isLive && (
-          <div className="nb-space__actions">
-            <div className="nb-space__reactions">
-              {REACTIONS.map((e) => (
-                <button key={e} type="button" className="nb-react" onClick={() => react(e)} aria-label={`React ${e}`}>
-                  {e}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className={`nb-btn nb-btn--ghost${hand ? ' is-on' : ''}`}
-              onClick={() => setHand((h) => !h)}
-              disabled={!joined}
-              title={joined ? undefined : 'Join the space to raise your hand'}
-            >
-              <Hand size={16} /> {hand ? 'Hand raised' : 'Raise Hand'}
-            </button>
-            <button type="button" className={`nb-btn nb-btn--blue${joined ? ' is-on' : ''}`} onClick={toggleJoin}>
-              {joined ? 'Leave Space' : 'Join Space'} {!joined && <ArrowRight size={16} />}
-            </button>
-          </div>
-        )}
-        {space.status === 'SCHEDULED' && (
-          <div className="nb-space__actions">
-            <button type="button" className={`nb-btn nb-btn--ghost${joined ? ' is-on' : ''}`} onClick={() => setJoined((j) => !j)}>
-              {joined ? '✓ Reminder set' : '🔔 Remind me'}
-            </button>
-          </div>
-        )}
-        {isEnded && (
-          <div className="nb-space__actions">
-            <button type="button" className="nb-btn nb-btn--ghost">
-              📝 Read summary
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Floating reactions */}
-      {bursts.map((b) => (
-        <span key={b.id} className="nb-burst" style={{ left: `${b.x}%` }} aria-hidden="true">
-          {b.emoji}
-        </span>
-      ))}
-    </article>
   );
 }
 

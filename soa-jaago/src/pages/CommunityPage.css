@@ -513,115 +513,27 @@
 }
 
 /* ───────────────────────── Space card ───────────────────────── */
-.nb-space {
-  position: relative;
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: 20px;
-}
 
-.nb-space.is-compact {
-  grid-template-columns: 110px minmax(0, 1fr);
-  padding: 16px;
-  border: var(--nb-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
-  box-shadow: var(--nb-shadow-sm);
-}
 
-.nb-space.is-ended {
-  opacity: 0.78;
-}
 
-.nb-space.is-ended .nb-space__art {
-  filter: grayscale(1);
-}
 
-.nb-space__art {
-  position: relative;
-  display: grid;
-  min-height: 150px;
-  place-items: center;
-  overflow: hidden;
-  border: var(--nb-border);
-  border-radius: 6px;
-  background:
-    radial-gradient(circle, rgba(10, 10, 10, 0.3) 1.4px, transparent 1.8px) 0 0 / 7px 7px,
-    #60a5fa;
-  color: var(--nb-ink);
-}
 
-.nb-space.is-compact .nb-space__art { min-height: 96px; }
 
-.nb-space__art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 55% 45%;
-}
 
 /* Expanding sound rings while LIVE */
-.nb-space__wave {
-  position: absolute;
-  z-index: 1;
-  width: 70px;
-  height: 70px;
-  border: 3px solid var(--nb-line);
-  border-radius: 50%;
-  animation: nbRing 1.8s ease-out infinite;
-}
 
 @keyframes nbRing {
   from { opacity: 0.9; transform: scale(0.8); }
   to { opacity: 0; transform: scale(2); }
 }
 
-.nb-space__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
 
-.nb-space__top .nb-ended-badge { margin-left: 0; }
 
-.nb-space__when {
-  color: color-mix(in srgb, #4b5563 var(--lm), var(--dk-text-2));
-  font-size: 12.5px;
-  font-weight: 700;
-}
 
-.nb-space__title {
-  margin: 10px 0 8px;
-  font-size: clamp(18px, 1.7vw, 22px);
-  font-weight: 900;
-  line-height: 1.25;
-}
 
-.nb-space__meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 4px;
-  font-size: 14px;
-}
 
-.nb-space__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-}
 
-.nb-space__actions .nb-btn--blue { margin-left: auto; }
 
-.nb-space__reactions {
-  display: flex;
-  gap: 6px;
-}
 
 .nb-react {
   display: grid;
@@ -1405,8 +1317,6 @@
     font-size: 13.5px;
   }
 
-  .nb-space { grid-template-columns: 1fr; }
-  .nb-space__art { min-height: 110px; }
 }
 
 @media (max-width: 560px) {
@@ -1419,7 +1329,6 @@
   .nb-alert-dot,
   .nb-live-badge,
   .nb-live-dot,
-  .nb-space__wave,
   .nb-fab::after {
     animation: none;
   }
@@ -1914,3 +1823,16 @@ html.dark .vg-panel.is-pending { background: color-mix(in srgb, #ffde21 10%, var
 html.dark .vg-disc__warn { background: color-mix(in srgb, #ef233c 14%, var(--dk-surface)); }
 html.dark .vg-report__quote { background: color-mix(in srgb, #fff 5%, var(--dk-surface)); }
 html.dark .vg-link, html.dark .vg-privacy summary { color: #93b4ff; }
+
+/* Voices dialogs rendered on <body>: only the theme variables, none of the page chrome */
+.nb-voices.nb-portal, html.dark .nb-voices.nb-portal { min-height: 0; background: none; }
+/* dialog: centred with equal breathing room above and below; the body scrolls if it's tall */
+.nb-modal { padding: clamp(16px, 5vh, 56px) 16px; overflow-y: auto; }
+.nb-modal__card { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * clamp(16px, 5vh, 56px)); margin: auto; overflow: hidden; }
+.nb-modal__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.nb-modal__head, .nb-modal__foot { flex: none; }
+.vg-disc .nb-modal__foot { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .vg-disc .nb-modal__head h3 { font-size: 16px; }
+  .vg-disc .nb-modal__foot .nb-btn { flex: 1 1 auto; justify-content: center; }
+}

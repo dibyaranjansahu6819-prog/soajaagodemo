@@ -193,8 +193,8 @@ export default function PledgeDonate() {
             <Gift size={18} strokeWidth={2.4} />
           </span>
           <span>
-            <strong>First Step:</strong> Take a 10-second pledge to earn your first{' '}
-            <span className="pd-reward-points">+10 JAAGO Score</span>
+            <strong>First Step:</strong> Take a 10-second pledge and{' '}
+            <span className="pd-reward-points">join the movement</span>
           </span>
         </div>
 

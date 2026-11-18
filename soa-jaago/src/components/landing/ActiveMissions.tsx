@@ -70,7 +70,7 @@ export default function ActiveMissions() {
                 overview={m.description}
                 currency=""
                 price={m.volunteers.current}
-                pricePeriod={`/ ${m.volunteers.total} volunteers · +${m.score} pts`}
+                pricePeriod={`/ ${m.volunteers.total} volunteers`}
                 progress={pct}
                 ctaLabel={pct >= 100 ? 'Waitlist' : 'Join Mission'}
                 onBookNow={() => navigate(`/events/${m.id}`)}

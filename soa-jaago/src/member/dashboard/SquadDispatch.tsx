@@ -1,3 +1,4 @@
+import RandomLetterSwap from '../../components/ui/RandomLetterSwap';
 import { useState } from 'react';
 import { MapPin, Clock, Wrench, Info, RotateCcw, ShieldCheck, Backpack, MessageCircle, Check, ChevronDown } from 'lucide-react';
 import type { Mission } from '../../data/mockData';
@@ -10,7 +11,7 @@ const ROLE_KEYS = Object.keys(FIELD_ROLES) as FieldRole[];
 
 /**
  * "Squad Dispatch" — a mission card that stays minimal (title, squad roster with an empty "+ YOU"
- * slot, mobilisation meter, one button). Hovering or focusing it — or tapping "Details" on touch —
+ * slot, mobilisation meter, one button). A photo, the title and one button by default; hovering or focusing it — or tapping "Details" on touch —
  * reveals the full briefing: objective, meet-up, gear, role picker and the 3D flip to the field
  * dossier (route, safety, what to bring).
  */
@@ -51,6 +52,12 @@ export default function SquadDispatch({
       <div className="sq-inner">
         {/* ── front: the briefing ── */}
         <div className="sq-face sq-front" aria-hidden={flipped}>
+          <div className="sq-photo">
+            <img src={mission.image} alt="" loading="lazy" />
+            <span className="sq-photo__tag">
+              <look.icon size={13} /> {mission.pillar}
+            </span>
+          </div>
           <div className="sq-extra">
           <header className="sq-top">
             <span className="sq-code">
@@ -72,6 +79,7 @@ export default function SquadDispatch({
             {mission.title}
           </h3>
           <div className="sq-extra">
+          <div>
           {brief && (
             <p className="sq-obj">
               <b>Objective:</b> {brief.objective}
@@ -91,7 +99,10 @@ export default function SquadDispatch({
             )}
           </ul>
           </div>
+          </div>
 
+          <div className="sq-extra">
+          <div>
           <div className="sq-roster">
             <small>
               Squad roster · {filled} / {total} filled
@@ -130,6 +141,8 @@ export default function SquadDispatch({
               <span className={needed ? '' : 'is-done'}>{needed ? `⏳ ${needed} volunteers needed` : '✓ Squad complete'}</span>
             </div>
           </div>
+          </div>
+          </div>
 
           {isIn ? (
             <div className="sq-joined">
@@ -160,7 +173,7 @@ export default function SquadDispatch({
               </button>
             ) : (
               <button className="sq-cta" onClick={() => onClaim(chosen)}>
-                {full ? 'Join waitlist →' : role ? `Claim spot as ${FIELD_ROLES[chosen].label} →` : 'Claim spot →'}
+                <RandomLetterSwap label={full ? 'Join waitlist →' : role ? `Claim spot as ${FIELD_ROLES[chosen].label} →` : 'Claim spot →'} />
               </button>
             )}
           </footer>

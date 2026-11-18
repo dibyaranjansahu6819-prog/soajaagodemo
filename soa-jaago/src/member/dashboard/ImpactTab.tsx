@@ -17,6 +17,9 @@ const TYPE_ICON: Record<ContributionType, LucideIcon> = {
   campaign: ShieldCheck,
 };
 
+/** Certificate frame colours, badge 2 → 8 (green, gold, blue, purple, silver, red, teal). */
+const CERT_FRAME = ['#2f7d32', '#c99a06', '#2f6fd6', '#9b4fc9', '#8f9aa8', '#d43f3a', '#11867c'];
+
 /** How a contribution becomes "verified" — there are no points, only checked records. */
 const VERIFY_RULES: { label: string; rule: string }[] = [
   { label: 'Missions & events', rule: 'The organiser scans your profile QR on site — it shows on your profile in a few minutes' },
@@ -60,21 +63,20 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
         </div>
       </section>
 
-      <div className="mdp-stats">
+      <div className="mdp-figures">
         {[
           { label: 'Verified hours', value: stats.hours, icon: Clock, tint: '#2563eb' },
           { label: 'Missions & events', value: stats.missions, icon: Compass, tint: '#16a34a' },
           { label: 'Donations verified', value: stats.donations, icon: Gift, tint: '#ea580c' },
           { label: 'Skill contributions', value: stats.skills, icon: Wrench, tint: '#7c3aed' },
         ].map((s) => (
-          <div key={s.label} className="mdp-stat" style={{ ['--tint' as string]: s.tint }}>
-            <span className="mdp-stat__icon">
-              <s.icon size={18} />
-            </span>
+          <div key={s.label} className="mdp-figure" style={{ ['--tint' as string]: s.tint }}>
             <strong>
               <CountUp value={s.value} />
             </strong>
-            <small>{s.label}</small>
+            <small>
+              <s.icon size={14} /> {s.label}
+            </small>
           </div>
         ))}
       </div>
@@ -198,13 +200,13 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
           {TIERS.slice(1).map((tier, i) => {
             const earned = t.index >= i + 1;
             return (
-              <div key={tier.name} className={`mdp-reward ${earned ? 'is-earned' : ''}`} style={{ ['--tier' as string]: tier.color }}>
+              <div key={tier.name} className={`mdp-reward mdp-cert-frame ${earned ? 'is-earned' : ''}`} style={{ ['--tier' as string]: CERT_FRAME[i] ?? tier.color }}>
                 <span className="mdp-reward__medal">{earned ? <Award size={22} /> : <Lock size={18} />}</span>
                 <strong>{tier.reward}</strong>
-                <small>{tier.name}</small>
+                <small>{earned ? 'Earned by you' : tier.name}</small>
                 {earned ? (
                   <button className="mdp-link" onClick={() => ctx.notify('Certificate requested', 'The JAAGO office will email your certificate PDF.')}>
-                    <Download size={13} /> Get certificate
+                    <Download size={14} /> Get certificate
                   </button>
                 ) : (
                   <span className="mdp-reward__lock">Semester {tier.min}</span>

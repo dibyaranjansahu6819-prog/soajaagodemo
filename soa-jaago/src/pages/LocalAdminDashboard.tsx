@@ -226,7 +226,7 @@ export default function LocalAdminDashboard() {
                   <li>
                     Tap <strong>Scan attendance</strong> and point the camera at the code — or type their JAAGO ID.
                   </li>
-                  <li>A green tick means hours and points are credited instantly. Duplicate scans are blocked.</li>
+                  <li>A green tick means the activity is verified on the member’s profile instantly. Duplicate scans are blocked.</li>
                 </ol>
               </AdminCard>
             </div>
@@ -309,7 +309,7 @@ export default function LocalAdminDashboard() {
                   <li key={c.jaagoId}>
                     <b>{c.jaagoId}</b>
                     <span>{c.at}</span>
-                    <span className="as-pill is-green">+{c.points} pts</span>
+                    <span className="as-pill is-green">Verified</span>
                   </li>
                 ))}
               </ul>

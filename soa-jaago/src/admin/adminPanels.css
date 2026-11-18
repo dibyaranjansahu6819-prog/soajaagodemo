@@ -71,3 +71,17 @@
 .ap-vid-list img { width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
 .ap-vid-list strong { display: block; color: #0f172a; font-size: 14px; }
 .ap-vid-list span { color: #64748b; font-size: 12.5px; }
+
+/* ═══ Trust & vouch chain ═══ */
+.ap-status.is-bad { background: #fef2f2; color: #b91c1c; }
+.tm-hint { margin: -4px 0 0; font-size: 13px; line-height: 1.5; color: #64748b; }
+.tm-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tm-search { flex-direction: row !important; align-items: center; gap: 8px !important; padding: 0 10px; border: 1.5px solid #e2e8f0; border-radius: 10px; color: #94a3b8; }
+.tm-search input { border: 0 !important; box-shadow: none !important; padding: 8px 0 !important; width: 200px; }
+.tm-chainrow td { background: #f8fafc; }
+.tm-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 4px 0; list-style: none; font-size: 12.5px; }
+.tm-chain li { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; }
+.tm-chain li small { color: #94a3b8; }
+.tm-chain li:not(:last-child)::after { content: '→'; margin-left: 6px; color: #94a3b8; }
+.tm-chain li.is-root { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+@media (max-width: 1000px) { .ap-grid { grid-template-columns: 1fr; } .ap-stats { grid-template-columns: 1fr; } }

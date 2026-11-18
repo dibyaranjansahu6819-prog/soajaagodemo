@@ -185,16 +185,17 @@ diagonal stripes, halftone). All styles in `pages/CommunityPage.css` under `.nb-
 | Threads (v3) | click any post → **`community/ThreadView`**: sticky back bar, full post, reply composer, **nested replies with thread lines**; every reply has upvote + Reply (inline composer) + show/hide children. Data: `data/communityThreads.ts` (`THREADS`, `addReply`, `countReplies`). URL `?post=<id>` (landing spotlight deep-links straight into the thread) |
 | Live poll (v3) | floating **poll notice** card (top-right, bottom on mobile) until the member votes or dismisses it; sidebar Poll item keeps its red blink |
 | Masthead | tilted **JAAGO VOICES** logo block, tagline, plain white search (filters posts live), halftone photo (`public/images/header.png` — watermark removed by trimming the bottom text strip). Cover banner + search-bar image were removed as too cluttered (`jaago-voices-cover.webp` deleted 2026-11-15) |
-| Left sidebar | Home · JAAGO Spaces · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
-| Home | Official Updates (collapsible) → **JAAGO Spaces — LIVE NOW** card (pop-art mic art `spaces-mic.webp`) (pulsing LIVE badge, sound rings, live listener count, emoji reactions that float up, Raise Hand, Join/Leave) → **Community Discussions** |
+| Left sidebar | Home · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
+| Home | Official Updates (collapsible) → **Community Discussions** |
 | Discussion filters | exactly **two dropdown buttons**: **Sort** (Trending / Latest / Popular / Most Viewed) and **Theme** (All + 8 pillars) |
 | Post row | ▲/▼ votes, type + theme flairs, ✓ RESOLVED, author/org/badge/time, expandable body + reply box, Save / Share / Report, views |
 | Poll view | LIVE and ENDED polls; pick → **Vote Now** → bars animate, "your vote" tag; ENDED shows 👑 winner |
-| Spaces view | LIVE / SCHEDULED (Remind me) / ENDED (greyed, Read summary) |
 | FAB | **Create Post** (bottom-right) with a shine sweep every 3 s → neo-brutal composer (type, theme, title, details) → Publish or Save draft |
 
-Widgets live in `components/community/VoicesWidgets.tsx`: `FilterMenu`, `SpaceCard`, `PollCard`, `PostRow`, `CreatePostModal`.
-Access UI lives in `components/community/VoicesGate.tsx`: `VoicesDisclaimer`, `VoicesAccessPanel`, `ReportDialog`.
+Widgets live in `components/community/VoicesWidgets.tsx`: `FilterMenu`, `PollCard`, `PostRow`, `CreatePostModal`.
+Access UI lives in `components/community/VoicesGate.tsx`: `VoicesDisclaimer`, `VoicesAccessPanel`, `ReportDialog`, `VoicesPortal`.
+
+All Voices dialogs (disclaimer, report, composer, sign-in prompt) render through `VoicesPortal` on `<body>`. Inside the member dashboard the page sits in an animated container that would otherwise trap the overlay mid-page. On `<body>` the dialog is centred on the screen with equal space above and below (5% of the screen height), and a long body scrolls inside the dialog.
 
 ### 7.1 Who can read, post and reply
 
@@ -210,7 +211,12 @@ Jaago Voices is an **open discussion board on topics and events for the SOA JAAG
 
 The public `/community` page is always read-only. Posting and replying happen only inside the member dashboard.
 
-**Who sees the disclaimer:** only signed-in SOA student members who open Voices in the member dashboard and could post or reply under these rules. Visitors and the public `/community` page never see it; they can only read. Signed-in members who aren't SOA students don't see it either; they can read and report.
+**Who sees the disclaimer:** signed-in SOA student members who open **Community** in the member dashboard, which are the members who can post or reply under these rules.
+
+- It opens **every time** they open Community, centred on the screen with its three boxes unticked. *Just read for now* closes it.
+- Posting stays locked until they agree once. The agreement is stored, and future visits still show the reminder.
+- Visitors and the public `/community` page never see it; they can only read.
+- Signed-in members who aren't SOA students don't see it either; they can read and report. The SOA check matches SOA, ITER, IMS, SUM, IBCS, SNS, IDS, SPS, Siksha or Anusandhan in the college name.
 
 **To become trusted (all of these):**
 1. **Disclaimer accepted.** It is shown the first time an eligible member opens Voices. The member ticks three boxes: the Community Guidelines (harmful activity can be penalised), the Privacy Policy, and *"my posts, replies and vouches are recorded against my JAAGO ID"*.
@@ -245,6 +251,17 @@ Groups (Creative Crew, Green Odisha, …) turned Voices into a set of side chat 
 
 Discussions are now one feed, filtered by **Theme** (the 8 pillars). Team coordination happens in each squad's WhatsApp group, which the squad lead shares after a member claims a spot.
 
+### 7.4b Why JAAGO Spaces were removed
+
+JAAGO Spaces were live audio rooms with hosts, speakers, listeners, Raise Hand and reactions. They were removed for the same reasons as Groups:
+
+- **They are live chat.** Voices is an open discussion board on topics and events, not a place for real-time talk.
+- **They can't be moderated after the fact.** A post or reply can be reported and reviewed in the admin queue. A live room can't, and someone would have to watch every room while it runs.
+- **They need extra infrastructure.** That means real-time presence, audio hosting, scheduling and recordings, all for a small core team.
+- **They sidestep the posting rules.** The 3 posts and 20 replies a day, the trust requirement and the vouch chain all apply to written posts. A live room would get around them.
+
+Club meetings and talks are announced as events, and the discussion continues in a Voices thread. There is no `voices_spaces` table in production.
+
 ### 7.5 Backend logic (production)
 
 The browser copy in `member/communityAccess.ts` only shapes the UI. **Every rule must be enforced on the server.**
@@ -263,7 +280,7 @@ The browser copy in `member/communityAccess.ts` only shapes the UI. **Every rule
 Posts are also screened by AI moderation (Perspective API or Gemini Flash) before they go live. An item with many reports can be auto-hidden until an admin reviews it.
 
 The demo admin queue is sample data (`AI_FLAGGED_POSTS` in `data/mockData.ts`). The admin portal runs on a different origin from the site, so it cannot read the site's `localStorage` reports; in production both read the `voice_reports` table.
-Data: `data/communityData.ts` (`DISCUSSIONS`, `SPACES`, `POLLS`, `OFFICIAL_UPDATES`, `PEOPLE`, `COMMUNITY_GUIDELINES`, helpers `trendingScore`, `spotlightDiscussions`, `timeAgo`).
+Data: `data/communityData.ts` (`DISCUSSIONS`, `POLLS`, `OFFICIAL_UPDATES`, `PEOPLE`, `COMMUNITY_GUIDELINES`, helpers `trendingScore`, `spotlightDiscussions`, `timeAgo`).
 
 ---
 
@@ -292,7 +309,6 @@ Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → 
 | `EVENTS`, `MISSIONS` | `events`, `missions` (+ RLS) |
 | `LEGENDS`, `DEMO_MEMBERS` | `profiles` (semester, semester badge, events attended) |
 | `DISCUSSIONS` | `voices_posts` (+ `voices_votes` unique per user/post, `voices_reports`) |
-| `SPACES` | `voices_spaces` (Realtime presence for listeners) |
 | `POLLS` | `voices_polls`, `voices_poll_votes` |
 | pending pledge (`localStorage`) | on login → insert into `pledges`, award +10 via Edge Function |
 | `GLOBAL_STATS` | materialised view for landing counters |
@@ -365,7 +381,32 @@ The welcome card and My Impact show events attended against a goal for the membe
 
 ### 12.4 Mission cards
 
-By default a squad card shows only the mission title, the squad roster (with the "+ YOU" slot), the mobilisation bar and one button: **Claim spot** or **Join waitlist**. Hovering or focusing the card shows the full briefing: objective, meet-up, gear, role picker and the flip to the dossier. On touch screens a **Details** button does the same. The old "Awakens … petal (+pts)" chip was removed.
+By default a squad card shows only the mission **photo** (with its pillar tag), the **title** and one button: **Claim spot** or **Join waitlist**.
+
+Hovering or focusing the card **enlarges it slightly** and shows the full briefing:
+
+- the mission code and status, and the flip to the dossier;
+- the objective, meet-up, time and gear;
+- the squad roster with the "+ YOU" slot;
+- the mobilisation meter and checklist;
+- the role picker.
+
+On touch screens a **Details** button does the same. The cards in a row keep their own height, so only the hovered card grows. The old "Awakens … petal (+pts)" chip was removed.
+
+### 12.6 Dashboard look and interactions
+
+- **Navbar:** the letter-swap navbar uses `components/ui/RandomLetterSwap.tsx`. On hover, each letter slides up in a random order and a copy rises from below (25 ms stagger, springy 0.6 s). It also plays once on click or tap. A pill slides to the active tab.
+- **Same letter swap elsewhere:**
+  - in **Get involved**: the type tabs, the mission buttons and the field-dispatch buttons.
+  - The landing page keeps its original pill navbar, with no letter swap.
+- **Welcome card:** it tilts gently toward the pointer (max 2.5°), with the scorecard raised in 3D.
+- **Impact mandala:**
+  - The heading and sub-heading sit outside the card on the background, like *On-ground missions*, so the card starts at the lotus.
+  - The card is a light-orange Magic Bento card: spotlight, edge glow, glare and tilt (max 3°), with a 🌍 badge in the top-right corner.
+- **My Impact:**
+  - The four figures (hours, missions & events, donations, skills) are plain coloured text with a thin accent bar, not boxes.
+  - Rewards are certificate frames: a double border in the frame colour (green, gold, blue, purple, silver, red, teal) with gold filigree corners.
+  - Earned certificates show a filled medal, *Earned by you* and **Get certificate**. Locked ones show a lock, the badge name and its semester.
 
 ### 12.5 Sub-heading colour
 
@@ -385,9 +426,31 @@ Sub-headings that sit directly on the moving sand-wave background (page and sect
 
 | Role | Login (demo) | Workspace |
 |---|---|---|
-| **Main admin** | `main@soajaago.com` / `Main@2026` + **reCAPTCHA** (face verification removed) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, AI-flagged content, local admin requests, hall of fame, analytics), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
+| **Main admin** | `main@soajaago.com` / `Main@2026` + **reCAPTCHA** (face verification removed) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, **Voices report queue**, local admin requests, honour wall, analytics), **Trust & vouch chain** (`TrustManager`), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
 | **Local admin — attendance team** | `attendance@soajaago.com` / `Scan@2026` | `LocalAdminDashboard` → **Scan Attendance** (`AttendanceScanner`: camera + `BarcodeDetector` where supported, manual JAAGO-ID entry everywhere, duplicate guard, live check-in list) · Settings |
 | **Local admin — event team** | `events@soajaago.com` / `Event@2026` | `LocalAdminDashboard` → **Hero Poster Updates** (poster JPG/PNG ≤ 5 MB, headline, description, LIVE/Upcoming, button label, date, time, venue, contact, live hero preview) → sent to main admin for approval · My Requests · Settings |
+
+### 13.1 What the admin portal follows from the member rules
+
+- **Voices report queue:** reported posts and replies, **most-reported first**. Each row shows:
+  - the number of reports and whether it's a post or a reply;
+  - the author's JAAGO ID and **who vouched for them**;
+  - the content, the reason and any AI score.
+  *Keep* clears the reports. *Remove & mute* takes the item down, mutes the author and flags the voucher to be contacted. The header repeats the daily limits: 3 posts and 20 replies for members, 10 and 100 for admins.
+- **Trust & vouch chain** (`src/admin/TrustManager.tsx`):
+  - Shows how many members are trusted, how many are waiting on activities or a vouch, and how many the main admin added.
+  - **Add a trusted member** by JAAGO ID. Only the main admin can do this; it's for the founding bearers.
+  - A list of every vouch record, searchable, with offline activities (x / 2) and status.
+  - Per row: **show the chain** (member → voucher → … → main admin), **contact the voucher**, and **revoke trust**. Revoking also flags the voucher.
+  - The records are sample data; production reads the `trust` table (§7.5).
+- **Members & volunteers:** semester badge (`badgeFor`), events attended, verified hours and Voices access (trusted or read only). There are **no points, score or "+50 bonus" actions**.
+- **Attendance scans** (attendance team) mark the member present and record a **verified activity**. It counts towards events attended and the 2 offline activities Voices needs. There are no points.
+- **Donations, missions, honour wall:** they confirm verification without awarding points. The honour wall's "900+ JAAGO Score" rule was removed, and inductees show verified hours.
+- Confirmations appear as a small toast in the corner instead of browser `alert()` pop-ups.
+
+### 13.2 `admin` branch
+
+The `admin` branch has the main project plus `admin-portal-standalone/`, a self-contained copy of the portal (its own `package.json`, `npm run dev` on :5174). Whenever the admin changes on `main`, merge `main` into `admin` and copy `soa-jaago/src/admin`, the admin pages, `context`, `data` and the shared member modules the portal imports into the standalone folder.
 
 Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), reCAPTCHA token verified server-side (set `VITE_RECAPTCHA_SITE_KEY`; without it a demo check box is shown); never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and records the verified activity.
 
@@ -417,6 +480,27 @@ The admin portal stays light.
 ---
 
 ## Changelog
+
+### 2026-11-18
+- **Jaago Voices:**
+  - JAAGO Spaces removed (§7.4b).
+  - All dialogs now render on `<body>`, centred with equal space above and below.
+- **Member dashboard:**
+  - Letter-swap navbar; the same effect in Get involved and on the landing navbar.
+  - Welcome card tilts.
+  - The mandala is a light-orange Magic Bento card with its heading outside.
+  - Mission cards show a photo, the title and one button, and enlarge on hover with the full briefing.
+  - My Impact figures are plain text, and rewards are framed certificates.
+- **Events page:** live and upcoming sample dates are now relative to today.
+- **Landing:** the original pill navbar is back (no letter swap there).
+- **Disclaimer:** it shows every time a member opens Community in the dashboard, with unticked boxes.
+- **Admin portal:**
+  - New **Trust & vouch chain** screen; **Voices report queue** renamed and explained.
+  - The members table shows semester badges, events and Voices access, with no points.
+  - Attendance scans record verified activities instead of points.
+  - The honour wall drops the score rule.
+  - Toasts replace browser alerts.
+- **JAAGO score removal finished:** no score, points or score leaderboard is left on the member site or in the admin portal (§12.1, §13.1). Game points exist only inside the Learn & Act game leaderboard (§12.3).
 
 ### 2026-11-17
 - **Jaago Voices:**

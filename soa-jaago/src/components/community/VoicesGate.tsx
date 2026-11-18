@@ -1,7 +1,18 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldCheck, ShieldAlert, X, Check, Circle, UserRoundCheck, QrCode, Flag, Lock } from 'lucide-react';
 import { MIN_OFFLINE_ACTIVITIES, REPORT_REASONS, type CommunityAccess } from '../../member/communityAccess';
 import type { MemberProfile } from '../../member/memberAuth';
+
+/**
+ * Renders a Voices dialog on <body>. Inside the member dashboard the page sits in an animated
+ * container, which would trap a position:fixed overlay mid-page; on <body> it always centres on
+ * the screen. The wrapper re-supplies the Voices theme variables.
+ */
+export function VoicesPortal({ children }: { children: ReactNode }) {
+  return createPortal(<div className="nb-voices nb-portal">{children}</div>, document.body);
+}
 
 /** Shown the first time a member opens Jaago Voices — three boxes to tick before taking part. */
 export function VoicesDisclaimer({ onAccept, onClose }: { onAccept: () => void; onClose: () => void }) {
@@ -10,6 +21,7 @@ export function VoicesDisclaimer({ onAccept, onClose }: { onAccept: () => void; 
   const [tracking, setTracking] = useState(false);
   const ok = rules && privacy && tracking;
   return (
+    <VoicesPortal>
     <div className="nb-modal" role="dialog" aria-modal="true" aria-labelledby="vg-disc-title">
       <div className="nb-modal__card vg-disc">
         <header className="nb-modal__head">
@@ -71,6 +83,7 @@ export function VoicesDisclaimer({ onAccept, onClose }: { onAccept: () => void; 
         </footer>
       </div>
     </div>
+    </VoicesPortal>
   );
 }
 
@@ -187,6 +200,7 @@ export interface ReportTarget {
 export function ReportDialog({ target, onSubmit, onClose }: { target: ReportTarget; onSubmit: (reason: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
   return (
+    <VoicesPortal>
     <div className="nb-modal" role="dialog" aria-modal="true" aria-labelledby="vg-rep-title" onClick={onClose}>
       <div className="nb-modal__card vg-report" onClick={(e) => e.stopPropagation()}>
         <header className="nb-modal__head">
@@ -223,5 +237,6 @@ export function ReportDialog({ target, onSubmit, onClose }: { target: ReportTarg
         </footer>
       </div>
     </div>
+    </VoicesPortal>
   );
 }

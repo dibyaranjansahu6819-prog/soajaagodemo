@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { applyTilt, resetTilt } from '../../lib/tilt';
 
-const REVEAL = '.mdp-card, .mdp-stat, .mdp-tile, .mdp-ready';
+const REVEAL = '.mdp-card, .mdp-stat, .mdp-figure, .mdp-tile, .mdp-ready';
 /** Cards that tilt toward the pointer (small, edge-weighted angles — calm in the centre). */
-const TILT = '.mdp-tile, .mdp-stat, .mdp-mission, .mdp-event, .mdp-skill, .tr-card, .ta-card, .mdp-path, .mdx-idcard';
+const TILT = '.mdp-welcome, .mdp-tile, .mdp-stat, .mdp-mission, .mdp-event, .mdp-skill, .tr-card, .ta-card, .mdp-path, .mdx-idcard';
 
 /**
  * Dashboard-wide polish, applied to the current tab's <main>:
@@ -67,7 +67,9 @@ export function useDashboardFx(main: RefObject<HTMLElement | null>, top: RefObje
       const tiltEl = target?.closest?.(TILT) as HTMLElement | null;
       if (tiltEl !== tilted) release();
       if (!tiltEl) return;
-      applyTilt(tiltEl, ev.clientX, ev.clientY, calm ? 2.5 : 5);
+      // big cards can ask for less tilt with data-tilt-max
+      const max = Number(tiltEl.dataset.tiltMax) || 5;
+      applyTilt(tiltEl, ev.clientX, ev.clientY, calm ? max / 2 : max);
       tiltEl.classList.add('is-tilting');
       tilted = tiltEl;
     };
