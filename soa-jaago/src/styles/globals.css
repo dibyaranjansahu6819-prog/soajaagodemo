@@ -30,8 +30,8 @@
   --border-light: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-line));
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Spacing */
   --space-1: 4px;
@@ -354,3 +354,49 @@ input, textarea, select {
     padding: 0 var(--space-4);
   }
 }
+
+/* Phones: the demo badge shrinks to a small tag that ignores taps, sitting bottom-left just above
+   the dashboard's bottom tab bar, so it never covers tabs, headers or the "New post" button. */
+@media (max-width: 760px) {
+  .demo-banner {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 72px);
+    left: 4px;
+    right: auto;
+    padding: 2px 8px;
+    font-size: 10px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+}
+
+/* ── Touch targets (frontend-doctor: ≥44×44px on touch screens) ──
+   Only the size of the tap area grows; the visual design is unchanged on desktop. */
+@media (pointer: coarse), (max-width: 760px) {
+  .jf-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .navbar-icon-btn { min-width: 44px; min-height: 44px; }
+  .pd-arrow { min-width: 44px; min-height: 44px; }
+  .pd-like-btn { min-height: 44px; }
+  .hero-curiosity,
+  .hof-view-all,
+  .section-link,
+  .sg-driftwall__view-all,
+  .jaago-community-view-all { display: inline-flex; align-items: center; min-height: 44px; }
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+}
+
+/* ── Next.js route shells: loading skeleton for client-only routes and the 404 page ── */
+.route-skeleton { min-height: 100dvh; background: color-mix(in srgb, #fff8f1 var(--lm, 100%), #0b1220); }
+.route-skeleton__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.route-skeleton__bar { height: 60px; border-bottom: 1px solid rgba(148, 163, 184, 0.25); background: rgba(255, 255, 255, 0.5); }
+.route-skeleton__body { display: grid; gap: 18px; max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 24px); }
+.route-skeleton__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; }
+.route-skeleton__block { height: 180px; border-radius: 22px; background: linear-gradient(90deg, rgba(148, 163, 184, 0.14), rgba(148, 163, 184, 0.24), rgba(148, 163, 184, 0.14)); background-size: 200% 100%; animation: routeShimmer 1.4s ease-in-out infinite; }
+.route-skeleton__block.is-hero { height: clamp(220px, 40vw, 320px); }
+@keyframes routeShimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .route-skeleton__block { animation: none; } }
+
+.route-404 { display: grid; place-items: center; align-content: center; gap: 12px; min-height: 100dvh; padding: 24px 16px; text-align: center; }
+.route-404 h1 { font-size: clamp(1.75rem, 1.2rem + 2.5vw, 2.75rem); }
+.route-404__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.route-404__links .btn { min-height: 44px; }

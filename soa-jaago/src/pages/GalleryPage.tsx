@@ -1,3 +1,4 @@
+'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, Images, CalendarDays } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';

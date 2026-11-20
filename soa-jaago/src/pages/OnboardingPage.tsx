@@ -1,3 +1,4 @@
+'use client';
 // SOA JAAGO — first-time member onboarding (asked once, right after Google sign-in).
 // Only the essentials; everything else is optional and completed later from the
 // profile (which earns +10 JAAGO score when 100% complete).

@@ -1,3 +1,4 @@
+'use client';
 import { useState } from 'react';
 import { ArrowUpRight, CalendarDays, Tag } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';

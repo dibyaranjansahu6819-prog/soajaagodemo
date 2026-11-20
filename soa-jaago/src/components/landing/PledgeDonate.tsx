@@ -216,15 +216,15 @@ export default function PledgeDonate() {
                 </div>
                 <div className="pd-social-proof">
                   <div className="pd-facepile" aria-hidden="true">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50&h=50&fit=crop&crop=face"
                       alt="Pledger avatar"
                     />
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face"
                       alt="Pledger avatar"
                     />
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=50&h=50&fit=crop&crop=face"
                       alt="Pledger avatar"
                     />
@@ -272,7 +272,7 @@ export default function PledgeDonate() {
                         {/* User Identity Row */}
                         <div className="pd-card-user">
                           <div className="pd-avatar-wrapper">
-                            <img src={p.avatar} alt={p.name} className="pd-pledge__avatar" />
+                            <img loading="lazy" decoding="async" src={p.avatar} alt={p.name} className="pd-pledge__avatar" />
                             <CheckCircle2 size={13} className="pd-verified-badge" />
                           </div>
                           <div className="pd-user-info">

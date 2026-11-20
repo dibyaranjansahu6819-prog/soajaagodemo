@@ -214,3 +214,7 @@ html.dark .hero-perspective-fog {
 html.dark .hero-perspective-side-fades {
   background: linear-gradient(90deg, #0b1220 0%, rgba(11, 18, 32, 0.45) 6%, transparent 16%, transparent 84%, rgba(11, 18, 32, 0.45) 94%, #0b1220 100%);
 }
+
+/* Added after the page is idle (lazyClient whenIdle): fade in rather than pop */
+.hero-perspective-viewport { animation: heroWallIn 0.9s ease-out both; }
+@keyframes heroWallIn { from { opacity: 0; } to { opacity: 1; } }

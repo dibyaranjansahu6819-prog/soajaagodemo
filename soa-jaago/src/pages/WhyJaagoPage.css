@@ -6,8 +6,8 @@
   --wj-muted: rgba(226, 232, 240, 0.72);
   --wj-accent: #f97316;
   --wj-blue: #60a5fa;
-  --wj-display: 'Archivo Black', 'Inter', Impact, sans-serif;
-  --wj-serif: 'Playfair Display', Georgia, serif;
+  --wj-display: var(--font-archivo-black, 'Archivo Black'), 'Inter', Impact, sans-serif;
+  --wj-serif: var(--font-playfair, 'Playfair Display'), Georgia, serif;
   /* clip (not hidden) so position: sticky in "The Reality" keeps working */
   overflow-x: clip;
   position: relative;

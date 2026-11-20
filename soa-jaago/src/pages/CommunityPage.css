@@ -16,13 +16,13 @@
   --nb-border: 3px solid var(--nb-line);
   --nb-shadow: 5px 5px 0 var(--nb-shade);
   --nb-shadow-sm: 3px 3px 0 var(--nb-shade);
-  --nb-display: 'Archivo Black', 'Inter', Impact, sans-serif;
+  --nb-display: var(--font-archivo-black, 'Archivo Black'), 'Inter', Impact, sans-serif;
   min-height: 100vh;
   background:
     radial-gradient(circle at 1px 1px, rgba(10, 10, 10, 0.08) 1px, transparent 0) 0 0 / 22px 22px,
     color-mix(in srgb, #faf7ef var(--lm), var(--dk-well));
   color: var(--nb-ink);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-inter, 'Inter'), system-ui, sans-serif;
 }
 
 /* Hide the floating demo badge here so the Create Post FAB owns the corner */
@@ -831,7 +831,7 @@
 
 .nb-poll-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 22px;
 }
 
@@ -1299,10 +1299,12 @@
 
   .nb-layout,
   .nb-layout:not(:has(.nb-rail)) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .nb-side { position: static; }
+  .nb-side,
+  .nb-main { min-width: 0; }
 
   .nb-side nav {
     flex-direction: row;
@@ -1591,7 +1593,7 @@ body.nb-chrome-hidden .nb-side { top: 20px; }
 }
 @media (max-width: 900px) {
   .nb-layout,
-  .nb-layout:not(:has(.nb-rail)) { grid-template-columns: 1fr; }
+  .nb-layout:not(:has(.nb-rail)) { grid-template-columns: minmax(0, 1fr); }
   .nb-poll-notice { top: 76px; }
 }
 @media (max-width: 560px) {

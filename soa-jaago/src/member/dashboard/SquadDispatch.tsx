@@ -113,8 +113,8 @@ export default function SquadDispatch({
               ))}
               {filled > faces.length + 1 && <span className="sq-more">+{filled - faces.length - (isIn ? 1 : 0)}</span>}
               <span className={`sq-you${isIn ? ' is-taken' : ''}`}>
-                {isIn ? <img src={avatar} alt="You" /> : <em>+ YOU</em>}
-                {!isIn && <img className="sq-you__ghost" src={avatar} alt="" />}
+                {isIn ? <img loading="lazy" decoding="async" src={avatar} alt="You" /> : <em>+ YOU</em>}
+                {!isIn && <img loading="lazy" decoding="async" className="sq-you__ghost" src={avatar} alt="" />}
               </span>
             </div>
             {brief && (

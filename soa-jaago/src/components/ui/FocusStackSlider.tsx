@@ -129,7 +129,7 @@ export default function FocusStackSlider({
               aria-label={pos === 0 ? `${s.title} (current)` : `Show ${s.title}`}
               onClick={() => pos !== 0 && go(i)}
             >
-              <img src={s.image} alt="" draggable={false} loading={Math.abs(pos) <= 1 ? 'eager' : 'lazy'} />
+              <img src={s.image} alt="" draggable={false} loading={Math.abs(pos) <= 1 ? 'eager' : 'lazy'} fetchPriority={pos === 0 ? 'high' : 'auto'} decoding={pos === 0 ? 'sync' : 'async'} />
               <span className="fstack__shade" aria-hidden="true" />
               {s.status && (
                 <span className={`fstack__badge is-${s.status.toLowerCase()}`}>

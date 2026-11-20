@@ -378,250 +378,292 @@ export default function ShaderWaves({
     gl.linkProgram(program)
     gl.deleteShader(vertexShader)
     gl.deleteShader(fragmentShader)
-    gl.useProgram(program)
-
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    )
-    const loc = gl.getAttribLocation(program, "a_position")
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-
-    const uni = {
-      colors: gl.getUniformLocation(program, "u_colors"),
-      scene: gl.getUniformLocation(program, "u_scene"),
-      shape: gl.getUniformLocation(program, "u_shape"),
-      surface: gl.getUniformLocation(program, "u_surface"),
-      finish: gl.getUniformLocation(program, "u_finish"),
-      transform: gl.getUniformLocation(program, "u_transform"),
-      space: gl.getUniformLocation(program, "u_space"),
-      cursor: gl.getUniformLocation(program, "u_cursor"),
+    // Shader compile/link can take a long, blocking moment on slow devices (and on software WebGL).
+    // Where the browser supports KHR_parallel_shader_compile, it compiles in the background and we
+    // poll once per frame until the program is ready, so the page stays responsive meanwhile.
+    // Without the extension, setup continues immediately exactly as before.
+    const parallel = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null
+    let cancelled = false
+    let pollRaf = 0
+    let teardown: (() => void) | undefined
+    const begin = () => {
+      if (!cancelled) teardown = run()
     }
-    gl.uniform3fv(uni.colors, new Float32Array(UNIFORMS.colors.flat()))
-    gl.uniform4f(
-      uni.shape,
-      UNIFORMS.scale,
-      UNIFORMS.intensity,
-      UNIFORMS.paramA,
-      UNIFORMS.warp,
-    )
-    gl.uniform4f(
-      uni.surface,
-      UNIFORMS.detail,
-      UNIFORMS.contrast,
-      UNIFORMS.brightness,
-      UNIFORMS.saturation,
-    )
-    gl.uniform4f(
-      uni.finish,
-      UNIFORMS.hue,
-      UNIFORMS.vignette,
-      UNIFORMS.blur,
-      UNIFORMS.grain,
-    )
-    gl.uniform4f(
-      uni.transform,
-      UNIFORMS.seed,
-      UNIFORMS.rotate,
-      UNIFORMS.drift,
-      UNIFORMS.oklab,
-    )
-    gl.uniform4f(
-      uni.cursor,
-      0,
-      UNIFORMS.cursorEffect,
-      UNIFORMS.cursorStrength,
-      UNIFORMS.cursorRadius,
-    )
+    if (parallel) {
+      const poll = () => {
+        if (cancelled) return
+        if (gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) begin()
+        else pollRaf = requestAnimationFrame(poll)
+      }
+      poll()
+    } else {
+      begin()
+    }
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(pollRaf)
+      if (teardown) teardown()
+      else gl.deleteProgram(program)
+    }
 
-    let targetX = 0
-    let targetY = 0
-    let targetPresence = 0
-    let mouseX = 0
-    let mouseY = 0
-    let cursorPresence = 0
-    let pointerKnown = false
-    let pointerClientX = 0
-    let pointerClientY = 0
-    let bounds = canvas.getBoundingClientRect()
-    let raf = 0
-    let lastNow: number | null = null
-    let visible = document.visibilityState === "visible"
-    let inView = true
-    let disposed = false
-    const start = performance.now()
-    const timeAnimated = Math.abs(UNIFORMS.timeScale) > 0.0001
+    function run() {
+      gl.useProgram(program)
 
-    const resizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const rawWidth = Math.max(1, Math.round(bounds.width * dpr))
-      const rawHeight = Math.max(1, Math.round(bounds.height * dpr))
-      const pixelScale = Math.min(
-        1,
-        Math.sqrt(2_000_000 / Math.max(1, rawWidth * rawHeight)),
+      const buf = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW,
       )
-      const width = Math.max(1, Math.round(rawWidth * pixelScale))
-      const height = Math.max(1, Math.round(rawHeight * pixelScale))
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-        gl.viewport(0, 0, width, height)
-      }
-    }
+      const loc = gl.getAttribLocation(program, "a_position")
+      gl.enableVertexAttribArray(loc)
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
 
-    function requestRender() {
-      if (!disposed && visible && inView && raf === 0) {
-        raf = requestAnimationFrame(render)
+      const uni = {
+        colors: gl.getUniformLocation(program, "u_colors"),
+        scene: gl.getUniformLocation(program, "u_scene"),
+        shape: gl.getUniformLocation(program, "u_shape"),
+        surface: gl.getUniformLocation(program, "u_surface"),
+        finish: gl.getUniformLocation(program, "u_finish"),
+        transform: gl.getUniformLocation(program, "u_transform"),
+        space: gl.getUniformLocation(program, "u_space"),
+        cursor: gl.getUniformLocation(program, "u_cursor"),
       }
-    }
-
-    const updatePointerTarget = () => {
-      if (!pointerKnown) return
-      if (bounds.width === 0 || bounds.height === 0) return
-      const inside =
-        pointerClientX >= bounds.left &&
-        pointerClientX <= bounds.right &&
-        pointerClientY >= bounds.top &&
-        pointerClientY <= bounds.bottom
-      if (!inside) {
-        targetPresence = 0
-        requestRender()
-        return
-      }
-      const nextX = ((pointerClientX - bounds.left) / bounds.width) * 2 - 1
-      const nextY = -(((pointerClientY - bounds.top) / bounds.height) * 2 - 1)
-      if (targetPresence === 0 && cursorPresence < 0.01) {
-        mouseX = nextX
-        mouseY = nextY
-      }
-      targetX = nextX
-      targetY = nextY
-      targetPresence = 1
-      requestRender()
-    }
-    const onPointerMove = (event: PointerEvent) => {
-      pointerKnown = true
-      pointerClientX = event.clientX
-      pointerClientY = event.clientY
-      bounds = canvas.getBoundingClientRect()
-      updatePointerTarget()
-    }
-    const onPointerLeave = () => {
-      pointerKnown = false
-      targetPresence = 0
-      requestRender()
-    }
-    const updateLayout = () => {
-      bounds = canvas.getBoundingClientRect()
-      resizeCanvas()
-      updatePointerTarget()
-      requestRender()
-    }
-    window.addEventListener("resize", updateLayout)
-    if (UNIFORMS.cursorEnabled) {
-      window.addEventListener("pointermove", onPointerMove, { passive: true })
-      window.addEventListener("pointercancel", onPointerLeave)
-      window.addEventListener("scroll", updateLayout, true)
-      window.addEventListener("blur", onPointerLeave)
-      document.documentElement.addEventListener("pointerleave", onPointerLeave)
-    }
-
-    const resizeObserver = new ResizeObserver(updateLayout)
-    resizeObserver.observe(canvas)
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      inView = entry?.isIntersecting ?? true
-      if (inView) requestRender()
-      else if (raf !== 0) {
-        cancelAnimationFrame(raf)
-        raf = 0
-        lastNow = null
-      }
-    })
-    intersectionObserver.observe(canvas)
-    const onVisibilityChange = () => {
-      visible = document.visibilityState === "visible"
-      if (visible) requestRender()
-      else if (raf !== 0) {
-        cancelAnimationFrame(raf)
-        raf = 0
-        lastNow = null
-      }
-    }
-    document.addEventListener("visibilitychange", onVisibilityChange)
-
-    function render(now: number) {
-      raf = 0
-      if (disposed || !visible || !inView) return
-      const dt = lastNow === null ? 0 : Math.min((now - lastNow) / 1000, 0.1)
-      lastNow = now
-      const follow = 1 - Math.exp(-12 * dt)
-      mouseX += (targetX - mouseX) * follow
-      mouseY += (targetY - mouseY) * follow
-      cursorPresence += (targetPresence - cursorPresence) * follow
-      resizeCanvas()
-      const width = canvas.width
-      const height = canvas.height
+      gl.uniform3fv(uni.colors, new Float32Array(UNIFORMS.colors.flat()))
       gl.uniform4f(
-        uni.scene,
-        width,
-        height,
-        ((now - start) / 1000) * UNIFORMS.timeScale,
-        UNIFORMS.colorCount,
+        uni.shape,
+        UNIFORMS.scale,
+        UNIFORMS.intensity,
+        UNIFORMS.paramA,
+        UNIFORMS.warp,
       )
       gl.uniform4f(
-        uni.space,
-        UNIFORMS.offsetX,
-        UNIFORMS.offsetY,
-        mouseX,
-        mouseY,
+        uni.surface,
+        UNIFORMS.detail,
+        UNIFORMS.contrast,
+        UNIFORMS.brightness,
+        UNIFORMS.saturation,
+      )
+      gl.uniform4f(
+        uni.finish,
+        UNIFORMS.hue,
+        UNIFORMS.vignette,
+        UNIFORMS.blur,
+        UNIFORMS.grain,
+      )
+      gl.uniform4f(
+        uni.transform,
+        UNIFORMS.seed,
+        UNIFORMS.rotate,
+        UNIFORMS.drift,
+        UNIFORMS.oklab,
       )
       gl.uniform4f(
         uni.cursor,
-        UNIFORMS.cursorEnabled ? cursorPresence : 0,
+        0,
         UNIFORMS.cursorEffect,
         UNIFORMS.cursorStrength,
         UNIFORMS.cursorRadius,
       )
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      const pointerSettling =
-        Math.abs(targetX - mouseX) > 0.001 ||
-        Math.abs(targetY - mouseY) > 0.001 ||
-        Math.abs(targetPresence - cursorPresence) > 0.001
-      if (timeAnimated || pointerSettling) requestRender()
-      else lastNow = null
-    }
-    requestRender()
-    return () => {
-      disposed = true
-      cancelAnimationFrame(raf)
-      resizeObserver.disconnect()
-      intersectionObserver.disconnect()
-      document.removeEventListener("visibilitychange", onVisibilityChange)
-      window.removeEventListener("resize", updateLayout)
-      if (UNIFORMS.cursorEnabled) {
-        window.removeEventListener("pointermove", onPointerMove)
-        window.removeEventListener("pointercancel", onPointerLeave)
-        window.removeEventListener("scroll", updateLayout, true)
-        window.removeEventListener("blur", onPointerLeave)
-        document.documentElement.removeEventListener(
-          "pointerleave",
-          onPointerLeave,
+
+      let targetX = 0
+      let targetY = 0
+      let targetPresence = 0
+      let mouseX = 0
+      let mouseY = 0
+      let cursorPresence = 0
+      let pointerKnown = false
+      let pointerClientX = 0
+      let pointerClientY = 0
+      let bounds = canvas.getBoundingClientRect()
+      let raf = 0
+      let lastNow: number | null = null
+      let visible = document.visibilityState === "visible"
+      let inView = true
+      let disposed = false
+      const start = performance.now()
+      const timeAnimated = Math.abs(UNIFORMS.timeScale) > 0.0001
+      // Phones and touch screens: the waves are a soft, blurred gradient, so a smaller drawing buffer
+      // (upscaled by the browser) looks the same and costs a fraction of the GPU/CPU per frame.
+      // They also animate at 30 fps there instead of 60.
+      const compact = window.matchMedia("(max-width: 900px), (pointer: coarse)").matches
+      const pixelBudget = compact ? 600_000 : 2_000_000
+      const minFrameMs = compact ? 1000 / 30 - 2 : 0
+      let lastDraw = -Infinity
+
+      const resizeCanvas = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const rawWidth = Math.max(1, Math.round(bounds.width * dpr))
+        const rawHeight = Math.max(1, Math.round(bounds.height * dpr))
+        const pixelScale = Math.min(
+          1,
+          Math.sqrt(pixelBudget / Math.max(1, rawWidth * rawHeight)),
         )
+        const width = Math.max(1, Math.round(rawWidth * pixelScale))
+        const height = Math.max(1, Math.round(rawHeight * pixelScale))
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width
+          canvas.height = height
+          gl.viewport(0, 0, width, height)
+        }
       }
-      gl.deleteBuffer(buf)
-      gl.deleteProgram(program)
-      const releaseTimer = window.setTimeout(() => {
-        if (pendingContextReleases.get(canvas) !== releaseTimer) return
-        pendingContextReleases.delete(canvas)
-        gl.getExtension("WEBGL_lose_context")?.loseContext()
-        canvas.width = 1
-        canvas.height = 1
-      }, 0)
-      pendingContextReleases.set(canvas, releaseTimer)
+
+      function requestRender() {
+        if (!disposed && visible && inView && raf === 0) {
+          raf = requestAnimationFrame(render)
+        }
+      }
+
+      const updatePointerTarget = () => {
+        if (!pointerKnown) return
+        if (bounds.width === 0 || bounds.height === 0) return
+        const inside =
+          pointerClientX >= bounds.left &&
+          pointerClientX <= bounds.right &&
+          pointerClientY >= bounds.top &&
+          pointerClientY <= bounds.bottom
+        if (!inside) {
+          targetPresence = 0
+          requestRender()
+          return
+        }
+        const nextX = ((pointerClientX - bounds.left) / bounds.width) * 2 - 1
+        const nextY = -(((pointerClientY - bounds.top) / bounds.height) * 2 - 1)
+        if (targetPresence === 0 && cursorPresence < 0.01) {
+          mouseX = nextX
+          mouseY = nextY
+        }
+        targetX = nextX
+        targetY = nextY
+        targetPresence = 1
+        requestRender()
+      }
+      const onPointerMove = (event: PointerEvent) => {
+        pointerKnown = true
+        pointerClientX = event.clientX
+        pointerClientY = event.clientY
+        bounds = canvas.getBoundingClientRect()
+        updatePointerTarget()
+      }
+      const onPointerLeave = () => {
+        pointerKnown = false
+        targetPresence = 0
+        requestRender()
+      }
+      const updateLayout = () => {
+        bounds = canvas.getBoundingClientRect()
+        resizeCanvas()
+        updatePointerTarget()
+        requestRender()
+      }
+      window.addEventListener("resize", updateLayout)
+      if (UNIFORMS.cursorEnabled) {
+        window.addEventListener("pointermove", onPointerMove, { passive: true })
+        window.addEventListener("pointercancel", onPointerLeave)
+        window.addEventListener("scroll", updateLayout, true)
+        window.addEventListener("blur", onPointerLeave)
+        document.documentElement.addEventListener("pointerleave", onPointerLeave)
+      }
+
+      const resizeObserver = new ResizeObserver(updateLayout)
+      resizeObserver.observe(canvas)
+      const intersectionObserver = new IntersectionObserver(([entry]) => {
+        inView = entry?.isIntersecting ?? true
+        if (inView) requestRender()
+        else if (raf !== 0) {
+          cancelAnimationFrame(raf)
+          raf = 0
+          lastNow = null
+        }
+      })
+      intersectionObserver.observe(canvas)
+      const onVisibilityChange = () => {
+        visible = document.visibilityState === "visible"
+        if (visible) requestRender()
+        else if (raf !== 0) {
+          cancelAnimationFrame(raf)
+          raf = 0
+          lastNow = null
+        }
+      }
+      document.addEventListener("visibilitychange", onVisibilityChange)
+
+      function render(now: number) {
+        raf = 0
+        if (disposed || !visible || !inView) return
+        if (now - lastDraw < minFrameMs) {
+          requestRender()
+          return
+        }
+        lastDraw = now
+        const dt = lastNow === null ? 0 : Math.min((now - lastNow) / 1000, 0.1)
+        lastNow = now
+        const follow = 1 - Math.exp(-12 * dt)
+        mouseX += (targetX - mouseX) * follow
+        mouseY += (targetY - mouseY) * follow
+        cursorPresence += (targetPresence - cursorPresence) * follow
+        resizeCanvas()
+        const width = canvas.width
+        const height = canvas.height
+        gl.uniform4f(
+          uni.scene,
+          width,
+          height,
+          ((now - start) / 1000) * UNIFORMS.timeScale,
+          UNIFORMS.colorCount,
+        )
+        gl.uniform4f(
+          uni.space,
+          UNIFORMS.offsetX,
+          UNIFORMS.offsetY,
+          mouseX,
+          mouseY,
+        )
+        gl.uniform4f(
+          uni.cursor,
+          UNIFORMS.cursorEnabled ? cursorPresence : 0,
+          UNIFORMS.cursorEffect,
+          UNIFORMS.cursorStrength,
+          UNIFORMS.cursorRadius,
+        )
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        const pointerSettling =
+          Math.abs(targetX - mouseX) > 0.001 ||
+          Math.abs(targetY - mouseY) > 0.001 ||
+          Math.abs(targetPresence - cursorPresence) > 0.001
+        if (timeAnimated || pointerSettling) requestRender()
+        else lastNow = null
+      }
+      requestRender()
+      return () => {
+        disposed = true
+        cancelAnimationFrame(raf)
+        resizeObserver.disconnect()
+        intersectionObserver.disconnect()
+        document.removeEventListener("visibilitychange", onVisibilityChange)
+        window.removeEventListener("resize", updateLayout)
+        if (UNIFORMS.cursorEnabled) {
+          window.removeEventListener("pointermove", onPointerMove)
+          window.removeEventListener("pointercancel", onPointerLeave)
+          window.removeEventListener("scroll", updateLayout, true)
+          window.removeEventListener("blur", onPointerLeave)
+          document.documentElement.removeEventListener(
+            "pointerleave",
+            onPointerLeave,
+          )
+        }
+        gl.deleteBuffer(buf)
+        gl.deleteProgram(program)
+        const releaseTimer = window.setTimeout(() => {
+          if (pendingContextReleases.get(canvas) !== releaseTimer) return
+          pendingContextReleases.delete(canvas)
+          gl.getExtension("WEBGL_lose_context")?.loseContext()
+          canvas.width = 1
+          canvas.height = 1
+        }, 0)
+        pendingContextReleases.set(canvas, releaseTimer)
+      }
     }
   }, [colorKey, speed, drift, vignette, grain])
 

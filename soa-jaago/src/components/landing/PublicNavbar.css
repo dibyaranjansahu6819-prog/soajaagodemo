@@ -559,8 +559,8 @@
 }
 .events-trigger-btn { text-decoration: none; }
 
-/* Phones: icon-only Events / Login so the bar fits a 360–390px screen without sideways scroll */
-@media (max-width: 560px) {
+/* Phones and small tablets: icon-only Events / Login so the bar never scrolls sideways */
+@media (max-width: 680px) {
   .navbar-right-controls { gap: 6px; }
   .events-trigger-btn > span:not(.events-counter-pill),
   .navbar-login-btn > span { display: none; }
@@ -578,6 +578,16 @@
 }
 @media (max-width: 380px) {
   .navbar-brand-tagline { display: none; }
+}
+/* Small phones: Events and Login live in the menu drawer, so the bar keeps
+   brand · search · theme · menu and never scrolls sideways (320px reflow). */
+@media (max-width: 480px) {
+  .navbar-right-controls .events-trigger-btn,
+  .navbar-right-controls .navbar-login-btn { display: none; }
+}
+/* Touch: the menu button is the only way into the navigation, so it gets a full 44px target */
+@media (max-width: 1024px) {
+  .navbar-hamburger-btn { width: 44px; height: 44px; }
 }
 
 /* ═══ Dark theme: navy glass bar with a hairline glow instead of a flat slab ═══ */

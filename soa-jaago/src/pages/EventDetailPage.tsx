@@ -1,3 +1,4 @@
+'use client';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, MapPin, Phone, ChevronLeft, BookOpen, Users, School } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';

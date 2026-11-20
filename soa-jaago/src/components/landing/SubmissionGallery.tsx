@@ -1,9 +1,14 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import DomeGallery from '../ui/DomeGallery';
 import type { DomeImage } from '../ui/DomeGallery';
+import { lazyClient } from '../../lib/clientOnly';
 import { GALLERY_ITEMS } from '../../data/galleryData';
 import './SubmissionGallery.css';
+
+// The 3D dome (~500 elements, pointer + rotation loops) is far below the fold: it is built only
+// when the section nears the viewport. The section, heading and #gallery anchor are always there,
+// and the frame keeps its height, so nothing shifts.
+const DomeGallery = lazyClient(() => import('../ui/DomeGallery'), { whenVisible: true });
 
 export default function SubmissionGallery() {
   // Same image collection the DriftWall used, mapped to DomeGallery's { src, alt, … } shape

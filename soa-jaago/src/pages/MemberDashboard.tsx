@@ -1,3 +1,4 @@
+'use client';
 // SOA JAAGO — Member dashboard (v3): a community participation & volunteering platform.
 // Four sections in the nav: Home (with opportunities) · Learn & Act · Community · My Impact.
 // Profile opens from the avatar; ?tab=opportunities still deep-links to Home's opportunity panel.
@@ -19,7 +20,7 @@ import ProfileTab from '../member/dashboard/ProfileTab';
 import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
 import { useDashboardFx } from '../member/dashboard/fx';
 import RandomLetterSwap from '../components/ui/RandomLetterSwap';
-import { useTheme } from 'next-themes';
+import { useTheme } from '../lib/theme';
 import SunMoonThemeToggle from '../components/ui/SunMoonThemeToggle';
 import ShaderWaves from '../components/ui/ShaderWaves';
 import { SAND_WAVE_COLORS, SAND_WAVE_COLORS_NIGHT } from '../components/ui/waveColors';

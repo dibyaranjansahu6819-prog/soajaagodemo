@@ -443,7 +443,7 @@ export default function DomeGallery({
           <button className="scrim" type="button" aria-label="Close enlarged image" onClick={() => setSelected(null)} />
           <div className="frame" style={{ width: openedImageWidth, height: openedImageHeight }}>
             <div className="enlarge">
-              <img src={selected.src} alt={selected.alt} />
+              <img loading="lazy" decoding="async" src={selected.src} alt={selected.alt} />
               <button type="button" className="dome-viewer-close" onClick={() => setSelected(null)} aria-label="Close">
                 ×
               </button>

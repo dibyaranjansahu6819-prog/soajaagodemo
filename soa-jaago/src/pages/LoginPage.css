@@ -5,7 +5,7 @@
   min-height: 100vh;
   background: color-mix(in srgb, #f6f8fc var(--lm), var(--dk-surface));
   color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter, 'Inter'), 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 .lp a { text-decoration: none; }
 

@@ -1,4 +1,4 @@
-.rls { display: inline-flex; white-space: nowrap; }
+.rls { position: relative; display: inline-flex; white-space: nowrap; }
 .rls-l { position: relative; display: inline-block; overflow: hidden; line-height: 1.25; }
 .rls-a, .rls-b {
   display: block;

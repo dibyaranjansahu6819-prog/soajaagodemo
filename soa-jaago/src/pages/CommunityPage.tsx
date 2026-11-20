@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isSignedIn, getProfile, type MemberProfile } from '../member/memberAuth';
@@ -239,6 +240,8 @@ export default function CommunityPage({
   // Deep link from the landing Spotlight: scroll to & expand the thread
   useEffect(() => {
     if (!deepLinkPost) return;
+    // the query string can arrive after the first render (statically rendered page), so open the post here too
+    setExpanded(deepLinkPost);
     const t = setTimeout(() => {
       document.getElementById(`post-${deepLinkPost}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 250);

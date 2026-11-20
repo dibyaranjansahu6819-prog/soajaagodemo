@@ -1,3 +1,4 @@
+'use client';
 // SOA JAAGO — Member sign-in (members only: students, local residents, volunteers).
 // Admins sign in on the separate admin portal (see README → "Admin portal").
 import { useState } from 'react';

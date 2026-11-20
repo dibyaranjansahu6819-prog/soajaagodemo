@@ -1,3 +1,4 @@
+'use client';
 import { Trophy, Clock, Flag } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import { LEGENDS } from '../data/mockData';

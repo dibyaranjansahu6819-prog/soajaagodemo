@@ -97,7 +97,7 @@ export default function CTAFooter() {
           <div className="jf-top">
             <div className="jf-brand">
               <div className="jf-logo">
-                <img src="/images/jaago-logo.png" alt="" />
+                <img loading="lazy" decoding="async" src="/images/jaago-logo.png" alt="" />
                 <div>
                   <strong>SOA JAAGO</strong>
                   <span>उद्धरेदात्मनात्मानम्</span>

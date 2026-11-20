@@ -6,7 +6,7 @@
   --os-line: color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
   --os-blue: #2563eb;
   --os-paper: color-mix(in srgb, #fbfaf7 var(--lm), var(--dk-surface));
-  --os-serif: 'Playfair Display', 'Bodoni Moda', Georgia, serif;
+  --os-serif: var(--font-playfair, 'Playfair Display'), 'Bodoni Moda', Georgia, serif;
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -348,7 +348,7 @@
   font-style: italic;
 }
 
-.os-team__volunteers a { color: var(--os-blue); font-family: 'Inter', sans-serif; font-size: 14px; font-style: normal; font-weight: 600; }
+.os-team__volunteers a { color: var(--os-blue); font-family: var(--font-inter, 'Inter'), sans-serif; font-size: 14px; font-style: normal; font-weight: 600; }
 
 /* Timeline */
 .os-timeline {
@@ -876,3 +876,6 @@
 .our-story.is-night .os-rail__label { background: #1d4ed8; }
 .our-story.is-night .os-rail__dot { border-color: #94a3c4; }
 .our-story.is-night .os-mark { color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text)); }
+
+/* the scroll-zoomed story photo stays inside its frame (no sideways scroll on tablets/phones) */
+.os-doc-photo { overflow: hidden; }

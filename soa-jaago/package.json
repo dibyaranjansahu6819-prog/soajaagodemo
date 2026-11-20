@@ -4,12 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:admin": "vite --config vite.admin.config.ts",
-    "build": "tsc -b && vite build",
-    "build:admin": "tsc -b && vite build --config vite.admin.config.ts",
+    "dev": "next dev --port 5173",
+    "build": "next build && node scripts/flatten-segments.mjs out",
+    "start": "node scripts/serve-static.mjs out 4173",
+    "typecheck": "tsc -p tsconfig.next.json --noEmit && tsc -p tsconfig.app.json --noEmit",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "dev:admin": "vite --config vite.admin.config.ts",
+    "build:admin": "tsc -b && vite build --config vite.admin.config.ts",
+    "dev:spa": "vite",
+    "build:spa": "tsc -b && vite build",
+    "preview:spa": "vite preview"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",
@@ -21,6 +25,7 @@
     "gsap": "^3.15.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.60.0",
+    "next": "16.4.6",
     "next-themes": "0.4.6",
     "ogl": "^1.0.11",
     "react": "^19.3.1",

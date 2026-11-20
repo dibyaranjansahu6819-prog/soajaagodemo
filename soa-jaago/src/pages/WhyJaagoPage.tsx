@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
@@ -50,15 +51,20 @@ export default function WhyJaagoPage() {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    // Reduced motion: the same reveals still play (they're part of the page's design), just calmer —
+    // shorter travel, quicker fades and a lighter parallax.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const travel = calm ? 0.35 : 1;
+    const pace = calm ? 0.6 : 1;
     const ctx = gsap.context(() => {
       // Hero lines rise in
-      gsap.from('.wj-hero__line', { yPercent: 110, opacity: 0, duration: 1.1, stagger: 0.14, ease: 'power4.out', delay: 0.2 });
-      gsap.from('.wj-hero__sub, .wj-hero__cue', { opacity: 0, y: 20, duration: 0.9, delay: 0.9, stagger: 0.15 });
+      gsap.from('.wj-hero__line', { yPercent: 110 * travel, opacity: 0, duration: 1.1 * pace, stagger: 0.14 * pace, ease: 'power4.out', delay: 0.2 });
+      gsap.from('.wj-hero__sub, .wj-hero__cue', { opacity: 0, y: 20 * travel, duration: 0.9 * pace, delay: 0.9 * pace, stagger: 0.15 * pace });
 
       // Hero parallax out
       gsap.to('.wj-hero__media', {
-        yPercent: 18,
-        scale: 1.08,
+        yPercent: 18 * travel,
+        scale: calm ? 1.02 : 1.08,
         ease: 'none',
         scrollTrigger: { trigger: '.wj-hero', start: 'top top', end: 'bottom top', scrub: true },
       });
@@ -79,8 +85,8 @@ export default function WhyJaagoPage() {
       gsap.utils.toArray<HTMLElement>('.wj-rise').forEach((el) => {
         gsap.from(el, {
           opacity: 0,
-          y: 50,
-          duration: 0.9,
+          y: 50 * travel,
+          duration: 0.9 * pace,
           ease: 'power3.out',
           scrollTrigger: { trigger: el, start: 'top 85%', once: true },
         });
@@ -89,9 +95,9 @@ export default function WhyJaagoPage() {
       // Approach: steps switch on one after another
       gsap.from('.wj-step', {
         opacity: 0.2,
-        y: 30,
-        stagger: 0.18,
-        duration: 0.7,
+        y: 30 * travel,
+        stagger: 0.18 * pace,
+        duration: 0.7 * pace,
         ease: 'power2.out',
         scrollTrigger: { trigger: '.wj-steps', start: 'top 75%', once: true },
       });

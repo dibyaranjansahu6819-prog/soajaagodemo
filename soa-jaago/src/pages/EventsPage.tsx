@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+'use client';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -74,13 +75,35 @@ function addToCalendar(e: EventItem) {
 }
 
 /* ───────────── small hooks ───────────── */
-function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), ms);
-    return () => window.clearInterval(id);
-  }, [ms]);
-  return now;
+/** The current time, ticking every second. `null` until the page is running in the browser: the
+ *  page is pre-rendered to HTML at build time, so clock-based text (countdowns, "in 3 days") is
+ *  filled in after hydration instead of showing the build machine's time. */
+let clockNow = 0;
+const clockListeners = new Set<() => void>();
+let clockTimer = 0;
+function subscribeClock(cb: () => void) {
+  clockListeners.add(cb);
+  if (!clockTimer) {
+    clockNow = Date.now();
+    clockTimer = window.setInterval(() => {
+      clockNow = Date.now();
+      clockListeners.forEach((l) => l());
+    }, 1000);
+  }
+  return () => {
+    clockListeners.delete(cb);
+    if (!clockListeners.size) {
+      window.clearInterval(clockTimer);
+      clockTimer = 0;
+    }
+  };
+}
+function useNow(): number | null {
+  return useSyncExternalStore(
+    subscribeClock,
+    () => clockNow || (clockNow = Date.now()),
+    () => null,
+  );
 }
 
 /** Counts up from 0 once the element is on screen. */
@@ -136,8 +159,8 @@ const glow = (e: ReactPointerEvent<HTMLElement>) => {
   e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
 };
 
-function Countdown({ target, now }: { target: number; now: number }) {
-  const d = Math.max(0, target - now);
+function Countdown({ target, now }: { target: number; now: number | null }) {
+  const d = now === null ? 0 : Math.max(0, target - now);
   const units = [
     { v: Math.floor(d / 86400000), l: 'days' },
     { v: Math.floor((d / 3600000) % 24), l: 'hrs' },
@@ -148,7 +171,7 @@ function Countdown({ target, now }: { target: number; now: number }) {
     <div className="ev5-count" aria-label="Time until it starts">
       {units.map((u) => (
         <span key={u.l}>
-          <b>{String(u.v).padStart(2, '0')}</b>
+          <b>{now === null ? '--' : String(u.v).padStart(2, '0')}</b>
           <small>{u.l}</small>
         </span>
       ))}
@@ -207,13 +230,13 @@ function LiveCard({ e, i }: { e: EventItem; i: number }) {
   );
 }
 
-function UpcomingRow({ e, i, now }: { e: EventItem; i: number; now: number }) {
+function UpcomingRow({ e, i, now }: { e: EventItem; i: number; now: number | null }) {
   const navigate = useNavigate();
   const p = parts(e.date);
   const t = startOf(e);
   // calendar days until the event (Sunday from Wednesday = 4), not rounded-up hours
   const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
-  const days = t > now ? Math.round((midnight(t) - midnight(now)) / 86400000) : 0;
+  const days = now !== null && t > now ? Math.round((midnight(t) - midnight(now)) / 86400000) : 0;
   const vol = e.volunteers;
   const left = vol ? vol.total - vol.current : null;
   const pct = vol ? Math.round((vol.current / vol.total) * 100) : 0;
@@ -324,6 +347,10 @@ export default function EventsPage() {
   const [params] = useSearchParams();
   const initial = params.get('filter');
   const [view, setView] = useState<View>(initial === 'live' || initial === 'upcoming' || initial === 'past' ? initial : 'all');
+  // ?filter= can arrive after the first render (statically rendered page): apply it once it does
+  useEffect(() => {
+    if (initial === 'live' || initial === 'upcoming' || initial === 'past') setView(initial);
+  }, [initial]);
   const [cat, setCat] = useState('All');
   const [q, setQ] = useState('');
   const [year, setYear] = useState<'all' | number>('all');
@@ -375,8 +402,9 @@ export default function EventsPage() {
   }, [pastAll, year, order, cat, q]);
   const pastCount = pastByYear.reduce((n, [, l]) => n + l.length, 0);
 
-  const next = upAll.find((e) => startOf(e) > now) ?? upAll[0];
-  const nextIsFuture = next ? startOf(next) > now : false;
+  // before the clock is known (pre-rendered HTML) the first upcoming event is "next"
+  const next = upAll.find((e) => now === null || startOf(e) > now) ?? upAll[0];
+  const nextIsFuture = next ? now === null || startOf(next) > now : false;
 
   const show = (v: View) => view === 'all' || view === v;
   const filtering = cat !== 'All' || q.trim() !== '';

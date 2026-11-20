@@ -53,3 +53,7 @@
     will-change: auto;
   }
 }
+
+/* The wave background is added after the page is idle (lazyClient whenIdle): fade it in */
+.landing-waves-fixed > * { animation: landingWavesIn 0.9s ease-out both; }
+@keyframes landingWavesIn { from { opacity: 0; } to { opacity: 1; } }

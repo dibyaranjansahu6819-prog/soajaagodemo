@@ -481,3 +481,14 @@ html.dark .impact-map-frame .leaflet-bar a:hover { background: #1b2640; }
 html.dark .impact-map-frame .leaflet-control-attribution { background: rgba(11, 18, 32, 0.8); color: #8f9cb3; }
 html.dark .impact-map-frame .leaflet-control-attribution a { color: #93c5fd; }
 html.dark .impact-map-frame .leaflet-popup-content-wrapper, html.dark .impact-map-frame .leaflet-popup-tip { background: #131c2f; color: #e8edf6; }
+
+/* Placeholder while the map (Leaflet) loads — same footprint as the map + pillar panel */
+.impact-map-placeholder {
+  min-height: 520px;
+  border: 1px solid color-mix(in srgb, #e4eaf2 var(--lm), var(--dk-line));
+  border-radius: 22px;
+  background: color-mix(in srgb, #f4f7fb var(--lm), var(--dk-surface));
+}
+@media (max-width: 900px) {
+  .impact-map-placeholder { min-height: 420px; }
+}

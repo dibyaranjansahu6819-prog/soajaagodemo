@@ -49,7 +49,7 @@ export default function WhatIsJaago() {
             />
           ) : (
             <button type="button" className="wij-thumb" onClick={() => setPlaying(true)} aria-label="Play video: What is JAAGO?">
-              <img
+              <img decoding="async"
                 src={`https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg`}
                 onError={(e) => {
                   const img = e.currentTarget;

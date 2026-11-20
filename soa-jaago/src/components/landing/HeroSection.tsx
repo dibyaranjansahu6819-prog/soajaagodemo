@@ -5,9 +5,14 @@ import gsap from 'gsap';
 import { TextPlugin } from 'gsap/TextPlugin';
 import { EVENTS, MAP_MARKERS } from '../../data/mockData';
 import { spotlightDiscussions } from '../../data/communityData';
-import HeroPosterGallery from '../ui/HeroPosterGallery';
+import { lazyClient } from '../../lib/clientOnly';
 import FocusStackSlider from '../ui/FocusStackSlider';
 import ElectricBorder from '../ui/ElectricBorder';
+
+// The perspective photo wall behind the hero is decoration (aria-hidden, ~420 elements, 200 photos).
+// It is added once the browser is idle after load, so it doesn't lengthen hydration or compete with
+// the hero text and the slider's front photo (the LCP image); it fades in (HeroPosterGallery.css).
+const HeroPosterGallery = lazyClient(() => import('../ui/HeroPosterGallery'), { whenIdle: true });
 import './HeroSection.css';
 
 gsap.registerPlugin(TextPlugin);

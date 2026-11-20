@@ -1,8 +1,9 @@
+'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, ArrowRight, PenLine } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
-import { useTheme } from 'next-themes';
+import { useTheme } from '../lib/theme';
 import SkyShader from '../components/ui/SkyShader';
 import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { EIGHT_PILLARS } from '../data/mockData';

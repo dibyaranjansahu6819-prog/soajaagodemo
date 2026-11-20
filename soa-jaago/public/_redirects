@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects (static export).
+# Admins use the separate admin portal; these old member-site paths go home, as they did in the SPA.
+/admin/*        /  302
+/local-admin/*  /  302
+/faculty/*      /  302
+/local-admin    /  302
+/faculty        /  302

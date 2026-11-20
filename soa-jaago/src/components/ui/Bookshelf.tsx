@@ -73,7 +73,7 @@ export default function Bookshelf({
                       <span className="bs-spine__num">{String(i + 1).padStart(2, '0')}</span>
                     </span>
                     <span className="bs-cover" style={{ width: OPEN }}>
-                      <img src={b.cover} alt="" draggable={false} />
+                      <img loading="lazy" decoding="async" src={b.cover} alt="" draggable={false} />
                       <span className="bs-cover__shade" />
                       <span className="bs-cover__title">
                         <small>{b.sub}</small>

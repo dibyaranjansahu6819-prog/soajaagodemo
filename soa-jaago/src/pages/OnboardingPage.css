@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter, 'Inter'), 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 .onboarding-card {

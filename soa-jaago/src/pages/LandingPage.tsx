@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -14,12 +15,17 @@ import PledgeDonate from '../components/landing/PledgeDonate';
 import CompactOurImpact from '../components/landing/CompactOurImpact';
 import CTAFooter from '../components/landing/CTAFooter';
 import ScrollTrail from '../components/landing/ScrollTrail';
-import GradientWaves from '../components/ui/GradientWaves';
-import OceanicDrift from '../components/ui/OceanicDrift';
-import ShaderWaves from '../components/ui/ShaderWaves';
+import { lazyClient } from '../lib/clientOnly';
 import { JAAGO_WAVE_COLORS, JAAGO_WAVE_COLORS_NIGHT } from '../components/ui/waveColors';
-import { useTheme } from 'next-themes';
+import { useTheme } from '../lib/theme';
 import './LandingPage.css';
+
+// The full-screen WebGL background starts once the browser is idle after load, so compiling its
+// shaders and drawing the first frames doesn't compete with the hero text and photo. It fades in
+// (LandingPage.css). Only the chosen background's code is downloaded.
+const ShaderWaves = lazyClient(() => import('../components/ui/ShaderWaves'), { whenIdle: true });
+const OceanicDrift = lazyClient(() => import('../components/ui/OceanicDrift'), { whenIdle: true });
+const GradientWaves = lazyClient(() => import('../components/ui/GradientWaves'), { whenIdle: true });
 
 gsap.registerPlugin(ScrollTrigger);
 

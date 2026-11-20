@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useTheme } from 'next-themes';
+import { useTheme } from '../../lib/theme';
 import PillNav from '../ui/PillNav';
 import type { PillNavItem } from '../ui/PillNav';
-import ImpactMap from '../ui/ImpactMap';
+import { lazyClient } from '../../lib/clientOnly';
 import MagicBento, { MagicBentoCard } from '../ui/MagicBento';
 import { GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette, Users, Target, Trees, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -10,6 +10,13 @@ import { pillars, initiatives } from '../../data/initiatives';
 import { VOLUNTEER_GROWTH, GLOBAL_STATS } from '../../data/mockData';
 import GrowthChart from './GrowthChart';
 import './JaagoInAction.css';
+
+// Leaflet needs a browser and is ~150 kB: load the map only in the browser, once it nears the viewport.
+// The placeholder keeps the map's height so nothing jumps when it arrives.
+const ImpactMap = lazyClient(() => import('../ui/ImpactMap'), {
+  whenVisible: true,
+  placeholderClassName: 'impact-map-placeholder',
+});
 
 const navItems: PillNavItem[] = [
   { label: 'Impact Map', href: '#impact-map' },

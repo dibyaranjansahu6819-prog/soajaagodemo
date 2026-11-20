@@ -18,7 +18,8 @@ interface Activity {
  * what people are doing right now. Demo data until the feed is backed by a server.
  */
 export function LivePulse({ posts, people }: { posts: Discussion[]; people: Person[] }) {
-  const [online, setOnline] = useState(() => 96 + rand(40));
+  // fixed first value so the pre-rendered HTML and the first browser render agree; it starts drifting after mount
+  const [online, setOnline] = useState(112);
   const [act, setAct] = useState<Activity | null>(null);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export function LivePulse({ posts, people }: { posts: Discussion[]; people: Pers
       title: posts[rand(posts.length)]?.title ?? '',
     });
     setAct(make());
+    setOnline(96 + rand(40));
     const a = window.setInterval(() => setAct(make()), 3800);
     const o = window.setInterval(() => setOnline((n) => Math.max(60, n + rand(7) - 3)), 2600);
     return () => {

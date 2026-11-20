@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, Calendar, Menu, X, LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PillNav from '../ui/PillNav';
 import SunMoonThemeToggle from '../ui/SunMoonThemeToggle';
-import { useTheme } from 'next-themes';
+import { useTheme } from '../../lib/theme';
 import type { PillNavItem } from '../ui/PillNav';
 import './PublicNavbar.css';
 
@@ -27,6 +27,19 @@ export default function PublicNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Mobile drawer: Escape closes it and focus goes back to the menu button.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMobileOpen(false);
+      menuBtnRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   const upcomingCount = events.filter(e => e.status === 'UPCOMING').length;
   const liveCount = events.filter(e => e.status === 'LIVE').length;
@@ -134,9 +147,13 @@ export default function PublicNavbar() {
 
           {/* Mobile Menu Hamburger */}
           <button
+            ref={menuBtnRef}
+            type="button"
             className="navbar-hamburger-btn"
             onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label={mobileOpen ? 'Close site menu' : 'Open site menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="public-mobile-drawer"
           >
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -146,7 +163,7 @@ export default function PublicNavbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="mobile-drawer-backdrop" onClick={() => setMobileOpen(false)}>
-          <div className="mobile-drawer-card" onClick={e => e.stopPropagation()}>
+          <div id="public-mobile-drawer" className="mobile-drawer-card" role="dialog" aria-label="Site menu" onClick={e => e.stopPropagation()}>
             <div className="mobile-drawer-brand">
               <img src="/images/jaago-logo.png" alt="JAAGO Logo" className="navbar-brand-logo" />
               <div className="navbar-brand-text">

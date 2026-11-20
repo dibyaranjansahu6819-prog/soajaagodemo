@@ -18,15 +18,25 @@ SOA_JAAGOO/
 ├── README.md                     ← this file (architecture, component map, changelog)
 ├── docs/
 │   ├── PRODUCT_SPEC.md           ← original long-form product spec (points, roles, moderation…)
-│   └── PHASE1_IMPLEMENTATION_CHECKLIST.md
+│   ├── PHASE1_IMPLEMENTATION_CHECKLIST.md
+│   ├── ARCHITECTURE.md           ← Next.js architecture, rendering per route, lazy loading, fonts, images
+│   ├── MIGRATION_REPORT.md       ← Vite SPA → Next.js: files changed/added, routes, limitations
+│   ├── RESPONSIVE_AUDIT.md       ← mobile/tablet audit, fixes and test results
+│   ├── PERFORMANCE_AUDIT.md      ← baseline architecture and bottlenecks
+│   └── PERFORMANCE_REPORT.md     ← measured before/after (bundle sizes, Lighthouse)
 └── soa-jaago/                    ← ★ THE APP — everything that ships lives here
-    ├── index.html                ← site entry · fonts · loads public/theme-init.js before paint
-    ├── admin/index.html          ← admin portal entry → src/admin/main.tsx
-    ├── package.json              ← dev = site :5173 · dev:admin = admin portal :5174 · build · build:admin · lint
-    ├── vite.config.ts            ← site build → dist/
+    ├── app/                      ← ★ Next.js App Router routes: layout, metadata, one page.tsx per route (§4)
+    ├── pages/README.md           ← intentionally empty (stops Next treating src/pages as routes)
+    ├── next.config.ts            ← static export → out/ · react-router-dom alias
+    ├── tsconfig.next.json        ← TS config for the Next build (tsconfig.app.json still checks src/ strictly)
+    ├── index.html · vite.config.ts ← legacy Vite SPA entry (npm run dev:spa), kept as a fallback
+    ├── admin/index.html          ← admin portal entry → src/admin/main.tsx (Vite)
     ├── vite.admin.config.ts      ← admin build → dist-admin/ (see §13)
+    ├── scripts/serve-static.mjs  ← serves out/ like Cloudflare Pages (npm start)
+    ├── package.json              ← dev · build · start · typecheck · lint · dev:admin · build:admin · dev:spa
     ├── public/
     │   ├── theme-init.js         ← applies the saved / system theme before first paint (§15)
+    │   ├── _redirects            ← Cloudflare Pages: /admin/*, /local-admin/*, /faculty/* → /
     │   └── images/               ← drift-wall/ (gallery), helix/ + kinetic/ (posters), community/, events/, footer/, why-jaago/, header.png, jaago-logo.png
     └── src/                      ← see §3
 ```
@@ -37,14 +47,40 @@ history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever 
 
 > ⚠️ Always work in `D:\SA jaago\SOA_JAAGOO\soa-jaago` (run `npm` commands there).
 
+### Install, run and build
+
+Requirements: Node.js 20.9 or newer (Next.js 16) and npm.
+
+```bash
+cd soa-jaago
+npm install
+npm run dev          # member site (Next.js) → http://localhost:5173 (dev-only device preview tab on the right edge)
+npm run dev:admin    # admin portal (Vite)    → http://localhost:5174
+npm run typecheck    # TypeScript: Next config + the strict src/ config
+npm run lint         # oxlint
+npm run build        # member site → out/ (static HTML for every public page)
+npm start            # serve out/ like Cloudflare Pages → http://localhost:4173
+npm run build:admin  # admin portal → dist-admin/
+```
+
+**Deploy (Cloudflare Pages):**
+
+- Member site: build command `npm run build`, output folder `soa-jaago/out`. It's fully static, with no server runtime; `public/_redirects` is copied into `out/`.
+- Admin portal: deploy `dist-admin` as its own project (§13).
+- If the site later needs request-time rendering (Supabase data, ISR, CSP nonces), remove `output: 'export'` and deploy with a runtime. See `docs/ARCHITECTURE.md`.
+
+The old Vite SPA build is still available as `npm run dev:spa` / `npm run build:spa` (→ `dist/`), for comparison or rollback.
+
 ---
 
 ## 2. Stack
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Build | **Vite 8** + `@vitejs/plugin-react` | `npm run dev` → member site http://localhost:5173 · `npm run dev:admin` → admin portal http://localhost:5174 |
-| UI | **React 19**, **TypeScript ~6**, react-router-dom 6 | strict-ish tsconfig (`noUnusedLocals/Parameters`) |
+| Framework | **Next.js 16.4.6** App Router (Turbopack), static export | member site: `npm run dev` → http://localhost:5173 · rendering per route in §4 and `docs/ARCHITECTURE.md` |
+| Build (admin) | **Vite 8** + `@vitejs/plugin-react` | admin portal `npm run dev:admin` → http://localhost:5174 (and the legacy SPA `dev:spa`) |
+| UI | **React 19**, **TypeScript ~6** | page components still import `react-router-dom`; in the Next build that resolves to `src/lib/router-compat.tsx` (next/link + next/navigation). The admin portal uses the real react-router-dom 6. |
+| Fonts | `next/font` (self-hosted Inter, Playfair Display, Archivo Black) | CSS reads `var(--font-inter, 'Inter')` etc.; the admin portal still links Google Fonts |
 | Styling | **Plain modular CSS** (one `.css` per component) + `src/styles/tokens.css` (light/dark theme tokens) + `src/styles/globals.css` | **No Tailwind / shadcn** — shadcn-style components are ported to plain CSS (see §6) |
 | Theme | **next-themes 0.4.6** (pinned) — light · dark · system | see §15 |
 | Motion | GSAP 3 (+ScrollTrigger, TextPlugin), Framer Motion, CSS keyframes | |
@@ -60,8 +96,8 @@ history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever 
 
 ```
 src/
-├── main.tsx                      ← ThemeProvider (next-themes) → App
-├── App.tsx                       ← router (see §4) + AppProvider
+├── main.tsx · App.tsx            ← legacy Vite SPA entry + react-router routes (npm run dev:spa); the Next routes are in ../app/
+├── dev/DevicePreview.tsx         ← DEV ONLY floating device preview (iframe at 1440/768/390/375/320px); excluded from production builds
 ├── context/AppContext.tsx        ← language, events, demo auth/role state
 ├── data/
 │   ├── mockData.ts               ← members, events, missions, legends, pledges, map markers, stats…
@@ -71,7 +107,9 @@ src/
 │   ├── aboutContent.ts           ← Our Story / Why JAAGO copy — ✎ PLACEHOLDERS for history, team, partners, milestones
 │   └── initiatives.ts · videoLibrary.ts
 ├── hooks/useWobbleCardEnter.ts   ← GSAP elastic "wobble" entrance on scroll
-├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder)
+├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder),
+│                                   router-compat.tsx (react-router API on Next), clientOnly.tsx (lazyClient: browser-only,
+│                                   load-when-visible widgets), theme.ts (hydration-safe useTheme)
 ├── member/
 │   ├── memberAuth.ts             ← member Google sign-in (demo), profile, completion, QR payload
 │   ├── memberImpact.ts           ← pillars, contributions, semester badges, commitments, skill bites
@@ -84,7 +122,8 @@ src/
 │                                   LocalAdminManager, AttendanceScanner, VideoLibraryManager
 ├── styles/tokens.css             ← light + dark theme tokens (§15) — imported first by globals.css
 ├── styles/globals.css            ← brand variables, .btn/.card/.badge utilities
-├── pages/                        ← one page per route (+ .css); AdminDashboard / LocalAdminDashboard belong to the admin portal
+├── pages/                        ← one page component per route (+ .css), 'use client'; rendered by ../app/**/page.tsx.
+│                                   AdminDashboard / LocalAdminDashboard belong to the admin portal
 └── components/
     ├── landing/                  ← landing-page sections (§5)
     ├── community/                ← Jaago Voices widgets (§7)
@@ -94,21 +133,27 @@ src/
 
 ---
 
-## 4. Routes (`App.tsx`)
+## 4. Routes (`app/`)
 
-| Path | Page | Who |
-|---|---|---|
-| `/` , `/donate` | `LandingPage` | public |
-| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public |
-| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/year or area | new member |
-| `/dashboard/*` | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member |
-| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — |
-| `/events`, `/missions`, `/events/:id` | `EventsPage`, `EventDetailPage` | public |
-| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public |
-| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public |
-| `/about` | `AboutPage` — **Our Story** (editorial) | public |
-| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public |
-| `/legends` | `LegendsPage` | public |
+Each route is `soa-jaago/app/<path>/page.tsx` (a Server Component with the page's metadata) rendering the page component from `src/pages/`. **SSG** = full HTML generated at build time; **client** = static shell, page rendered in the browser.
+
+| Path | Page | Who | Rendering |
+|---|---|---|---|
+| `/` , `/donate` | `LandingPage` | public | SSG (`/donate` canonical → `/`) |
+| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public | client, noindex |
+| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/semester or area | new member | client, noindex |
+| `/dashboard` (`?tab=learn`, `community`, `impact`, `profile`) | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member | client, noindex |
+| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` (`public/_redirects`) — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — | — |
+| `/events`, `/missions` | `EventsPage` (`?filter=live`, `upcoming`, `past`) | public | SSG (`/missions` canonical → `/events`) |
+| `/events/:id` | `EventDetailPage` | public | SSG, one page per event (`generateStaticParams`) |
+| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public | SSG |
+| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public | SSG |
+| `/about` | `AboutPage` — **Our Story** (editorial) | public | SSG |
+| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public | SSG |
+| `/legends` · `/videos` | `LegendsPage` · `VideosPage` | public | SSG |
+| `/sitemap.xml` · `/robots.txt` | `app/sitemap.ts` · `app/robots.ts` | — | static |
+
+Responsive behaviour is automatic: `app/layout.tsx` sets the viewport (`width=device-width`) and the CSS media queries do the rest. The **device preview** tab (right edge of the screen, `npm run dev` only) opens the current page in an iframe at a real phone or tablet width for testing; it is not in production builds.
 
 **Admin portal routes** (`src/admin/AdminApp.tsx`, port 5174): `/login` → `AdminLogin`; `/admin/*` → `AdminDashboard` (main admin only); `/local-admin/*` → `LocalAdminDashboard` (local admins only). Each is guarded by the admin session.
 
@@ -296,7 +341,7 @@ Two different experiences — never route both nav items to the same page.
 | Content | `data/aboutContent.ts` — unverified items have `placeholder: true` and show an amber **Placeholder** tag on the page | same file; qualitative copy only (no statistics). Hero video slot: `public/videos/why-jaago-hero.mp4` (falls back to poster photo) |
 | Effects (v2) | headline words rise from a mask, "awakens" gets an orange underline sweep; hero photos **wipe open** then **parallax** on scroll; reading-progress bar; side rail with active section (≥1500px); section rules draw and outlined numbers fill; doc photo curtain reveal; highlighter sweep on "Awaken"; **field-photo strip** drifting between sections (hover to pause/colour); pillar **icon tiles** (no emoji) rise in sequence; timeline line fills with scroll | — |
 
-Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → `/why-jaago`. Direct URLs/refresh work in `vite dev`; on Cloudflare Pages, SPA fallback is automatic as long as there is no top-level `404.html`.
+Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → `/why-jaago`. Direct URLs and refreshes work everywhere: each page is its own HTML file in `out/` (e.g. `out/about.html`), which Cloudflare Pages serves for `/about`. Unknown paths get `out/404.html`.
 
 ## 9. Full gallery (`/gallery`)
 
@@ -480,6 +525,30 @@ The admin portal stays light.
 ---
 
 ## Changelog
+
+### 2026-11-20
+- **Next.js:** the member site moved from a Vite SPA to Next.js 16 App Router with a static export.
+  - Public pages are pre-rendered HTML with per-page titles, descriptions, Open Graph tags, a sitemap and robots.txt.
+  - The dashboard, login and onboarding are client-only.
+  - The admin portal stays on Vite.
+  - Details: `docs/ARCHITECTURE.md` and `docs/MIGRATION_REPORT.md`.
+- **Performance:**
+  - Per-route code splitting (the old single 1 MB bundle is gone).
+  - Self-hosted fonts via next/font; the unused Bodoni Moda was dropped.
+  - Leaflet loads only near the map.
+  - The hero image is prioritised and below-the-fold images are lazy.
+  - Measurements: `docs/PERFORMANCE_REPORT.md`.
+- **Mobile:** fixed sideways scrolling on Jaago Voices, dashboard Home, the dashboard header on tablets, Events, Our Story and the navbar at 320–768 px. Also:
+  - 44 px touch targets;
+  - an accessible phone menu (`aria-expanded`, Escape, focus return);
+  - the demo badge no longer covers the bottom tab bar.
+  - Details: `docs/RESPONSIVE_AUDIT.md`.
+- **Dev-only device preview switcher:** `src/dev/DevicePreview.tsx`.
+- **Why JAAGO:** reveals play calmer under reduced motion (they still play, per §11).
+- **Home page start-up:**
+  - Parallel shader compile for ShaderWaves and ElectricBorder; lighter WebGL on phones.
+  - The wave background, hero photo wall and dome gallery load after idle or when near.
+  - Mobile Lighthouse TBT went from 3.9 s to about 0.5 s.
 
 ### 2026-11-18
 - **Jaago Voices:**
