@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { GraduationCap, Sprout, HeartPulse, House, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { MISSIONS } from '../../data/mockData';
+import { useMissions } from '../../lib/publicData';
 import { TravelCard } from '../ui/card-7';
 import useWobbleCardEnter from '../../hooks/useWobbleCardEnter';
 import { applyTilt, resetTilt } from '../../lib/tilt';
@@ -16,6 +16,7 @@ const PILLAR_STYLE: Record<string, { color: string; icon: LucideIcon }> = {
 
 export default function ActiveMissions() {
   const navigate = useNavigate();
+  const { data: missions, loading } = useMissions();
   const wobbleRef = useWobbleCardEnter({ selector: '.missions-sec__card' });
 
   return (
@@ -32,10 +33,12 @@ export default function ActiveMissions() {
         </div>
 
         <div className="missions-sec__grid">
-          {MISSIONS.map((m) => {
+          {!loading && missions.length === 0 && <p className="section-subtitle">No missions yet — check back soon.</p>}
+          {missions.map((m) => {
             const style = PILLAR_STYLE[m.pillar] ?? { color: '#2563eb', icon: Users };
             const Icon = style.icon;
-            const pct = Math.round((m.volunteers.current / m.volunteers.total) * 100);
+            const vol = m.volunteers ?? { current: 0, total: 0 };
+            const pct = vol.total ? Math.round((vol.current / vol.total) * 100) : 0;
             return (
               <div
                 key={m.id}
@@ -69,11 +72,11 @@ export default function ActiveMissions() {
                 location={`${m.location} · ${m.startDate} – ${m.endDate}`}
                 overview={m.description}
                 currency=""
-                price={m.volunteers.current}
-                pricePeriod={`/ ${m.volunteers.total} volunteers`}
+                price={vol.current}
+                pricePeriod={vol.total ? `/ ${vol.total} volunteers` : 'volunteers'}
                 progress={pct}
                 ctaLabel={pct >= 100 ? 'Waitlist' : 'Join Mission'}
-                onBookNow={() => navigate(`/events/${m.id}`)}
+                onBookNow={() => navigate('/dashboard?tab=opportunities')}
                 aria-label={`${m.title} — ${m.pillar} mission`}
               />
               </div>

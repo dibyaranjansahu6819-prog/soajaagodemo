@@ -1,18 +1,14 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isSignedIn, getProfile, type MemberProfile } from '../member/memberAuth';
-import { impactStats } from '../member/memberImpact';
+import { useSession, type MemberProfile } from '../member/memberAuth';
+import { VISITOR_ACCESS, type CommunityAccess } from '../member/communityAccess';
+import { errorMessage } from '../lib/api';
 import {
-  communityAccess,
-  readUsage,
-  addUsage,
-  addReport,
-  hasReported,
-  acceptDisclaimer,
-  saveTrust,
-  TRUSTED_SEED,
-} from '../member/communityAccess';
+  voices,
+  VoicesActionsContext,
+  type SortKey,
+} from '../member/voices';
 import { VoicesDisclaimer, VoicesAccessPanel, ReportDialog, VoicesPortal, type ReportTarget } from '../components/community/VoicesGate';
 import {
   House,
@@ -43,21 +39,18 @@ import {
 } from '../components/community/VoicesWidgets';
 import { LivePulse, NewPostsPill } from '../components/community/LiveFeed';
 import {
-  DISCUSSIONS,
-  POLLS,
-  OFFICIAL_UPDATES,
-  PEOPLE,
   COMMUNITY_GUIDELINES,
-  INCOMING_POSTS,
   THEME_COLORS,
-  trendingScore,
   type Discussion,
+  type OfficialUpdate,
+  type Person,
+  type Poll,
+  type Reply,
   type ThemeKey,
 } from '../data/communityData';
 import './CommunityPage.css';
 
 type View = 'home' | 'people' | 'saved' | 'drafts' | 'idea' | 'guidelines' | 'poll';
-type SortKey = 'trending' | 'latest' | 'popular' | 'viewed';
 type ThemeFilter = 'all' | ThemeKey;
 
 const SORT_OPTIONS: FilterOption<SortKey>[] = [
@@ -104,15 +97,6 @@ function FlipPhoto() {
   );
 }
 
-const VOTES_KEY = 'jaago_poll_votes';
-function readPollVotes(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(VOTES_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
 /**
  * Jaago Voices. On /community anyone can read. Inside the member dashboard (`embedded`), trusted
  * SOA JAAGO club members can post (3/day) and reply (20/day); see member/communityAccess.ts.
@@ -120,31 +104,24 @@ function readPollVotes(): Record<string, string> {
 export default function CommunityPage({
   embedded = false,
   profile: profileProp,
-  offlineActivities,
   onOpenProfile,
 }: {
   embedded?: boolean;
   profile?: MemberProfile | null;
-  /** QR-verified offline activities; defaults to the member's verified missions and events */
+  /** accepted for the dashboard's call; the server counts offline activities itself */
   offlineActivities?: number;
   onOpenProfile?: () => void;
 }) {
   const navigate = useNavigate();
-  const signedIn = isSignedIn();
-  const profile = profileProp ?? (signedIn ? getProfile() : null);
-  // Trust can change on this page (demo vouch), so it's re-read through `trustTick`.
-  const [trustTick, setTrustTick] = useState(0);
-  // The disclaimer greets members every time they open Community in the dashboard, with its boxes
-  // unticked; until they agree once, posting stays locked (see communityAccess).
-  const [disclaimerOpen, setDisclaimerOpen] = useState(() => embedded && signedIn);
-  const access = useMemo(
-    () => communityAccess(embedded ? profile : null, offlineActivities ?? (profile ? impactStats(profile).missions : 0), embedded && signedIn),
-    // trustTick / disclaimerOpen re-read the stored trust and disclaimer
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [embedded, profile, offlineActivities, signedIn, trustTick, disclaimerOpen]
-  );
-  // The public page (/community, linked from the landing page) is read-only for everyone.
+  const session = useSession();
+  const signedIn = session.status === 'in';
+  const profile = profileProp ?? (signedIn ? session.profile : null);
+  const [serverAccess, setServerAccess] = useState<CommunityAccess>(VISITOR_ACCESS);
+  // The public page (/community, linked from the landing page) is read-only for everyone: signed-in
+  // members can vote, save and report there, but posting and replying happen in the dashboard.
+  const access: CommunityAccess = embedded ? serverAccess : { ...serverAccess, canPost: false, canReply: false };
   const isMember = access.canPost;
+  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [params] = useSearchParams();
   const deepLinkPost = params.get('post');
@@ -153,39 +130,110 @@ export default function CommunityPage({
   const [sort, setSort] = useState<SortKey>('trending');
   const [theme, setTheme] = useState<ThemeFilter>('all');
   const [query, setQuery] = useState('');
-  const [posts, setPosts] = useState<Discussion[]>(DISCUSSIONS);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [posts, setPosts] = useState<Discussion[]>([]);
+  const [feedState, setFeedState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [votes, setVotes] = useState<Record<string, -1 | 0 | 1>>({});
   const [saved, setSaved] = useState<Set<string>>(() => new Set());
+  const [savedPosts, setSavedPosts] = useState<Discussion[]>([]);
+  const [likedReplies, setLikedReplies] = useState<Set<string>>(() => new Set());
+  const [reported, setReported] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState<string | null>(deepLinkPost);
   const [updatesOpen, setUpdatesOpen] = useState(false);
-  const [pollVotes, setPollVotes] = useState<Record<string, string>>(readPollVotes);
+  const [updates, setUpdates] = useState<OfficialUpdate[]>([]);
+  const [polls, setPolls] = useState<Poll[]>([]);
+  const [pollVotes, setPollVotes] = useState<Record<string, string>>({});
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const [ideaOfWeek, setIdeaOfWeek] = useState<Discussion | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
-  const [drafts, setDrafts] = useState<NewPostInput[]>([
-    { kind: 'Idea Pitch', theme: 'Environment', title: 'Seed-ball drop over Chandaka buffer zone', excerpt: '' },
-    { kind: 'Question', theme: 'Health', title: 'Can we get a mobile eye-testing van?', excerpt: '' },
-  ]);
+  const [drafts, setDrafts] = useState<(NewPostInput & { id: number })[]>([]);
   const [toast, setToast] = useState('');
   const [pollNoticeDismissed, setPollNoticeDismissed] = useState(false);
   const [mastHidden, setMastHidden] = useState(false);
-  const [usage, setUsage] = useState(readUsage);
   const [loginGate, setLoginGate] = useState<string | null>(null);
-  const postsLeft = Math.max(0, access.limits.posts - usage.posts);
-  const repliesLeft = Math.max(0, access.limits.replies - usage.replies);
-  // Live feed (demo): new posts queue up while you read; counts tick on existing posts
+  const postsLeft = access.postsLeft;
+  const repliesLeft = access.repliesLeft;
+  // Live feed: posts that arrived while you were reading queue up behind the "N new posts" pill
   const [pending, setPending] = useState<Discussion[]>([]);
   const [fresh, setFresh] = useState<string[]>([]);
-  const incomingIdx = useRef(0);
   const feedRef = useRef<HTMLElement>(null);
+
+  const loadAccess = async () => {
+    try {
+      setServerAccess(await voices.access());
+    } catch {
+      setServerAccess(VISITOR_ACCESS);
+    }
+  };
+  const loadMyState = async () => {
+    try {
+      const st = await voices.myState();
+      setVotes(Object.fromEntries(Object.entries(st.votes).map(([k, v]) => [k, v as -1 | 1])));
+      setSaved(new Set(st.saved.map(String)));
+      setLikedReplies(new Set(st.likes.map(String)));
+      setReported(new Set(st.reported));
+      voices.drafts().then((d) => setDrafts(d.map((x) => ({ id: x.id, kind: x.kind as NewPostInput['kind'], theme: x.theme as ThemeKey, title: x.title, excerpt: x.excerpt })))).catch(() => undefined);
+      voices.myPollVotes().then((r) => setPollVotes(Object.fromEntries(Object.entries(r.votes).map(([k, v]) => [k, String(v)])))).catch(() => undefined);
+    } catch {
+      /* signed-in extras are optional: the feed still reads */
+    }
+  };
+
+  // who am I here? (access level, today's limits, my votes / saves / reports)
+  useEffect(() => {
+    if (!signedIn) {
+      setServerAccess(VISITOR_ACCESS);
+      return;
+    }
+    void loadAccess();
+    void loadMyState();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
+
+  // the disclaimer greets a signed-in SOA member in the dashboard until they have agreed
+  useEffect(() => {
+    if (embedded && signedIn && serverAccess.level === 'needs-disclaimer') setDisclaimerOpen(true);
+  }, [embedded, signedIn, serverAccess.level]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
+  const loadFeed = async () => {
+    try {
+      const r = await voices.feed({ sort, theme, q: debouncedQuery });
+      setPosts(r.posts);
+      setFeedState('ready');
+    } catch {
+      setFeedState('error');
+    }
+  };
+  useEffect(() => {
+    setFeedState('loading');
+    void loadFeed();
+    setPending([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort, theme, debouncedQuery]);
+
+  // polls, official updates, Idea of the Week: public
+  useEffect(() => {
+    voices.polls().then(setPolls).catch(() => undefined);
+    voices.updates().then(setUpdates).catch(() => undefined);
+    voices.highlights().then((h) => setIdeaOfWeek(h.ideaOfWeek)).catch(() => undefined);
+  }, []);
+
+  // the People Directory and Saved list are for signed-in members
+  useEffect(() => {
+    if (view === 'people' && signedIn) voices.people().then(setPeople).catch(() => setPeople([]));
+    if (view === 'saved' && signedIn) voices.saved().then(setSavedPosts).catch(() => setSavedPosts([]));
+  }, [view, signedIn]);
 
   /** Visitors and members who aren't trusted yet see why they can't post. */
   const requireLogin = (reason: string) => {
-    if (embedded && access.level !== 'visitor') {
+    if (signedIn && embedded) {
       if (access.level === 'needs-disclaimer') return setDisclaimerOpen(true);
-      setToast(
-        access.level === 'not-soa'
-          ? 'Posting and replying are for SOA students in the JAAGO club — you can still read and report.'
-          : `To ${reason}, finish the steps in “Unlock posting” at the top of Voices.`
-      );
+      setToast(access.reason || `To ${reason}, finish the steps in “Unlock posting” at the top of Voices.`);
       document.querySelector('.vg-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -201,7 +249,7 @@ export default function CommunityPage({
     setComposerOpen(true);
   };
 
-  /** Runs before every reply: checks trust and today's reply limit, then counts the reply. */
+  /** Runs before every reply: the server enforces trust and the daily limit; this only gives a friendlier message. */
   const beforeReply = () => {
     if (!access.canReply) {
       requireLogin('reply');
@@ -211,31 +259,30 @@ export default function CommunityPage({
       setToast(`Daily limit reached — ${access.limits.replies} replies per day. It resets at midnight.`);
       return false;
     }
-    setUsage(addUsage('replies'));
     return true;
   };
 
   const openReport = (t: ReportTarget) => {
+    if (!signedIn) return setLoginGate('report content');
     if (!access.canReport) return requireLogin('report content');
-    if (hasReported(t.type, t.targetId)) return setToast('You already reported this — admins have it in their queue.');
+    if (reported.has(`${t.type}:${t.targetId}`)) return setToast('You already reported this — admins have it in their queue.');
     setReporting(t);
   };
 
-  const sendReport = (reason: string) => {
+  const sendReport = async (reason: string) => {
     if (!reporting) return;
-    addReport({ ...reporting, reason });
+    const t = reporting;
     setReporting(null);
-    setToast('🚩 Reported. It’s in the admin review queue — the most-reported items are reviewed first.');
+    try {
+      await voices.report(t.type, t.targetId, reason);
+      setReported((r) => new Set(r).add(`${t.type}:${t.targetId}`));
+      setToast('🚩 Reported. It’s in the admin review queue — the most-reported items are reviewed first.');
+    } catch (e) {
+      setToast(errorMessage(e, 'Could not send the report.'));
+    }
   };
 
-  const demoVouch = () => {
-    const by = TRUSTED_SEED[1];
-    saveTrust({ vouchedBy: by.jaagoId, voucherName: by.name, at: new Date().toISOString() });
-    setTrustTick((n) => n + 1);
-    setToast(`Demo: ${by.name} vouched for you. In the live app they do this from their profile.`);
-  };
-
-  const unvotedLivePoll = POLLS.some((p) => p.status === 'LIVE' && !pollVotes[p.id]);
+  const unvotedLivePoll = polls.some((p) => p.status === 'LIVE' && !pollVotes[p.id]);
 
   // Deep link from the landing Spotlight: scroll to & expand the thread
   useEffect(() => {
@@ -278,121 +325,157 @@ export default function CommunityPage({
     return () => clearTimeout(t);
   }, [toast]);
 
-  // New posts "arrive" every ~16 s while the home feed is open
+  // "N new posts": ask the server every 20 s what arrived after the newest post on screen
   useEffect(() => {
-    if (view !== 'home') return;
-    const id = window.setInterval(() => {
-      if (document.hidden || incomingIdx.current >= INCOMING_POSTS.length) return;
-      const next = INCOMING_POSTS[incomingIdx.current++];
-      setPending((p) => [{ ...next, id: `${next.id}-${Date.now()}` }, ...p]);
-    }, 16000);
+    if (view !== 'home' || sort !== 'latest') return;
+    const id = window.setInterval(async () => {
+      if (document.hidden || !posts.length) return;
+      const newest = Math.max(...posts.map((p) => Number(p.id)));
+      try {
+        const r = await voices.newPosts(String(newest), theme);
+        setPending(r.posts);
+      } catch {
+        /* try again next time */
+      }
+    }, 20000);
     return () => window.clearInterval(id);
-  }, [view]);
-
-  // Views and upvotes tick up on a random post every few seconds
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.hidden) return;
-      setPosts((list) => {
-        if (!list.length) return list;
-        const i = Math.floor(Math.random() * list.length);
-        return list.map((p, k) =>
-          k === i ? { ...p, views: p.views + 1 + Math.floor(Math.random() * 6), upvotes: p.upvotes + (Math.random() < 0.4 ? 1 : 0) } : p
-        );
-      });
-    }, 4200);
-    return () => window.clearInterval(id);
-  }, []);
+  }, [view, sort, theme, posts]);
 
   const showPending = () => {
-    setPosts((list) => [...pending, ...list]);
+    setPosts((list) => [...pending, ...list.filter((p) => !pending.some((n) => n.id === p.id))]);
     setFresh(pending.map((p) => p.id));
     setPending([]);
-    setSort('latest');
-    setTheme('all');
-    setQuery('');
     feedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.setTimeout(() => setFresh([]), 4500);
   };
 
-  const visiblePosts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = posts.filter(
-      (p) =>
-        (theme === 'all' || p.theme === theme) &&
-        (!q || `${p.title} ${p.excerpt} ${p.author}`.toLowerCase().includes(q))
-    );
-    const sorters: Record<SortKey, (a: Discussion, b: Discussion) => number> = {
-      trending: (a, b) => trendingScore(b) - trendingScore(a),
-      latest: (a, b) => a.hoursAgo - b.hoursAgo,
-      popular: (a, b) => b.upvotes - a.upvotes,
-      viewed: (a, b) => b.views - a.views,
-    };
-    return [...list].sort(sorters[sort]);
-  }, [posts, theme, query, sort]);
+  // PostRow adds my own vote on top of the post's score, so hand it the score without it
+  const shown = (p: Discussion): Discussion => ({ ...p, upvotes: p.upvotes - (votes[p.id] ?? 0) });
+  const visiblePosts = posts;
 
-  const castVote = (id: string, dir: -1 | 1) =>
-    setVotes((v) => ({ ...v, [id]: v[id] === dir ? 0 : dir }));
-
-  const toggleSave = (id: string) =>
-    setSaved((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-
-  const votePoll = (pollId: string, optionId: string) => {
-    setPollVotes((prev) => {
-      const next = { ...prev, [pollId]: optionId };
-      try {
-        localStorage.setItem(VOTES_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-    setToast('🗳 Vote counted! The poll alert is cleared.');
+  const castVote = async (id: string, dir: -1 | 1) => {
+    if (!signedIn) return setLoginGate('vote on discussions');
+    const before = votes[id] ?? 0;
+    const next: -1 | 0 | 1 = before === dir ? 0 : dir;
+    setVotes((v) => ({ ...v, [id]: next }));
+    try {
+      const r = await voices.vote(id, next);
+      setPosts((list) => list.map((p) => (p.id === id ? { ...p, upvotes: r.upvotes } : p)));
+    } catch (e) {
+      setVotes((v) => ({ ...v, [id]: before }));
+      setToast(errorMessage(e, 'Could not record your vote.'));
+    }
   };
 
-  const publish = (p: NewPostInput) => {
+  const toggleSave = async (id: string) => {
+    if (!signedIn) return setLoginGate('save posts');
+    const on = !saved.has(id);
+    setSaved((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+    try {
+      await voices.save(id, on);
+      if (view === 'saved') voices.saved().then(setSavedPosts).catch(() => undefined);
+    } catch (e) {
+      setSaved((s) => {
+        const n = new Set(s);
+        if (on) n.delete(id);
+        else n.add(id);
+        return n;
+      });
+      setToast(errorMessage(e, 'Could not save the post.'));
+    }
+  };
+
+  const votePoll = async (pollId: string, optionId: string) => {
+    if (!signedIn) return setLoginGate('vote in polls');
+    try {
+      const r = await voices.votePoll(pollId, optionId);
+      setPolls((list) => list.map((p) => (p.id === pollId ? r.poll : p)));
+      setPollVotes((prev) => ({ ...prev, [pollId]: r.myVote }));
+      setToast('🗳 Vote counted! The poll alert is cleared.');
+    } catch (e) {
+      setToast(errorMessage(e, 'Could not record your vote.'));
+    }
+  };
+
+  const publish = async (p: NewPostInput, draftId?: number) => {
     if (!isMember) return requireLogin('publish a post');
     if (postsLeft <= 0) {
       setToast(`Daily limit reached — ${access.limits.posts} posts per day. It resets at midnight.`);
       return;
     }
-    setUsage(addUsage('posts'));
-    const post: Discussion = {
-      id: `new-${Date.now()}`,
-      ...p,
-      excerpt: p.excerpt || 'No details yet — reply to help shape this idea.',
-      author: 'You',
-      avatar: '/images/jaago-logo.png',
-      org: 'JAAGO Member',
-      badge: '🌱 Seedling',
-      upvotes: 1,
-      replies: 0,
-      views: 1,
-      shares: 0,
-      hoursAgo: 0,
-    };
-    setPosts((list) => [post, ...list]);
-    setComposerOpen(false);
-    setView('home');
-    setSort('latest');
-    setTheme('all');
-    setExpanded(post.id);
-    setToast('🚀 Posted! It passed AI moderation and is live.');
+    try {
+      const r = await voices.createPost({ ...p, draftId });
+      setServerAccess(r.access);
+      setPosts((list) => [r.post, ...list]);
+      if (draftId) setDrafts((d) => d.filter((x) => x.id !== draftId));
+      setComposerOpen(false);
+      setView('home');
+      setExpanded(r.post.id);
+      setToast('🚀 Posted! It is live.');
+    } catch (e) {
+      setToast(errorMessage(e, 'Could not publish your post.'));
+    }
   };
 
-  const saveDraft = (p: NewPostInput) => {
-    setDrafts((d) => [p, ...d]);
-    setComposerOpen(false);
-    setToast('📝 Saved to My Drafts');
+  const saveDraft = async (p: NewPostInput) => {
+    try {
+      const d = await voices.saveDraft(p);
+      setDrafts((all) => [{ ...p, id: d.id }, ...all]);
+      setComposerOpen(false);
+      setToast('📝 Saved to My Drafts');
+    } catch (e) {
+      setToast(errorMessage(e, 'Could not save the draft.'));
+    }
   };
 
-  const ideaOfWeek = [...posts].filter((p) => p.kind === 'Idea Pitch').sort((a, b) => b.upvotes - a.upvotes)[0];
-  const livePoll = POLLS.find((p) => p.status === 'LIVE');
+  const actions = {
+    likedReplies,
+    postReply: async (postId: string, text: string, parentId?: string): Promise<Reply | null> => {
+      try {
+        const r = await voices.reply(postId, text, parentId);
+        setServerAccess(r.access);
+        setPosts((list) => list.map((p) => (p.id === postId ? { ...p, replies: p.replies + 1 } : p)));
+        return r.reply;
+      } catch (e) {
+        setToast(errorMessage(e, 'Could not post your reply.'));
+        return null;
+      }
+    },
+    likeReply: async (replyId: string, liked: boolean): Promise<number | null> => {
+      try {
+        const r = await voices.like(replyId, liked);
+        setLikedReplies((s) => {
+          const n = new Set(s);
+          if (liked) n.add(replyId);
+          else n.delete(replyId);
+          return n;
+        });
+        return r.likes;
+      } catch (e) {
+        setToast(errorMessage(e, 'Could not like the reply.'));
+        return null;
+      }
+    },
+  };
+
+  const acceptDisclaimerNow = async () => {
+    try {
+      const d = await voices.disclaimer();
+      await voices.acceptDisclaimer(d.currentVersion);
+      setDisclaimerOpen(false);
+      await loadAccess();
+      setToast('Thanks — you can read and report now. Finish the steps to unlock posting.');
+    } catch (e) {
+      setToast(errorMessage(e, 'Could not save your answer.'));
+    }
+  };
+
+  const livePoll = polls.find((p) => p.status === 'LIVE');
 
   const NAV: { key: View; label: string; icon: LucideIcon; count?: number; alert?: boolean }[] = [
     { key: 'home', label: 'Home', icon: House },
@@ -412,12 +495,12 @@ export default function CommunityPage({
             key={p.id}
             index={i}
             isNew={fresh.includes(p.id)}
-            post={p}
+            post={shown(p)}
             vote={votes[p.id] ?? 0}
             saved={saved.has(p.id)}
             expanded={expanded === p.id}
-            onVote={(d) => castVote(p.id, d)}
-            onSave={() => toggleSave(p.id)}
+            onVote={(d) => void castVote(p.id, d)}
+            onSave={() => void toggleSave(p.id)}
             onToggle={() => setExpanded((e) => (e === p.id ? null : p.id))}
             onReport={() => openReport({ type: 'post', targetId: p.id, excerpt: `${p.title} — ${p.excerpt}`, author: p.author })}
             canReply={access.canReply}
@@ -439,6 +522,7 @@ export default function CommunityPage({
     );
 
   return (
+    <VoicesActionsContext.Provider value={actions}>
     <div className={`community-page nb-voices${embedded ? ' is-embedded' : ''}`}>
       {!embedded && <PublicNavbar />}
 
@@ -512,29 +596,26 @@ export default function CommunityPage({
             <VoicesAccessPanel
               access={access}
               profile={profile}
-              postsLeft={postsLeft}
-              repliesLeft={repliesLeft}
               onOpenDisclaimer={() => setDisclaimerOpen(true)}
               onOpenProfile={onOpenProfile}
-              onDemoVouch={demoVouch}
             />
           )}
           {view === 'home' && (
             <>
-              <LivePulse posts={posts} people={PEOPLE} />
+              <LivePulse />
 
               {/* Official updates */}
               <section className={`nb-updates${updatesOpen ? ' is-open' : ''}`}>
                 <button type="button" className="nb-updates__bar" onClick={() => setUpdatesOpen((o) => !o)} aria-expanded={updatesOpen}>
                   <Megaphone size={20} strokeWidth={2.4} />
-                  <strong>Official Updates ({OFFICIAL_UPDATES.length})</strong>
+                  <strong>Official Updates ({updates.length})</strong>
                   <span className="nb-updates__toggle">
                     {updatesOpen ? 'Tap to collapse' : 'Tap to expand'} <ChevronDown size={16} />
                   </span>
                 </button>
                 {updatesOpen && (
                   <ul className="nb-updates__list">
-                    {OFFICIAL_UPDATES.map((u) => (
+                    {updates.map((u) => (
                       <li key={u.id}>
                         <strong>{u.title}</strong>
                         <span>{u.body}</span>
@@ -557,7 +638,16 @@ export default function CommunityPage({
                     <FilterMenu name="Theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
                     <span className="nb-filters__count">{visiblePosts.length} posts</span>
                   </div>
-                  {renderPosts(visiblePosts, 'No posts match — try another theme or search.')}
+                  {feedState === 'loading' && <p className="nb-empty">Loading discussions…</p>}
+                  {feedState === 'error' && (
+                    <p className="nb-empty">
+                      Could not load discussions.{' '}
+                      <button type="button" className="nb-btn nb-btn--ghost nb-btn--sm" onClick={() => void loadFeed()}>
+                        Try again
+                      </button>
+                    </p>
+                  )}
+                  {feedState === 'ready' && renderPosts(visiblePosts, 'No posts match — try another theme or search.')}
                 </div>
               </section>
             </>
@@ -567,7 +657,8 @@ export default function CommunityPage({
             <section className="nb-block nb-block--plain">
               <h2 className="nb-page-title">📊 Community Polls</h2>
               <div className="nb-poll-grid">
-                {POLLS.map((p) => (
+                {polls.length === 0 && <p className="nb-empty">No polls yet.</p>}
+                {polls.map((p) => (
                   <PollCard key={p.id} poll={p} votedOption={pollVotes[p.id]} onVote={votePoll} />
                 ))}
               </div>
@@ -580,10 +671,12 @@ export default function CommunityPage({
                 <Bookmark size={20} strokeWidth={2.6} /> SAVED POSTS
               </h2>
               <div className="nb-block__body">
-                {renderPosts(
-                  posts.filter((p) => saved.has(p.id)),
-                  'Nothing saved yet — tap “Save” on any discussion to keep it here.'
-                )}
+                {signedIn
+                  ? renderPosts(
+                      savedPosts.filter((p) => saved.has(p.id)),
+                      'Nothing saved yet — tap “Save” on any discussion to keep it here.'
+                    )
+                  : <p className="nb-empty">Sign in to save discussions.</p>}
               </div>
             </section>
           )}
@@ -596,7 +689,7 @@ export default function CommunityPage({
               <div className="nb-block__body nb-stack">
                 {drafts.length === 0 && <p className="nb-empty">No drafts.</p>}
                 {drafts.map((d, i) => (
-                  <div key={`${d.title}-${i}`} className="nb-draft">
+                  <div key={d.id} className="nb-draft">
                     <div>
                       <span className="nb-chip">{d.kind}</span> <span className="nb-chip">{d.theme}</span>
                       <strong>{d.title}</strong>
@@ -605,17 +698,17 @@ export default function CommunityPage({
                       <button
                         type="button"
                         className="nb-btn nb-btn--blue nb-btn--sm"
-                        onClick={() => {
-                          setDrafts((all) => all.filter((_, j) => j !== i));
-                          publish(d);
-                        }}
+                        onClick={() => void publish(d, d.id)}
                       >
                         Publish
                       </button>
                       <button
                         type="button"
                         className="nb-btn nb-btn--ghost nb-btn--sm"
-                        onClick={() => setDrafts((all) => all.filter((_, j) => j !== i))}
+                        onClick={() => {
+                          void voices.deleteDraft(d.id).catch(() => undefined);
+                          setDrafts((all) => all.filter((_, j) => j !== i));
+                        }}
                       >
                         Delete
                       </button>
@@ -626,6 +719,7 @@ export default function CommunityPage({
             </section>
           )}
 
+          {view === 'idea' && !ideaOfWeek && <p className="nb-empty">No idea of the week yet — pitch one!</p>}
           {view === 'idea' && ideaOfWeek && (
             <section className="nb-block">
               <h2 className="nb-block__head nb-block__head--yellow">
@@ -666,7 +760,9 @@ export default function CommunityPage({
                 <Users size={20} strokeWidth={2.6} /> PEOPLE DIRECTORY
               </h2>
               <div className="nb-block__body nb-people">
-                {PEOPLE.map((p) => (
+                {!signedIn && <p className="nb-empty">Sign in to see the people directory.</p>}
+                {signedIn && people === null && <p className="nb-empty">Loading…</p>}
+                {(people ?? []).map((p) => (
                   <div key={p.id} className="nb-person">
                     <img src={p.avatar} alt="" loading="lazy" />
                     <strong>{p.name}</strong>
@@ -729,7 +825,7 @@ export default function CommunityPage({
 
       {composerOpen && (
         <VoicesPortal>
-          <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={publish} onSaveDraft={saveDraft} postsLeft={postsLeft} postLimit={access.limits.posts} repliesLeft={repliesLeft} />
+          <CreatePostModal onClose={() => setComposerOpen(false)} onPublish={(p) => void publish(p)} onSaveDraft={(p) => void saveDraft(p)} postsLeft={postsLeft} postLimit={access.limits.posts} repliesLeft={repliesLeft} />
         </VoicesPortal>
       )}
 
@@ -772,15 +868,11 @@ export default function CommunityPage({
       {disclaimerOpen && access.level !== 'visitor' && access.level !== 'not-soa' && (
         <VoicesDisclaimer
           onClose={() => setDisclaimerOpen(false)}
-          onAccept={() => {
-            acceptDisclaimer();
-            setDisclaimerOpen(false);
-            setToast('Thanks — you can read and report now. Finish the steps to unlock posting.');
-          }}
+          onAccept={() => void acceptDisclaimerNow()}
         />
       )}
 
-      {reporting && <ReportDialog target={reporting} onSubmit={sendReport} onClose={() => setReporting(null)} />}
+      {reporting && <ReportDialog target={reporting} onSubmit={(r) => void sendReport(r)} onClose={() => setReporting(null)} />}
 
       {toast && (
         <div className="nb-toast" role="status">
@@ -788,5 +880,6 @@ export default function CommunityPage({
         </div>
       )}
     </div>
+    </VoicesActionsContext.Provider>
   );
 }

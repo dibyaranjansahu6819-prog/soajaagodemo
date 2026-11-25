@@ -6,8 +6,7 @@ import { lazyClient } from '../../lib/clientOnly';
 import MagicBento, { MagicBentoCard } from '../ui/MagicBento';
 import { GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette, Users, Target, Trees, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { pillars, initiatives } from '../../data/initiatives';
-import { VOLUNTEER_GROWTH, GLOBAL_STATS } from '../../data/mockData';
+import { usePillars, useInitiatives, useGrowth, useStats } from '../../lib/publicData';
 import GrowthChart from './GrowthChart';
 import './JaagoInAction.css';
 
@@ -49,6 +48,10 @@ const pillarIcon = (id: string) => {
 };
 
 export default function JaagoInAction() {
+  const { data: pillars } = usePillars();
+  const { data: initiatives } = useInitiatives();
+  const { data: VOLUNTEER_GROWTH } = useGrowth();
+  const { data: GLOBAL_STATS } = useStats();
   const { resolvedTheme } = useTheme();
   const [activeView, setActiveView] = useState<'impact-map' | 'our-growth' | 'impact-overview'>('impact-map');
   const [activePillar, setActivePillar] = useState('all');
@@ -208,7 +211,7 @@ export default function JaagoInAction() {
 
           <div className="jaago-growth-chart-card">
             <h4>Monthly Volunteer & Mission Growth</h4>
-            <GrowthChart data={VOLUNTEER_GROWTH} />
+            {VOLUNTEER_GROWTH.length > 1 ? <GrowthChart data={VOLUNTEER_GROWTH} /> : <p className="jaago-demo-caption">Growth data will appear here once the first monthly snapshot is recorded.</p>}
           </div>
         </section>
       )}

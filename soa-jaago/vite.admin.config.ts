@@ -30,8 +30,17 @@ function adminHtml(): Plugin {
   }
 }
 
+// The shared API client reads process.env.NEXT_PUBLIC_*; Vite has no `process`, so those names are replaced at build time.
+const apiUrl = process.env.VITE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+
 export default defineConfig({
   plugins: [react(), adminHtml()],
+  define: {
+    'process.env.NEXT_PUBLIC_API_URL': JSON.stringify(apiUrl),
+    'process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID': JSON.stringify(''),
+    'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(process.env.VITE_TURNSTILE_SITE_KEY ?? ''),
+    'process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY': JSON.stringify(process.env.VITE_RECAPTCHA_SITE_KEY ?? ''),
+  },
   server: { port: 5174, strictPort: true },
   preview: { port: 4174 },
   build: {

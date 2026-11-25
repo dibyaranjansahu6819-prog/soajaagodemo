@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, Calendar, Menu, X, LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useEvents } from '../../lib/publicData';
 import PillNav from '../ui/PillNav';
 import SunMoonThemeToggle from '../ui/SunMoonThemeToggle';
 import { useTheme } from '../../lib/theme';
@@ -22,7 +23,8 @@ const NAV_ITEMS: PillNavItem[] = [
 ];
 
 export default function PublicNavbar() {
-  const { language, setLanguage, events } = useApp();
+  const { language, setLanguage } = useApp();
+  const { data: events } = useEvents();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

@@ -2,7 +2,9 @@ import RandomLetterSwap from '../../components/ui/RandomLetterSwap';
 import { useState } from 'react';
 import SquadDispatch from './SquadDispatch';
 import FieldBoard from './FieldBoard';
-import { FIELD_ROLES, MISSION_BRIEFS } from '../fieldData';
+import { FIELD_ROLES } from '../fieldData';
+import { useEventDispatch } from '../fieldHooks';
+import { useEvents, useMissions } from '../../lib/publicData';
 import type { FieldRole } from '../fieldData';
 import {
   CalendarDays, CircleCheck, HandHeart, Gift, Wrench, Megaphone, ListChecks, Clock,
@@ -10,13 +12,11 @@ import {
   Download, Lock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { MISSIONS, EVENTS } from '../../data/mockData';
-import {
-  CAMPAIGNS, DONATION_CATEGORIES, DROP_POINTS, SKILLS, SKILL_REQUESTS, TIERS, badgeFor,
-} from '../memberImpact';
+import { DONATION_CATEGORIES, DROP_POINTS, SKILLS, TIERS, badgeFor } from '../memberImpact';
 import type { DonationKey, ActivityStatus } from '../memberImpact';
 import { PageHead, SectionHead, STATUS_LABEL, fmtDate } from './shared';
 import type { DashCtx, OppView } from './shared';
+import { requestCertificate } from '../certificates';
 
 const VIEWS: { key: OppView; label: string; icon: LucideIcon }[] = [
   { key: 'volunteer', label: 'Volunteer & Events', icon: HandHeart },
@@ -84,19 +84,26 @@ export default function OpportunitiesTab({
 }
 
 /* ── Volunteer & events ── */
-/** Reads the field role back out of a mission activity's detail line. */
-const roleOf = (detail?: string): FieldRole => (Object.keys(FIELD_ROLES) as FieldRole[]).find((k) => detail?.includes(FIELD_ROLES[k].label)) ?? 'ground';
+/** Reads the field role key back out of a mission activity's detail line ("Role: media"). */
+const roleOf = (detail?: string): FieldRole => {
+  const key = detail?.match(/Role:\s*(\w+)/)?.[1] as FieldRole | undefined;
+  return key && key in FIELD_ROLES ? key : 'ground';
+};
 
 function VolunteerView({ ctx }: { ctx: DashCtx }) {
-  const { hasActivity, addActivity, removeActivity, notify, profile } = ctx;
-  const events = EVENTS.filter((e) => e.status !== 'COMPLETED');
+  const { hasActivity, notify, profile, hub } = ctx;
+  const { data: allEvents, loading: eventsLoading } = useEvents();
+  const { data: missions, loading: missionsLoading, reload: reloadMissions } = useMissions();
+  const { data: dispatch } = useEventDispatch();
+  const events = allEvents.filter((e) => e.status !== 'COMPLETED');
 
   return (
     <>
       <SectionHead title="On-ground missions" sub="Pick your field role and claim a spot — your squad is mobilizing." />
+      {!missionsLoading && missions.length === 0 && <p className="mdx-muted">No missions are open right now — check back soon.</p>}
       <div className="sq-grid">
-        {MISSIONS.map((m, i) => {
-          const act = hasActivity(m.id);
+        {missions.map((m, i) => {
+          const act = hasActivity(`mission:${m.id}`);
           return (
             <SquadDispatch
               key={m.id}
@@ -104,13 +111,16 @@ function VolunteerView({ ctx }: { ctx: DashCtx }) {
               index={i}
               avatar={profile.avatar}
               joinedRole={act ? roleOf(act.detail) : null}
-              onClaim={(role) => {
+              waitlisted={Boolean(act?.detail?.startsWith('Waitlisted'))}
+              onClaim={async (role) => {
                 const r = FIELD_ROLES[role];
-                addActivity({ refId: m.id, kind: 'mission', title: m.title, when: MISSION_BRIEFS[m.id]?.time ?? `${m.startDate} – ${m.endDate}`, status: 'upcoming', detail: `Role: ${r.label} · show your pass QR at the meet-up` });
-                notify('You’re in the squad', `${m.title} — joining as ${r.emoji} ${r.label}.`);
+                const status = await hub.claimMission(m.id, role);
+                reloadMissions();
+                if (status) notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re in the squad', `${m.title} — ${r.emoji} ${r.label}.`);
               }}
-              onLeave={() => {
-                removeActivity(m.id);
+              onLeave={async () => {
+                await hub.leaveMission(m.id);
+                reloadMissions();
                 notify('You left the squad', m.title);
               }}
             />
@@ -118,17 +128,24 @@ function VolunteerView({ ctx }: { ctx: DashCtx }) {
         })}
       </div>
 
-      <FieldBoard
-        events={events}
-        isIn={(id) => Boolean(hasActivity(id))}
-        onToggle={(e) => {
-          if (hasActivity(e.id)) removeActivity(e.id);
-          else {
-            addActivity({ refId: e.id, kind: 'event', title: e.title, when: `${e.date} · ${e.startTime}`, status: 'upcoming' });
-            notify('You’re on the list', e.title);
-          }
-        }}
-      />
+      {!eventsLoading && events.length === 0 ? (
+        <p className="mdx-muted">No upcoming events yet.</p>
+      ) : (
+        <FieldBoard
+          events={events}
+          dispatch={dispatch}
+          isIn={(id) => Boolean(hasActivity(`event:${id}`))}
+          onToggle={async (e) => {
+            if (hasActivity(`event:${e.id}`)) {
+              await hub.cancelEvent(e.id);
+              notify('Registration cancelled', e.title);
+            } else {
+              const status = await hub.registerEvent(e.id);
+              if (status) notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re on the list', e.title);
+            }
+          }}
+        />
+      )}
     </>
   );
 }
@@ -139,13 +156,10 @@ function DonateView({ ctx }: { ctx: DashCtx }) {
   const [qty, setQty] = useState(1);
   const [desc, setDesc] = useState('');
   const [drop, setDrop] = useState(DROP_POINTS[0]);
-  const pledges = ctx.activities.filter((a) => a.kind === 'donation');
-  const catLabel = DONATION_CATEGORIES.find((c) => c.key === cat)?.label ?? 'Items';
+  const pledges = ctx.stats.all.filter((c) => c.type === 'donation');
 
-  const submit = () => {
-    const title = `${qty} × ${catLabel}${desc ? ` — ${desc}` : ''}`;
-    ctx.addActivity({ refId: `don-${Date.now()}`, kind: 'donation', title, when: drop, status: 'pending', detail: 'Awaiting check at the donation desk' });
-    ctx.notify('Donation registered', 'Drop it off and our desk will verify it — it shows on your profile after the check.');
+  const submit = async () => {
+    await ctx.hub.donate({ category: cat, quantity: qty, dropPoint: drop, description: desc.trim() });
     setQty(1);
     setDesc('');
   };
@@ -205,14 +219,14 @@ function DonateView({ ctx }: { ctx: DashCtx }) {
           <ul className="mdp-list">
             {pledges.map((p) => (
               <li key={p.id}>
-                <span className="mdp-list__icon is-wait">
-                  <Clock size={16} />
+                <span className={`mdp-list__icon ${p.status === 'verified' ? 'is-ok' : 'is-wait'}`}>
+                  {p.status === 'verified' ? <CircleCheck size={16} /> : <Clock size={16} />}
                 </span>
                 <div>
                   <strong>{p.title}</strong>
-                  <small>{p.when}</small>
+                  <small>{fmtDate(p.date)}</small>
                 </div>
-                <span className={`mdp-status is-${p.status}`}>{STATUS_LABEL[p.status]}</span>
+                <span className={`mdp-status is-${p.status}`}>{p.status === 'verified' ? 'Verified' : p.status === 'pending' ? 'Pending verification' : 'Not accepted'}</span>
               </li>
             ))}
           </ul>
@@ -226,7 +240,7 @@ function DonateView({ ctx }: { ctx: DashCtx }) {
 function SkillsView({ ctx }: { ctx: DashCtx }) {
   const mine = ctx.profile.skills ?? [];
   const [filter, setFilter] = useState<string>('all');
-  const list = SKILL_REQUESTS.filter((r) => filter === 'all' || r.skill === filter).sort(
+  const list = ctx.hub.skillRequests.filter((r) => filter === 'all' || r.skill === filter).sort(
     (a, b) => Number(mine.includes(b.skill)) - Number(mine.includes(a.skill)),
   );
 
@@ -251,10 +265,11 @@ function SkillsView({ ctx }: { ctx: DashCtx }) {
           Tip: add your skills in <button className="mdp-link" onClick={() => ctx.go('profile')}>Profile</button> to see matching requests first.
         </p>
       )}
+      {list.length === 0 && <p className="mdx-muted">No skill requests right now.</p>}
       <div className="mdp-skill-grid">
         {list.map((r) => {
           const Icon = SKILL_ICONS[r.skill];
-          const act = ctx.hasActivity(r.id);
+          const act = ctx.hub.skillOffers.find((o) => o.requestId === r.id);
           return (
             <article key={r.id} className="mdp-skill">
               <header>
@@ -276,13 +291,8 @@ function SkillsView({ ctx }: { ctx: DashCtx }) {
               </ul>
               <button
                 className={`mdx-btn ${act ? 'mdx-btn--done' : ''}`}
-                onClick={() => {
-                  if (act) ctx.removeActivity(r.id);
-                  else {
-                    ctx.addActivity({ refId: r.id, kind: 'skill', title: r.title, when: `Due ${r.deadline}`, status: 'pending', detail: r.org });
-                    ctx.notify('Offer sent', `${r.org} will confirm and share the brief.`);
-                  }
-                }}
+                disabled={Boolean(act)}
+                onClick={() => void ctx.hub.offerSkill(r.id)}
               >
                 {act ? (
                   <>
@@ -301,56 +311,34 @@ function SkillsView({ ctx }: { ctx: DashCtx }) {
 }
 
 /* ── Campaigns ── */
+// The backend lets a member join a campaign (POST campaigns/<id>/join/) and lists the ones they joined under
+// "My activities", but has no member-facing list of open campaigns yet — so there is nothing to browse here.
 function CampaignsView({ ctx }: { ctx: DashCtx }) {
+  const joined = ctx.activities.filter((a) => a.kind === 'campaign');
   return (
-    <div className="mdp-campaigns">
-      {CAMPAIGNS.map((c) => {
-        const isIn = Boolean(ctx.hasActivity(c.id));
-        return (
-          <article key={c.id} className="mdp-campaign">
-            <div className="mdp-campaign__img">
-              <img src={c.image} alt="" loading="lazy" />
-              <span className="mdx-pill mdx-pill--solid">{c.cause}</span>
-            </div>
-            <div className="mdp-campaign__body">
-              <h3>{c.title}</h3>
-              <div className="mdp-campaign__goal">
-                <span>
-                  Goal: <b>{c.goal}</b>
-                </span>
-                <span>{c.progress}%</span>
+    <section className="mdp-card">
+      {joined.length === 0 ? (
+        <div className="mdp-empty">
+          <Megaphone size={22} />
+          <p>Campaigns you join will show up here. Open campaigns are announced by the JAAGO team.</p>
+        </div>
+      ) : (
+        <ul className="mdp-list">
+          {joined.map((a) => (
+            <li key={a.id}>
+              <span className="mdp-list__icon">
+                <Megaphone size={16} />
+              </span>
+              <div>
+                <strong>{a.title}</strong>
+                <small>{a.when}</small>
               </div>
-              <div className="mdx-meter">
-                <span style={{ width: `${c.progress}%` }} />
-              </div>
-              <div className="mdp-form-foot">
-                <span className="mdx-muted">
-                  <CalendarDays size={13} /> Ends {c.ends}
-                </span>
-                <button
-                  className={`mdx-btn ${isIn ? 'mdx-btn--done' : ''}`}
-                  onClick={() => {
-                    if (isIn) ctx.removeActivity(c.id);
-                    else {
-                      ctx.addActivity({ refId: c.id, kind: 'campaign', title: c.title, when: `Until ${c.ends}`, status: 'upcoming' });
-                      ctx.notify('Joined campaign', c.title);
-                    }
-                  }}
-                >
-                  {isIn ? (
-                    <>
-                      <CircleCheck size={16} /> Joined
-                    </>
-                  ) : (
-                    'Join campaign'
-                  )}
-                </button>
-              </div>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+              <span className="mdp-status is-upcoming">Joined</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -403,9 +391,17 @@ function MineView({ ctx }: { ctx: DashCtx }) {
                       {a.detail ? ` · ${a.detail}` : ''}
                     </small>
                   </div>
-                  <button className="mdp-link mdp-link--muted" onClick={() => ctx.removeActivity(a.refId)}>
-                    Cancel
-                  </button>
+                  {a.kind !== 'campaign' && (
+                    <button
+                      className="mdp-link mdp-link--muted"
+                      onClick={() => {
+                        const [kind, id] = a.refId.split(':');
+                        void (kind === 'event' ? ctx.hub.cancelEvent(id) : ctx.hub.leaveMission(id));
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </li>
               ))}
               {legacy.map((c) => (
@@ -451,7 +447,7 @@ function MineView({ ctx }: { ctx: DashCtx }) {
                 <span className="mdp-cert__icon">{earned ? <Award size={20} /> : <Lock size={18} />}</span>
                 <strong>{tier.name}</strong>
                 <small>{earned ? 'Certificate issued' : `Unlocks in semester ${tier.min}`}</small>
-                <button className="mdp-link" disabled={!earned} onClick={() => ctx.notify('Certificate download', 'Your PDF certificate will be generated by the JAAGO office.')}>
+                <button className="mdp-link" disabled={!earned} onClick={() => void requestCertificate(ctx, tier.min)}>
                   <Download size={13} /> {earned ? 'Download' : 'Locked'}
                 </button>
               </div>

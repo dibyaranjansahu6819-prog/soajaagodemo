@@ -1,13 +1,15 @@
 'use client';
 // SOA JAAGO — Member sign-in (members only: students, local residents, volunteers).
 // Admins sign in on the separate admin portal (see README → "Admin portal").
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GraduationCap, House, HandHeart, ArrowLeft, Loader2, ShieldCheck, Quote, CircleCheck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import CaptchaCheck from '../components/ui/CaptchaCheck';
+import MemberCaptcha from '../components/ui/MemberCaptcha';
+import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import AuroraBackground from '../components/ui/AuroraBackground';
-import { googleSignIn, startSession } from '../member/memberAuth';
+import { signInWithGoogle, useSession } from '../member/memberAuth';
+import { errorMessage } from '../lib/api';
+import { useStats } from '../lib/publicData';
 import './LoginPage.css';
 
 const WHO = [
@@ -23,20 +25,30 @@ const HERO_PHOTO = '/images/helix/SaveClip.App_621644391_18119353207581621_54277
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login } = useApp();
+  const session = useSession();
+  const { data: stats } = useStats();
+  const n = (v: number) => (v > 0 ? `${v.toLocaleString('en-IN')}+` : '—');
   const [captchaToken, setCaptchaToken] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleGoogle = async () => {
+  // already signed in (or signed in but not onboarded yet): skip the form
+  useEffect(() => {
+    if (session.status === 'in') navigate('/dashboard', { replace: true });
+    else if (session.status === 'onboarding') navigate('/onboarding', { replace: true });
+  }, [session.status, navigate]);
+
+  const handleGoogle = async (idToken: string) => {
     if (!captchaToken || busy) return;
     setBusy(true);
-    const account = await googleSignIn();
-    const kind = startSession(account);
-    if (kind === 'returning') {
-      login('member');
-      navigate('/dashboard');
-    } else {
-      navigate('/onboarding');
+    setError('');
+    try {
+      const kind = await signInWithGoogle(idToken, captchaToken);
+      navigate(kind === 'returning' ? '/dashboard' : '/onboarding');
+    } catch (e) {
+      setError(errorMessage(e, 'Sign-in failed. Please try again.'));
+      setCaptchaToken(''); // a captcha token works once
+      setBusy(false);
     }
   };
 
@@ -69,16 +81,16 @@ export default function LoginPage() {
           </figure>
           <dl className="lp-stats">
             <div>
-              <dt>800+</dt>
+              <dt>{n(stats.activeVolunteers)}</dt>
               <dd>Active volunteers</dd>
             </div>
             <div>
-              <dt>3,200+</dt>
+              <dt>{n(stats.treesPlanted)}</dt>
               <dd>Trees planted</dd>
             </div>
             <div>
-              <dt>50+</dt>
-              <dd>Community initiatives</dd>
+              <dt>{n(stats.missionsCompleted)}</dt>
+              <dd>Missions completed</dd>
             </div>
           </dl>
         </div>
@@ -110,26 +122,25 @@ export default function LoginPage() {
               <span className="lp-step-n">{captchaToken ? <CircleCheck size={16} /> : 1}</span>
               <div>
                 <span className="lp-step-label">Verify you're human</span>
-                <CaptchaCheck onVerified={setCaptchaToken} />
+                <MemberCaptcha key={error || 'c'} onVerified={setCaptchaToken} onExpired={() => setCaptchaToken('')} />
               </div>
             </li>
             <li>
               <span className="lp-step-n">2</span>
               <div>
                 <span className="lp-step-label">Continue with your Google account</span>
-                <button className="lp-google" onClick={handleGoogle} disabled={!captchaToken || busy}>
-                  {busy ? (
-                    <Loader2 size={18} className="lp-spin" />
-                  ) : (
-                    <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
-                      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-                      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-                      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-                      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-                    </svg>
-                  )}
-                  {busy ? 'Signing you in…' : 'Continue with Google'}
-                </button>
+{busy ? (
+                  <span className="lp-google" aria-live="polite">
+                    <Loader2 size={18} className="lp-spin" /> Signing you in…
+                  </span>
+                ) : (
+                  <GoogleSignInButton onCredential={handleGoogle} disabled={!captchaToken} />
+                )}
+                {error && (
+                  <p className="lp-fine" role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>
+                    {error}
+                  </p>
+                )}
               </div>
             </li>
           </ol>

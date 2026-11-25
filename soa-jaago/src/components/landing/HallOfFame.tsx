@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Trophy, UserRound } from 'lucide-react';
 import MagicBento from '../ui/MagicBento';
+import { useLegends } from '../../lib/publicData';
 import './HallOfFame.css';
 
 /** Portrait slots — fill `image` and `name` as photos of honoured people arrive. */
@@ -11,7 +12,14 @@ const HONOUR_SLOTS: { id: string; role: string; name: string; image?: string; ac
   { id: 'h4', role: 'Distinguished Guest', name: 'To be announced', accent: '#8b5cf6' }
 ];
 
+const ACCENTS = ['#245BC1', '#f59e0b', '#16a34a', '#8b5cf6'];
+
 export default function HallOfFame() {
+  const { data: legends } = useLegends();
+  // the first four of this year's legends; until some are published the empty slots stay
+  const slots = legends.length
+    ? legends.slice(0, 4).map((l, i) => ({ id: `l${l.id}`, role: l.org || 'JAAGO Legend', name: l.name, image: l.avatar, accent: ACCENTS[i % ACCENTS.length] }))
+    : HONOUR_SLOTS;
   // Magic Bento cursor tracking for the leaderboard card board
   const handleBoardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch') return;
@@ -61,7 +69,7 @@ export default function HallOfFame() {
           <div className="hof-honour-wall">
             <div className="hof-podium-label">HONOUR WALL</div>
             <MagicBento columns={4} rowHeight={260} gap={16} radius={18} className="hof-honour-grid">
-              {HONOUR_SLOTS.map((slot) => (
+              {slots.map((slot) => (
                 <article
                   key={slot.id}
                   className="magic-bento-card hof-honour-card"

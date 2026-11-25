@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Clock, Users, ArrowRight, ShieldCheck } from 'lucide-react';
 import gsap from 'gsap';
 import { TextPlugin } from 'gsap/TextPlugin';
-import { EVENTS, MAP_MARKERS } from '../../data/mockData';
-import { spotlightDiscussions } from '../../data/communityData';
+import type { EventItem } from '../../data/mockData';
+import { useEvents, useMapMarkers } from '../../lib/publicData';
 import { lazyClient } from '../../lib/clientOnly';
 import FocusStackSlider from '../ui/FocusStackSlider';
 import ElectricBorder from '../ui/ElectricBorder';
@@ -17,10 +17,13 @@ import './HeroSection.css';
 
 gsap.registerPlugin(TextPlugin);
 
-const sorted = [...EVENTS].sort((a, b) => {
-  const order = { LIVE: 0, UPCOMING: 1, COMPLETED: 2 };
-  return order[a.status] - order[b.status];
-});
+const STATUS_ORDER = { LIVE: 0, UPCOMING: 1, COMPLETED: 2 };
+
+/** Shown only until the first events arrive (or when there are none). */
+const NO_EVENT: EventItem = {
+  id: 'none', title: 'Join a JAAGO mission', description: '', status: 'UPCOMING', image: '/images/jaago-logo.png',
+  date: '', startTime: '', venue: 'Bhubaneswar', contact: '', category: 'JAAGO', actionLabel: 'Get Involved', actionRoute: '/events',
+};
 
 interface HeroHeadlineDef {
   full: string;
@@ -96,35 +99,34 @@ interface CuriosityChip {
   color: string;
 }
 
-const topIdea = spotlightDiscussions(1)[0];
-const shortTitle = (t: string, max = 34) => (t.length > max ? `${t.slice(0, max).trimEnd()}…` : t);
-
-const CURIOSITY_CHIPS: CuriosityChip[] = [
-  {
-    id: 'missions',
-    text: `📍 ${MAP_MARKERS.length} Active Missions across Bhubaneswar`,
-    target: 'impact-map',
-    color: '#047857'
-  },
-  {
-    id: 'leaderboard',
-    text: '🏆 Who makes it to the JAAGO Honour Wall this year? Visit the Hall of Fame',
-    target: 'hall-of-fame',
-    color: '#b45309'
-  },
-  {
-    id: 'community',
-    text: `🔥 ${topIdea?.upvotes ?? 124} upvotes on “${shortTitle(topIdea?.title ?? 'Free Coding Bootcamp')}” — join the debate`,
-    target: 'community',
-    color: '#7c3aed'
-  },
-  {
-    id: 'donate',
-    text: '🎁 Got old books or clothes? Donate & take a pledge',
-    target: 'pledge-donate',
-    color: '#be123c'
-  }
-];
+function makeChips(markerCount: number): CuriosityChip[] {
+  return [
+    {
+      id: 'missions',
+      text: markerCount ? `📍 ${markerCount} Active Missions across Bhubaneswar` : '📍 Explore active missions across Bhubaneswar',
+      target: 'impact-map',
+      color: '#047857'
+    },
+    {
+      id: 'leaderboard',
+      text: '🏆 Who makes it to the JAAGO Honour Wall this year? Visit the Hall of Fame',
+      target: 'hall-of-fame',
+      color: '#b45309'
+    },
+    {
+      id: 'community',
+      text: '🔥 See what the community is discussing in Jaago Voices — join the debate',
+      target: 'community',
+      color: '#7c3aed'
+    },
+    {
+      id: 'donate',
+      text: '🎁 Got old books or clothes? Donate & take a pledge',
+      target: 'pledge-donate',
+      color: '#be123c'
+    }
+  ];
+}
 
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
@@ -183,7 +185,14 @@ function CuriosityChipLine({ chip }: { chip: CuriosityChip }) {
 
 export default function HeroSection() {
   const [idx, setIdx] = useState(0);
-  const event = sorted[idx] || sorted[0];
+  const { data: events } = useEvents();
+  const { data: markers } = useMapMarkers();
+  const sorted = useMemo(
+    () => [...events].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]),
+    [events],
+  );
+  const chips = useMemo(() => makeChips(markers.length), [markers.length]);
+  const event = sorted[idx] || sorted[0] || NO_EVENT;
   const currentHeadline = (event && EVENT_HEADLINES[event.id]) || EVENT_HEADLINES.default;
 
   const seg1Ref = useRef<HTMLSpanElement>(null);
@@ -193,7 +202,7 @@ export default function HeroSection() {
   const cursorRef = useRef<HTMLSpanElement>(null);
 
   const isLive = event.status === 'LIVE';
-  const chip = CURIOSITY_CHIPS[idx % CURIOSITY_CHIPS.length];
+  const chip = chips[idx % chips.length];
 
   // Continuous blinking cursor
   useEffect(() => {

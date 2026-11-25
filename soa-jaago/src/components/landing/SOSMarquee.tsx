@@ -1,7 +1,11 @@
 import { Fragment } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { useApp } from '../../context/AppContext';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useEvents, useSOS } from '../../lib/publicData';
+import { useSession } from '../../member/memberAuth';
+import { apiPost, errorMessage } from '../../lib/api';
+import { clearApiCache } from '../../lib/useApi';
 import './SOSMarquee.css';
 
 /**
@@ -11,9 +15,29 @@ import './SOSMarquee.css';
  *    with what is live / coming up, so the strip never disappears or goes stale.
  */
 export default function SOSMarquee() {
-  const { sos, events } = useApp();
-  const cleanMessage = sos.message?.trim();
-  const isSOS = Boolean(sos.active && cleanMessage);
+  const { data: events } = useEvents();
+  const { data: sos, reload } = useSOS();
+  const navigate = useNavigate();
+  const session = useSession();
+  const [answer, setAnswer] = useState('');
+  const cleanMessage = sos?.message?.trim();
+  const isSOS = Boolean(sos?.active && cleanMessage);
+
+  // "Respond to SOS": a signed-in member confirms they can help (once per alert); everyone else is sent to sign in
+  const respond = async (e: React.MouseEvent) => {
+    if (!isSOS || !sos?.id) return;
+    e.preventDefault();
+    if (session.status !== 'in') return navigate('/login');
+    try {
+      await apiPost(`sos/${sos.id}/respond/`);
+      clearApiCache('public/sos');
+      reload();
+      setAnswer('Thank you — your readiness is recorded.');
+    } catch (err) {
+      setAnswer(errorMessage(err));
+    }
+    window.setTimeout(() => setAnswer(''), 5000);
+  };
 
   let announcement: ReactNode;
   let label: string;
@@ -28,7 +52,7 @@ export default function SOSMarquee() {
         <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
         <span className="jaago-sos-bending-marquee__phrase">{cleanMessage}</span>
         <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
-        <span className="jaago-sos-bending-marquee__action">Respond to SOS →</span>
+        <span className="jaago-sos-bending-marquee__action">{answer || (sos?.respondedCount ? `Respond to SOS → · ${sos.respondedCount} ready` : 'Respond to SOS →')}</span>
         <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
       </>
     );
@@ -69,7 +93,7 @@ export default function SOSMarquee() {
   const marqueeStyle = { '--jaago-sos-duration': `${durationSec}s` } as CSSProperties;
 
   return (
-    <Link to="/events" className={`jaago-sos-bending-marquee${isSOS ? '' : ' is-calm'}`} aria-label={label}>
+    <Link to="/events" onClick={respond} className={`jaago-sos-bending-marquee${isSOS ? '' : ' is-calm'}`} aria-label={label}>
       <svg className="jaago-sos-bending-marquee__ribbon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {/* Flat, steady centre; left and right ends slope in opposite directions. */}
         <path d="M 0 0 L 36 15 L 64 15 L 100 0 L 100 100 L 64 85 L 36 85 L 0 100 Z" fill="currentColor" />

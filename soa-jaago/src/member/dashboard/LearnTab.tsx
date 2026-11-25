@@ -10,10 +10,12 @@ import OwlCoach from '../../components/ui/OwlCoach';
 import FieldLibrary from './FieldLibrary';
 import RevealText from './RevealText';
 import SpotlightStage from '../../components/ui/SpotlightStage';
-import { FIELD_MANUALS } from '../fieldManuals';
-import { DAILY_GAME_LIMIT, playsToday, addPlayToday, DAILY_QUIZ, readDaily, markDaily, makeSprintQuestion, riddleOfDay, normalizeAnswer, readStreakDays, recordStreak, streakLength } from '../memberGames';
+import { DAILY_GAME_LIMIT, playsToday, addPlayToday, readDaily, makeSprintQuestion, normalizeAnswer, readStreakDays, recordStreak, streakLength } from '../memberGames';
 import type { SprintQ } from '../memberGames';
-import { SKILL_BITES, LEARNING_PATHS, CHALLENGES, COMMITMENTS, CAUSE_SPOTLIGHT } from '../memberImpact';
+import { CAUSE_SPOTLIGHT } from '../memberImpact';
+import { useLearning, loadLearning } from '../learningStore';
+import { useTodayLearning, useSkillBites, useManuals, usePaths } from '../learningContent';
+import { useEvents } from '../../lib/publicData';
 import { awardGame } from '../gameBoard';
 import GameLeaderboard from './GameLeaderboard';
 import { useStored } from './shared';
@@ -32,55 +34,39 @@ export function sprintRating(n: number): { label: string; emoji: string } | null
   return { label: 'Good', emoji: '👍' };
 }
 
-const readNum = (k: string) => {
-  try {
-    return Number(JSON.parse(localStorage.getItem(k) || '0')) || 0;
-  } catch {
-    return 0;
-  }
-};
-const readList = (k: string): string[] => {
-  try {
-    return JSON.parse(localStorage.getItem(k) || '[]');
-  } catch {
-    return [];
-  }
-};
-
 /**
  * Learn & Act — seven tiles. Each has a daily streak (top-left), an ⓘ with its benefit,
  * and a corner badge (bottom-right) showing progress or a hint.
  */
 export default function LearnTab({ ctx }: { ctx: DashCtx }) {
   const [open, setOpen] = useState<Spot | null>(null);
-  const [daily, setDaily] = useState(readDaily);
-  const [streaks, setStreaks] = useState(readStreakDays);
-  const sprintBest = readNum('jaago_sprint_best');
-  const memBest = (() => {
-    try {
-      const c: number[] = JSON.parse(localStorage.getItem('jaago_matrix') || '{}').cleared || [];
-      return c.length ? Math.max(...c) : 0;
-    } catch {
-      return 0;
-    }
-  })();
-  const bitesRead = readList('jaago_skillbites_read').length;
-  const manualsRead = readList('jaago_manuals_read').length;
-  const actions = [...CHALLENGES, ...COMMITMENTS];
-  const taken = actions.filter((c) => ctx.hasActivity(c.id)).length;
+  const learning = useLearning(); // progress lives on the server; this re-renders when it changes
+  useEffect(() => {
+    void loadLearning();
+  }, []);
+  const daily = readDaily();
+  const streaks = readStreakDays();
+  const { quiz: dailyQuiz } = useTodayLearning();
+  const { data: skillBites } = useSkillBites();
+  const { data: manuals } = useManuals();
+  const sprintBest = learning.data.sprintBest;
+  const memBest = learning.data.matrix.cleared.length ? Math.max(...learning.data.matrix.cleared) : 0;
+  const bitesRead = learning.data.skillBitesRead.length;
+  const manualsRead = learning.data.manualsRead.length;
+  const taken = ctx.hub.pledges.length + ctx.activities.filter((a) => a.kind === 'event').length;
+  const actionsTotal = ctx.hub.challenges.length;
   const pct = (a: number, b: number) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
 
-  const mark = (k: Spot) => setStreaks(recordStreak(k));
+  const mark = (k: Spot) => recordStreak(k);
   const done = (k: 'quiz' | 'riddle') => {
-    setDaily(markDaily(k));
     mark(k);
-    awardGame(k);
+    void awardGame(k);
   };
   const rating = sprintRating(sprintBest);
 
   const TILES: { key: Spot; title: string; status: string; icon: LucideIcon; tint: string; done?: boolean; benefit: string; corner: ReactNode }[] = [
     {
-      key: 'quiz', title: 'Daily Quiz', status: daily.quiz ? 'Done today' : `${DAILY_QUIZ.length} questions`, icon: ListChecks, tint: '#2563eb', done: daily.quiz,
+      key: 'quiz', title: 'Daily Quiz', status: daily.quiz ? 'Done today' : `${dailyQuiz.length} questions`, icon: ListChecks, tint: '#2563eb', done: daily.quiz,
       benefit: 'Two minutes of facts you can actually use on the ground — causes, health and civic sense.',
       corner: <span className="mdp-corner is-text">{QUIZ_THEME}</span>,
     },
@@ -108,19 +94,19 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
       ),
     },
     {
-      key: 'learn', title: 'Skill Bites', status: `${bitesRead}/${SKILL_BITES.length} learned`, icon: Lightbulb, tint: '#0891b2',
+      key: 'learn', title: 'Skill Bites', status: `${bitesRead}/${skillBites.length} learned`, icon: Lightbulb, tint: '#0891b2',
       benefit: '3-minute field skills that make your next mission safer and smoother.',
-      corner: <span className="mdp-corner is-pct">{pct(bitesRead, SKILL_BITES.length)}</span>,
+      corner: <span className="mdp-corner is-pct">{pct(bitesRead, skillBites.length)}</span>,
     },
     {
-      key: 'library', title: 'Field Library', status: `${FIELD_MANUALS.length} volunteer manuals`, icon: BookMarked, tint: '#b45309',
+      key: 'library', title: 'Field Library', status: `${manuals.length} volunteer manuals`, icon: BookMarked, tint: '#b45309',
       benefit: 'Read-before-you-go manuals for blood drives, relief work, first aid and more.',
-      corner: <span className="mdp-corner is-pct">{pct(manualsRead, FIELD_MANUALS.length)}</span>,
+      corner: <span className="mdp-corner is-pct">{pct(manualsRead, manuals.length)}</span>,
     },
     {
-      key: 'act', title: 'Take Action', status: taken ? `${taken} active` : 'Pledges & commitments', icon: HandHeart, tint: '#16a34a',
+      key: 'act', title: 'Take Action', status: taken ? `${taken} active` : 'Pledges & events', icon: HandHeart, tint: '#16a34a',
       benefit: 'Turns learning into real work — pledges and commitments that become verified activities.',
-      corner: <span className="mdp-corner is-pct">{pct(taken, actions.length)}</span>,
+      corner: <span className="mdp-corner is-pct">{pct(ctx.hub.pledges.length, actionsTotal)}</span>,
     },
   ];
 
@@ -139,8 +125,8 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
         </div>
         <section className="mdp-card mdp-spot__panel">
           {open === 'quiz' && <QuizCard onDone={() => done('quiz')} />}
-          {open === 'sprint' && <MathSprint onDone={() => (mark('sprint'), awardGame('sprint'))} />}
-          {open === 'memory' && <MemoryMatrix onWin={() => (mark('memory'), awardGame('memory'))} />}
+          {open === 'sprint' && <MathSprint onDone={() => (mark('sprint'), void awardGame('sprint'))} />}
+          {open === 'memory' && <MemoryMatrix onWin={() => (mark('memory'), void awardGame('memory'))} />}
           {open === 'library' && <FieldLibrary onRead={() => mark('library')} />}
           {open === 'learn' && (
             <>
@@ -224,9 +210,11 @@ function QuizCard({ onDone }: { onDone: () => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
   const [finished, setFinished] = useState(false);
+  const { quiz: DAILY_QUIZ, loading: quizLoading } = useTodayLearning();
   const q = DAILY_QUIZ[i];
 
   const [answered, setAnswered] = useState(0); // the owl ruffles each time you answer
+  if (!q) return <p className="mdx-muted">{quizLoading ? 'Loading today’s quiz…' : 'There is no quiz today — check back tomorrow.'}</p>;
   const pick = (idx: number) => {
     if (picked !== null) return;
     setPicked(idx);
@@ -307,7 +295,8 @@ function QuizCard({ onDone }: { onDone: () => void }) {
 
 /* ── Riddle of the Day — type a guess, take a hint, or reveal ── */
 function RiddleCard({ solvedToday, onSolved }: { solvedToday: boolean; onSolved: () => void }) {
-  const { riddle } = riddleOfDay();
+  const { riddle: todays, loading: riddleLoading } = useTodayLearning();
+  const riddle = todays ?? { q: riddleLoading ? 'Loading today’s riddle…' : 'There is no riddle today — check back tomorrow.', answers: [] as string[], hint: '', reveal: '' };
   const [guess, setGuess] = useState('');
   const [state, setState] = useState<'idle' | 'wrong' | 'right' | 'revealed'>(solvedToday ? 'right' : 'idle');
   const [hint, setHint] = useState(false);
@@ -594,13 +583,7 @@ function MathSprint({ onDone }: { onDone: () => void }) {
   );
 }
 
-/* ── Skill Bites — pick a card, read three short steps, answer one check ── */
-const BITE_CHECKS: Record<string, { q: string; options: string[]; answer: number }> = {
-  sb1: { q: 'Where should a first-aid station go?', options: ['Far from the crowd, in the sun', 'In shade, near water and the entrance'], answer: 1 },
-  sb2: { q: 'How should you group a mixed-age class?', options: ['By level', 'By age'], answer: 0 },
-  sb3: { q: 'How wide should a sapling pit be?', options: ['Same size as the root ball', 'About twice the root ball'], answer: 1 },
-  sb4: { q: 'What comes first when talking about addiction?', options: ['Listening without blame', 'Explaining the risks'], answer: 0 },
-};
+/* ── Skill Bites — pick a card, read three short steps, answer one check (content from learning/skill-bites/) ── */
 const PILLAR_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   Health: { icon: HeartPulse, color: '#dc2626' },
   Education: { icon: GraduationCap, color: '#2563eb' },
@@ -611,6 +594,7 @@ const PILLAR_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
 const lookOf = (pillar: string) => PILLAR_LOOK[pillar] ?? { icon: Lightbulb, color: '#7c3aed' };
 
 function SkillBites({ onLearn }: { onLearn: () => void }) {
+  const { data: SKILL_BITES } = useSkillBites();
   const [pick, setPick] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
@@ -671,7 +655,7 @@ function SkillBites({ onLearn }: { onLearn: () => void }) {
   }
 
   const L = lookOf(b.pillar);
-  const check = BITE_CHECKS[b.id];
+  const check = b.check ?? { q: 'Did you read all the steps?', options: ['Yes', 'Not yet'], answer: 0 };
   const total = b.points.length + 1;
   const onCheck = step >= b.points.length;
   const right = answer !== null && answer === check.answer;
@@ -758,6 +742,7 @@ function SkillBites({ onLearn }: { onLearn: () => void }) {
 
 /* ── Cause-based learning paths ── */
 function LearningPaths() {
+  const { data: LEARNING_PATHS } = usePaths();
   const [done, setDone] = useStored<Record<string, number[]>>('jaago_learning_paths', {});
   const toggle = (pid: string, idx: number) =>
     setDone((d) => {
@@ -799,12 +784,17 @@ function LearningPaths() {
 }
 
 
-/* ── Take Action — one simple list at a time: personal pledges or community commitments ── */
+/* ── Take Action — one simple list at a time: personal pledges or events to show up for ── */
 const PLEDGE_STEPS = ['Pledge taken', 'Doing it', 'Proof sent', 'Verified'];
 
 function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
   const [view, setView] = useState<'pledges' | 'commitments'>('pledges');
-  const mine = [...CHALLENGES, ...COMMITMENTS].filter((c) => ctx.hasActivity(c.id)).length;
+  const [proofFor, setProofFor] = useState<number | null>(null);
+  const [proof, setProof] = useState('');
+  const { hub } = ctx;
+  const { data: allEvents } = useEvents();
+  const events = allEvents.filter((e) => e.status !== 'COMPLETED');
+  const mine = hub.pledges.length + ctx.activities.filter((a) => a.kind === 'event').length;
 
   return (
     <div className="ta2">
@@ -824,97 +814,116 @@ function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
       <div className="ta2-switch" role="tablist" aria-label="Kind of action">
         <span className={`ta2-switch__thumb${view === 'commitments' ? ' is-right' : ''}`} aria-hidden="true" />
         <button role="tab" aria-selected={view === 'pledges'} className={view === 'pledges' ? 'is-on' : ''} onClick={() => setView('pledges')}>
-          <Target size={15} /> Pledges <small>{CHALLENGES.length}</small>
+          <Target size={15} /> Pledges <small>{hub.challenges.length}</small>
         </button>
         <button role="tab" aria-selected={view === 'commitments'} className={view === 'commitments' ? 'is-on' : ''} onClick={() => setView('commitments')}>
-          <HandHeart size={15} /> Commitments <small>{COMMITMENTS.length}</small>
+          <HandHeart size={15} /> Commitments <small>{events.length}</small>
         </button>
       </div>
       <p className="ta2-explain">
-        {view === 'pledges' ? 'Personal challenges — do it on your own time and send simple proof.' : 'Real slots people are counting on — show up at the time and place.'}
+        {view === 'pledges' ? 'Personal challenges — do it on your own time and send simple proof.' : 'Real events people are counting on — show up at the time and place.'}
       </p>
 
       <div className="ta2-list" key={view}>
+        {view === 'pledges' && hub.challenges.length === 0 && <p className="mdx-muted">No challenges are open right now.</p>}
+        {view === 'commitments' && events.length === 0 && <p className="mdx-muted">No upcoming events yet.</p>}
         {view === 'pledges'
-          ? CHALLENGES.map((c, i) => {
-              const act = ctx.hasActivity(c.id);
-              const stage = !act ? -1 : act.status === 'upcoming' ? 1 : act.status === 'pending' ? 2 : 3;
+          ? hub.challenges.map((c, i) => {
+              const entry = hub.pledges.find((p) => p.challengeId === c.id);
+              // server steps: 0 taken · 1 doing · 2 proof sent · 3 verified
+              const stage = entry ? Math.min(3, Math.max(0, entry.step)) : -1;
               return (
                 <article key={c.id} className={`ta2-card${stage >= 0 ? ' is-on' : ''}`} style={{ ['--i' as string]: i }}>
                   <div className="ta2-card__top">
                     <span className="ta2-chip">{c.cause}</span>
                     <span className="ta2-days">
-                      <Clock size={13} /> {c.days} days
+                      <Clock size={13} /> {c.days} days{entry && entry.daysLeft > 0 ? ` · ${entry.daysLeft} left` : ''}
                     </span>
                   </div>
                   <strong>{c.title}</strong>
                   <small>{c.proof}</small>
                   <div className="ta2-track" aria-label={stage >= 0 ? `Step ${stage + 1} of 4: ${PLEDGE_STEPS[stage]}` : 'Not started'}>
                     <span className="ta2-track__fill" style={{ width: `${(Math.max(stage, 0) / 3) * 100}%` }} />
-                    {PLEDGE_STEPS.map((s, k) => (
-                      <i key={s} className={k <= stage ? 'is-done' : ''} title={s} />
+                    {PLEDGE_STEPS.map((st, k) => (
+                      <i key={st} className={k <= stage ? 'is-done' : ''} title={st} />
                     ))}
                   </div>
                   <span className="ta2-stage">{stage < 0 ? 'Not started yet' : `Step ${stage + 1} of 4 · ${PLEDGE_STEPS[stage]}`}</span>
-                  {stage < 0 ? (
+                  {!entry ? (
                     <button
                       className="mdx-btn"
-                      onClick={() => {
-                        ctx.addActivity({ refId: c.id, kind: 'challenge', title: c.title, when: `${c.days}-day pledge`, status: 'upcoming' });
-                        ctx.notify('Pledge taken', `Submit your proof within ${c.days} days.`);
+                      onClick={async () => {
+                        await hub.takePledge(c.id);
                         onAct();
                       }}
                     >
                       <Sparkles size={15} /> Take the pledge
                     </button>
-                  ) : stage === 1 ? (
-                    <button
-                      className="mdx-btn"
-                      onClick={() => {
-                        ctx.updateActivity(c.id, { status: 'pending', detail: 'Proof submitted' });
-                        ctx.notify('Proof submitted', 'A coordinator will verify it shortly.');
-                        onAct();
-                      }}
-                    >
-                      <Send size={15} /> Send my proof
-                    </button>
+                  ) : entry.status === 'doing' ? (
+                    proofFor === entry.id ? (
+                      <div className="ta2-proof">
+                        <textarea rows={2} maxLength={600} value={proof} placeholder={c.proof} onChange={(e) => setProof(e.target.value)} aria-label="Your proof" />
+                        <button
+                          className="mdx-btn"
+                          disabled={proof.trim().length < 5}
+                          onClick={async () => {
+                            await hub.sendPledgeProof(entry.id, proof.trim());
+                            setProof('');
+                            setProofFor(null);
+                            onAct();
+                          }}
+                        >
+                          <Send size={15} /> Send
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="mdx-btn" onClick={() => setProofFor(entry.id)}>
+                        <Send size={15} /> Send my proof
+                      </button>
+                    )
+                  ) : entry.status === 'verified' ? (
+                    <span className="mdp-status is-completed">Verified</span>
                   ) : (
-                    <span className="mdp-status is-pending">Waiting for a coordinator</span>
+                    <span className="mdp-status is-pending">{entry.status === 'expired' ? 'Deadline passed' : entry.status === 'not_accepted' ? 'Not accepted' : 'Waiting for a coordinator'}</span>
                   )}
                 </article>
               );
             })
-          : COMMITMENTS.map((c, i) => {
-              const act = ctx.hasActivity(c.id);
-              const total = c.spots + 4; // demo: a few spots already filled
-              const filled = total - c.spots + (act ? 1 : 0);
+          : events.map((e, i) => {
+              const act = ctx.hasActivity(`event:${e.id}`);
+              const left = e.volunteers ? Math.max(0, e.volunteers.total - e.volunteers.current) : null;
               return (
-                <article key={c.id} className={`ta2-card${act ? ' is-on' : ''}`} style={{ ['--i' as string]: i }}>
-                  <strong>{c.title}</strong>
+                <article key={e.id} className={`ta2-card${act ? ' is-on' : ''}`} style={{ ['--i' as string]: i }}>
+                  <strong>{e.title}</strong>
                   <div className="ta2-where">
                     <span>
-                      <Clock size={13} /> {c.when}
+                      <Clock size={13} /> {e.date}
+                      {e.startTime ? ` · ${e.startTime}` : ''}
                     </span>
                     <span>
-                      <MapPin size={13} /> {c.where}
+                      <MapPin size={13} /> {e.venue}
                     </span>
                   </div>
-                  <div className="ta2-spots">
-                    <span>
-                      <Users size={13} /> {total - filled} of {total} spots left
-                    </span>
-                    <i>
-                      <b style={{ width: `${(filled / total) * 100}%` }} />
-                    </i>
-                  </div>
+                  {left !== null && e.volunteers && (
+                    <div className="ta2-spots">
+                      <span>
+                        <Users size={13} /> {left ? `${left} of ${e.volunteers.total} spots left` : 'Full — waitlist open'}
+                      </span>
+                      <i>
+                        <b style={{ width: `${(e.volunteers.current / Math.max(1, e.volunteers.total)) * 100}%` }} />
+                      </i>
+                    </div>
+                  )}
                   <button
                     className={act ? 'mdp-btn-outline is-on' : 'mdx-btn'}
-                    onClick={() => {
-                      if (act) ctx.removeActivity(c.id);
+                    onClick={async () => {
+                      if (act) await hub.cancelEvent(e.id);
                       else {
-                        ctx.addActivity({ refId: c.id, kind: 'commitment', title: c.title, when: `${c.when} · ${c.where}`, status: 'upcoming' });
-                        ctx.notify('Commitment added', 'It now shows on your Home.');
-                        onAct();
+                        const status = await hub.registerEvent(e.id);
+                        if (status) {
+                          ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'Commitment added', 'It now shows on your Home.');
+                          onAct();
+                        }
                       }
                     }}
                   >

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Users, Trees, Clock, CheckCircle2 } from 'lucide-react';
 import DecodeNumber from '../ui/DecodeNumber';
 import { applyTilt, resetTilt } from '../../lib/tilt';
+import { useStats, type SiteStats } from '../../lib/publicData';
 import './CompactOurImpact.css';
 
 interface ImpactCardItem {
@@ -16,13 +17,16 @@ interface ImpactCardItem {
   icon: typeof Users;
 }
 
-const IMPACT_CARDS: ImpactCardItem[] = [
+const fmt = (n: number) => (n > 0 ? `${n.toLocaleString('en-IN')}+` : '0');
+
+/** The four headline numbers, straight from the public stats the main admin maintains (public/stats/). */
+const impactCards = (st: SiteStats): ImpactCardItem[] => [
   {
     // People pillar
     id: 'people',
-    number: '1,250+',
+    number: fmt(st.peopleReached),
     title: 'People Reached',
-    subtext: 'Lives touched across 28 villages & slums',
+    subtext: st.villagesCovered ? `Lives touched across ${st.villagesCovered} villages & slums` : 'Lives touched by JAAGO volunteers',
     tag: 'Community',
     accent: '#2563eb',
     badgeBg: '#eff6ff',
@@ -32,9 +36,9 @@ const IMPACT_CARDS: ImpactCardItem[] = [
   {
     // Planet pillar
     id: 'trees',
-    number: '3,200+',
+    number: fmt(st.treesPlanted),
     title: 'Trees Planted',
-    subtext: '400+ native saplings planted this month',
+    subtext: 'Native saplings planted by volunteers',
     tag: 'Eco restore',
     accent: '#16a34a',
     badgeBg: '#f0fdf4',
@@ -44,9 +48,9 @@ const IMPACT_CARDS: ImpactCardItem[] = [
   {
     // Community pillar — verified hours prove real ground work, not just sign-ups
     id: 'hours',
-    number: '3,800+',
+    number: fmt(st.volunteerHoursLogged),
     title: 'Verified Hours',
-    subtext: 'Ground-logged by 800+ student changemakers',
+    subtext: st.activeVolunteers ? `Ground-logged by ${st.activeVolunteers.toLocaleString('en-IN')}+ student changemakers` : 'Ground-logged by student changemakers',
     tag: 'Campus drive',
     accent: '#f59e0b',
     badgeBg: '#fffbeb',
@@ -56,7 +60,7 @@ const IMPACT_CARDS: ImpactCardItem[] = [
   {
     // Action pillar
     id: 'missions',
-    number: '42+',
+    number: fmt(st.missionsCompleted),
     title: 'Missions Completed',
     subtext: '100% ground-verified outcomes',
     tag: 'Goal met',
@@ -68,6 +72,8 @@ const IMPACT_CARDS: ImpactCardItem[] = [
 ];
 
 export default function CompactOurImpact() {
+  const { data: stats } = useStats();
+  const IMPACT_CARDS = impactCards(stats);
   // Replays the decode effect for the hovered card
   const [replay, setReplay] = useState<Record<string, number>>({});
   const replayCard = (id: string) => setReplay((r) => ({ ...r, [id]: (r[id] || 0) + 1 }));

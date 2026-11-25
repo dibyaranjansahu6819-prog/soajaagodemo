@@ -9,14 +9,15 @@ import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { EIGHT_PILLARS } from '../data/mockData';
 import { GALLERY_ITEMS } from '../data/galleryData';
 import {
-  WHO_WE_ARE,
-  ORIGIN_STORY,
-  MILESTONES,
-  TEAM,
-  PARTNERS,
-  CONTACT,
-  PILLAR_INFO,
+  WHO_WE_ARE as DEFAULT_WHO_WE_ARE,
+  ORIGIN_STORY as DEFAULT_ORIGIN_STORY,
+  MILESTONES as DEFAULT_MILESTONES,
+  TEAM as DEFAULT_TEAM,
+  PARTNERS as DEFAULT_PARTNERS,
+  CONTACT as DEFAULT_CONTACT,
+  PILLAR_INFO as DEFAULT_PILLAR_INFO,
 } from '../data/aboutContent';
+import { useSiteSection } from '../lib/publicData';
 import './AboutPage.css';
 
 /**
@@ -61,6 +62,14 @@ function SectionHead({ n, kicker, title }: { n: string; kicker: string; title: s
 }
 
 export default function AboutPage() {
+  // the copy is edited by the admin (public/site-content/); until a section is saved the page shows its default text
+  const WHO_WE_ARE = useSiteSection('about-who-we-are', DEFAULT_WHO_WE_ARE);
+  const ORIGIN_STORY = useSiteSection('about-origin', DEFAULT_ORIGIN_STORY);
+  const MILESTONES = useSiteSection('about-milestones', DEFAULT_MILESTONES);
+  const TEAM = useSiteSection('about-team', DEFAULT_TEAM);
+  const PARTNERS = useSiteSection('about-partners', DEFAULT_PARTNERS);
+  const CONTACT = useSiteSection('about-contact', DEFAULT_CONTACT);
+  const PILLAR_INFO = useSiteSection('about-pillar-info', DEFAULT_PILLAR_INFO);
   const rootRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLOListElement>(null);

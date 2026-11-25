@@ -1,10 +1,12 @@
 'use client';
 import { Trophy, Clock, Flag } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
-import { LEGENDS } from '../data/mockData';
+import { useLegends } from '../lib/publicData';
 import './LegendsPage.css';
 
 export default function LegendsPage() {
+  const { data: LEGENDS, loading } = useLegends();
+  const cohort = LEGENDS[0]?.cohort;
   const totalHours = LEGENDS.reduce((s, l) => s + l.hours, 0);
   const totalMissions = LEGENDS.reduce((s, l) => s + l.missions, 0);
 
@@ -21,7 +23,8 @@ export default function LegendsPage() {
 
       <div className="container lg-content">
         <section className="lg-section">
-          <h2 className="section-title">Legends of the Year 2026–27</h2>
+          <h2 className="section-title">Legends of the Year{cohort ? ` ${cohort}` : ''}</h2>
+          {!loading && LEGENDS.length === 0 && <p>The legends for this year will be announced soon.</p>}
           <div className="lg-grid">
             {LEGENDS.map(l => (
               <div key={l.id} className="card lg-card">
@@ -33,7 +36,6 @@ export default function LegendsPage() {
                   <div><Flag size={16} color="#22c55e" /><span>{l.missions}</span><small>Missions</small></div>
                 </div>
                 <p className="lg-quote">{l.quote}</p>
-                <button className="btn btn-outline btn-sm" style={{ width: '100%' }}>View Full Profile →</button>
               </div>
             ))}
           </div>

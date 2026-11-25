@@ -10,9 +10,8 @@ import type { LucideIcon } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import SlideButton from '../components/ui/SlideButton';
 import { applyTilt, resetTilt } from '../lib/tilt';
-import { EVENTS } from '../data/mockData';
+import { useEvents } from '../lib/publicData';
 import type { EventItem } from '../data/mockData';
-import { EVENT_ARCHIVE } from '../data/eventArchive';
 import './EventsPage.css';
 
 // three.js is heavy — load the 3D logo separately so the page renders first
@@ -344,6 +343,7 @@ function PastCard({ e, i }: { e: EventItem; i: number }) {
 type View = 'all' | 'live' | 'upcoming' | 'past';
 
 export default function EventsPage() {
+  const { data: EVENTS } = useEvents();
   const [params] = useSearchParams();
   const initial = params.get('filter');
   const [view, setView] = useState<View>(initial === 'live' || initial === 'upcoming' || initial === 'past' ? initial : 'all');
@@ -374,10 +374,10 @@ export default function EventsPage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const pastAll = useMemo(() => [...EVENTS.filter((e) => e.status === 'COMPLETED'), ...EVENT_ARCHIVE], []);
+  const pastAll = useMemo(() => EVENTS.filter((e) => e.status === 'COMPLETED'), [EVENTS]);
   const liveAll = EVENTS.filter((e) => e.status === 'LIVE');
-  const upAll = useMemo(() => [...EVENTS.filter((e) => e.status === 'UPCOMING')].sort((a, b) => startOf(a) - startOf(b)), []);
-  const categories = useMemo(() => ['All', ...new Set([...EVENTS, ...EVENT_ARCHIVE].map((e) => e.category))], []);
+  const upAll = useMemo(() => [...EVENTS.filter((e) => e.status === 'UPCOMING')].sort((a, b) => startOf(a) - startOf(b)), [EVENTS]);
+  const categories = useMemo(() => ['All', ...new Set(EVENTS.map((e) => e.category))], [EVENTS]);
 
   const match = (e: EventItem) => {
     const s = q.trim().toLowerCase();

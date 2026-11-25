@@ -1,13 +1,23 @@
 import { useState } from 'react';
 import { Link2, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import YouTubeMark from '../components/ui/YouTubeMark';
-import { loadVideos, parseYouTubeId, saveVideos, thumbUrl } from '../data/videoLibrary';
-import type { JaagoVideo } from '../data/videoLibrary';
+import { parseYouTubeId, thumbUrl } from '../data/videoLibrary';
+import { aDelete, aGet, aPost, errorMessage, rows, useAdminData } from './adminApi';
 import './adminPanels.css';
 
-/** Main admin → Video Library: paste YouTube links that appear on the public /videos page. */
+interface VideoRow {
+  id: number;
+  youtubeId: string;
+  title: string;
+  description: string;
+  tag: string;
+  date: string;
+}
+
+/** Main admin → Video Library: YouTube links saved on the server and shown on the public /videos page. */
 export default function VideoLibraryManager() {
-  const [list, setList] = useState<JaagoVideo[]>(loadVideos);
+  const { data, loading, error: loadError, reload } = useAdminData(() => aGet('admin/videos/', { pageSize: 100 }));
+  const list = rows<VideoRow>(data);
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -17,31 +27,34 @@ export default function VideoLibraryManager() {
 
   const id = parseYouTubeId(url);
 
-  const commit = (next: JaagoVideo[]) => {
-    setList(next);
-    saveVideos(next);
+  const run = async (fn: () => Promise<unknown>) => {
+    setError('');
+    try {
+      await fn();
+      reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
   };
 
-  const add = (e: React.FormEvent) => {
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return setError('Paste a YouTube link (youtube.com/watch?v=…, youtu.be/…, or a Shorts link).');
     if (!title.trim()) return setError('Give the video a title.');
-    if (list.some((v) => v.youtubeId === id)) return setError('This video is already in the library.');
-    commit([{ id: `v-${Date.now()}`, youtubeId: id, title: title.trim(), description: description.trim(), tag: tag.trim() || undefined, date: date.trim() || undefined }, ...list]);
+    await run(() => aPost('admin/videos/', { youtubeUrl: url.trim(), title: title.trim(), description: description.trim(), tag: tag.trim(), date: date.trim() }));
     setUrl('');
     setTitle('');
     setDescription('');
     setTag('');
     setDate('');
-    setError('');
   };
 
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= list.length) return;
-    const next = [...list];
-    [next[i], next[j]] = [next[j], next[i]];
-    commit(next);
+    const ids = list.map((v) => v.id);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    void run(() => aPost('admin/videos/reorder/', { ids }));
   };
 
   return (
@@ -62,9 +75,7 @@ export default function VideoLibraryManager() {
             <span>YouTube link</span>
             <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://youtu.be/…" />
           </label>
-          <div className="ap-vid-preview">
-            {id ? <img src={thumbUrl(id)} alt="" /> : <YouTubeMark size={54} muted />}
-          </div>
+          <div className="ap-vid-preview">{id ? <img src={thumbUrl(id)} alt="" /> : <YouTubeMark size={54} muted />}</div>
           <label>
             <span>Title</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Plantation drive 2026" />
@@ -93,7 +104,9 @@ export default function VideoLibraryManager() {
           <h3>
             <YouTubeMark size={22} /> In the library ({list.length})
           </h3>
-          {list.length === 0 && <p className="ap-muted">No videos yet — the public page shows empty slots until you add one.</p>}
+          {loading && <p className="ap-muted">Loading…</p>}
+          {loadError && <p className="ap-error">{loadError}</p>}
+          {!loading && list.length === 0 && <p className="ap-muted">No videos yet — the public page shows empty slots until you add one.</p>}
           <ul className="ap-vid-list">
             {list.map((v, i) => (
               <li key={v.id}>
@@ -109,7 +122,7 @@ export default function VideoLibraryManager() {
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down">
                     <ArrowDown size={15} />
                   </button>
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => commit(list.filter((x) => x.id !== v.id))} aria-label={`Remove ${v.title}`}>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => run(() => aDelete(`admin/videos/${v.id}/`))} aria-label={`Remove ${v.title}`}>
                     <Trash2 size={15} />
                   </button>
                 </div>

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { DomeImage } from '../ui/DomeGallery';
 import { lazyClient } from '../../lib/clientOnly';
-import { GALLERY_ITEMS } from '../../data/galleryData';
+import { useGallery } from '../../lib/publicData';
 import './SubmissionGallery.css';
 
 // The 3D dome (~500 elements, pointer + rotation loops) is far below the fold: it is built only
@@ -11,17 +11,18 @@ import './SubmissionGallery.css';
 const DomeGallery = lazyClient(() => import('../ui/DomeGallery'), { whenVisible: true });
 
 export default function SubmissionGallery() {
+  const { data: GALLERY_ITEMS } = useGallery();
   // Same image collection the DriftWall used, mapped to DomeGallery's { src, alt, … } shape
   const domeImages = useMemo<DomeImage[]>(
     () =>
-      GALLERY_ITEMS.map((d) => ({
+      GALLERY_ITEMS.filter((d) => d.placement !== 'page').map((d) => ({
         src: d.image,
         alt: d.title,
         title: d.title,
         category: d.category,
         description: d.description
       })),
-    []
+    [GALLERY_ITEMS]
   );
 
   return (
@@ -38,7 +39,7 @@ export default function SubmissionGallery() {
 
       {/* 3D Dome Gallery — auto-rotates left → right, drag / click / scroll to explore */}
       <div className="sg-dome__frame">
-        <DomeGallery
+        {domeImages.length > 0 && <DomeGallery
           images={domeImages}
           fit={0.55}
           minRadius={560}
@@ -55,7 +56,7 @@ export default function SubmissionGallery() {
           autoRotateSpeed={3.2}
           parallaxStrength={2.5}
           zoomOnScroll
-        />
+        />}
       </div>
 
       <p className="sg-driftwall__hint">

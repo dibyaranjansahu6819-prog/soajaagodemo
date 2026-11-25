@@ -8,6 +8,7 @@ import { PageHead, SectionHead, fmtDate } from './shared';
 import CountUp from './CountUp';
 import PickerDrum from '../../components/ui/PickerDrum';
 import type { DashCtx } from './shared';
+import { requestCertificate } from '../certificates';
 
 const TYPE_ICON: Record<ContributionType, LucideIcon> = {
   mission: Compass,
@@ -205,7 +206,7 @@ export default function ImpactTab({ ctx }: { ctx: DashCtx }) {
                 <strong>{tier.reward}</strong>
                 <small>{earned ? 'Earned by you' : tier.name}</small>
                 {earned ? (
-                  <button className="mdp-link" onClick={() => ctx.notify('Certificate requested', 'The JAAGO office will email your certificate PDF.')}>
+                  <button className="mdp-link" onClick={() => void requestCertificate(ctx, tier.min)}>
                     <Download size={14} /> Get certificate
                   </button>
                 ) : (

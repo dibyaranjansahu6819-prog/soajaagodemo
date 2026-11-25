@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { GraduationCap, House, Leaf, HeartPulse, ShieldCheck, Users, Scale, Sparkles, ArrowRight, Clock, CircleCheck, Flower2 } from 'lucide-react';
-import { MISSIONS } from '../../data/mockData';
+import { useMissions } from '../../lib/publicData';
 import type { Contribution, Pillar } from '../memberImpact';
 
 /**
@@ -53,6 +53,7 @@ export default function PillarMandala({
   onGo?: (to: 'volunteer' | 'learn') => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { data: MISSIONS } = useMissions();
   const [open, setOpen] = useState(false);
   const values = PETALS.map((p) => points[p.pillar] ?? 0);
   const total = values.reduce((a, b) => a + b, 0);
@@ -90,7 +91,7 @@ export default function PillarMandala({
       next: mission ? { title: mission.title, where: mission.location, to: 'volunteer' as const } : p.next,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, verified, values.join(',')]);
+  }, [active, verified, MISSIONS, values.join(',')]);
 
   const ActiveIcon = detail.icon;
 

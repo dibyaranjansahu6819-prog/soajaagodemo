@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useVoicesActions, voices, countPostView } from '../../member/voices';
 import {
   ArrowRight,
   ChartBar,
@@ -19,7 +20,6 @@ import {
   THEME_COLORS,
   KIND_STYLES,
   timeAgo,
-  buildThread,
   countReplies,
   type Reply,
   type Discussion,
@@ -121,12 +121,13 @@ export function PollCard({
   onVote: (pollId: string, optionId: string) => void;
 }) {
   const [picked, setPicked] = useState<string | undefined>(votedOption);
+  useEffect(() => setPicked(votedOption), [votedOption]);
   const isLive = poll.status === 'LIVE';
   const hasVoted = Boolean(votedOption);
 
-  const options = poll.options.map((o) => ({ ...o, votes: o.votes + (votedOption === o.id ? 1 : 0) }));
+  const options = poll.options;
   const total = options.reduce((s, o) => s + o.votes, 0);
-  const winner = options.reduce((a, b) => (b.votes > a.votes ? b : a), options[0]);
+  const winner = options.length ? options.reduce((a, b) => (b.votes > a.votes ? b : a), options[0]) : undefined;
 
   return (
     <article className={`nb-poll is-${poll.status.toLowerCase()}`}>
@@ -156,7 +157,7 @@ export function PollCard({
           {options.map((o) => {
             const pct = total ? Math.round((o.votes / total) * 100) : 0;
             const isPicked = picked === o.id;
-            const isWinner = !isLive && o.id === winner.id;
+            const isWinner = !isLive && total > 0 && o.id === winner?.id;
             return (
               <button
                 key={o.id}
@@ -375,7 +376,7 @@ function Composer({
 }: {
   placeholder: string;
   autoFocus?: boolean;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string) => void | Promise<void>;
   onCancel?: () => void;
 }) {
   const [text, setText] = useState('');
@@ -433,10 +434,20 @@ function ReplyNode({
   depth: number;
   replyingTo: string | null;
   setReplyingTo: (id: string | null) => void;
-  onReply: (parentId: string, text: string) => void;
+  onReply: (parentId: string, text: string) => void | Promise<void>;
 }) {
-  const [liked, setLiked] = useState(false);
+  const actions = useVoicesActions();
+  const [liked, setLiked] = useState(() => actions?.likedReplies.has(reply.id) ?? false);
+  const [likes, setLikes] = useState(reply.likes);
   const [collapsed, setCollapsed] = useState(false);
+  const toggleLike = async () => {
+    if (!actions || !canReply) return onRequireLogin?.();
+    const next = !liked;
+    setLiked(next);
+    const total = await actions.likeReply(reply.id, next);
+    if (total === null) setLiked(!next);
+    else setLikes(total);
+  };
   const hasKids = reply.children.length > 0;
 
   return (
@@ -460,8 +471,8 @@ function ReplyNode({
           >
             <MessageSquare size={14} /> Reply
           </button>
-          <button type="button" className={liked ? 'is-liked' : ''} onClick={() => setLiked((l) => !l)} aria-pressed={liked}>
-            <Heart size={14} fill={liked ? 'currentColor' : 'none'} /> {reply.likes + (liked ? 1 : 0)}
+          <button type="button" className={liked ? 'is-liked' : ''} onClick={() => void toggleLike()} aria-pressed={liked}>
+            <Heart size={14} fill={liked ? 'currentColor' : 'none'} /> {likes}
           </button>
           {onReport && reply.author !== 'You' && (
             <button type="button" className="nb-reply__report" onClick={() => onReport(reply)} aria-label={`Report reply by ${reply.author}`}>
@@ -523,23 +534,30 @@ export function ThreadView({
   onReportReply?: (reply: Reply) => void;
   lockedLabel?: string;
 }) {
-  const [replies, setReplies] = useState<Reply[]>(() => buildThread(post));
+  const actions = useVoicesActions();
+  const [replies, setReplies] = useState<Reply[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const shown = countReplies(replies);
   const hidden = Math.max(0, post.replies - shown);
 
-  const add = (parentId: string | null, text: string) => {
+  useEffect(() => {
+    let alive = true;
+    voices
+      .thread(post.id)
+      .then((t) => alive && (setReplies(t.replies), setLoading(false)))
+      .catch(() => alive && (setError('Could not load the replies.'), setLoading(false)));
+    countPostView(post.id);
+    return () => {
+      alive = false;
+    };
+  }, [post.id]);
+
+  const add = async (parentId: string | null, text: string) => {
     if (beforeReply && !beforeReply()) return;
-    setReplies((list) =>
-      addChild(list, parentId, {
-        id: `me-${Date.now()}`,
-        ...ME,
-        text,
-        hoursAgo: 0,
-        likes: 0,
-        children: [],
-      })
-    );
+    const reply = await actions?.postReply(post.id, text, parentId ?? undefined);
+    if (reply) setReplies((list) => addChild(list, parentId, reply));
   };
 
   return (
@@ -552,7 +570,10 @@ export function ThreadView({
           <ArrowRight size={16} />
         </button>
       )}
-      {replies.length === 0 ? (
+      {error && <p className="nb-thread__empty">{error}</p>}
+      {loading ? (
+        <p className="nb-thread__empty">Loading replies…</p>
+      ) : replies.length === 0 ? (
         <p className="nb-thread__empty">No replies yet — start the discussion.</p>
       ) : (
         <ul className="nb-thread__list nb-thread__list--root">
@@ -571,7 +592,7 @@ export function ThreadView({
           ))}
         </ul>
       )}
-      {hidden > 0 && <p className="nb-thread__more">+ {hidden} earlier replies in this thread</p>}
+      {hidden > 0 && !loading && <p className="nb-thread__more">+ {hidden} earlier replies in this thread</p>}
     </section>
   );
 }

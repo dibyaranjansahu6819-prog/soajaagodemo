@@ -1,74 +1,88 @@
-// Local admin (attendance team) → scan a member's profile QR to mark attendance.
-// Uses the browser's BarcodeDetector where available (Chrome on Android / macOS),
-// with a manual "type the JAAGO ID" fallback for every device.
+// Local admin (attendance team) → scan a member's rotating QR to mark attendance, through the API.
+//
+// The member's card shows a QR that changes every 15 seconds (JAAGO|<id>|<ref>|<code>), so a screenshot cannot be
+// reused. The server checks the code, that an event is LIVE and that the member was not already marked. A typed ID
+// needs the 6-digit code from the member's card; a member whose phone is dead goes through the logged manual override.
+// Uses the browser's BarcodeDetector where available (Chrome on Android / macOS), with typing as the fallback.
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, CheckCircle2, XCircle, Keyboard, Users } from 'lucide-react';
-import { parseAttendanceQR } from './adminAuth';
+import { aGet, aPost, errorMessage, rows, useAdminData } from './adminApi';
+import { mediaUrl } from '../lib/api';
 import './adminPanels.css';
-
-export interface Checkin {
-  jaagoId: string;
-  at: string;
-}
-
-const CHECKINS_KEY = 'jaago_checkins';
-const dayKey = () => new Date().toISOString().slice(0, 10);
-
-/** Today's check-ins on this device (kept so the attendance team's Today screen can show them). */
-export function readCheckins(): Checkin[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CHECKINS_KEY) || '{}');
-    return raw.date === dayKey() ? raw.list || [] : [];
-  } catch {
-    return [];
-  }
-}
-function saveCheckins(list: Checkin[]) {
-  try {
-    localStorage.setItem(CHECKINS_KEY, JSON.stringify({ date: dayKey(), list }));
-  } catch {
-    /* ignore */
-  }
-}
 
 interface BarcodeDetectorLike {
   detect(src: CanvasImageSource): Promise<{ rawValue: string }[]>;
 }
 
+interface ScanDone {
+  ok: boolean;
+  jaagoId: string;
+  name: string;
+  avatar: string | null;
+  manual?: boolean;
+  checkedIn: number;
+  at: string;
+}
 
-export default function AttendanceScanner({ eventName, capacity }: { eventName: string; capacity: number }) {
+export default function AttendanceScanner({ eventName, eventId, capacity, onChange }: { eventName: string; eventId?: number; capacity: number; onChange?: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const seen = useRef<Set<string>>(new Set(readCheckins().map((c) => c.jaagoId)));
   const [camOn, setCamOn] = useState(false);
   const [camMsg, setCamMsg] = useState('');
-  const [manual, setManual] = useState('');
-  const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
-  const [list, setList] = useState<Checkin[]>(readCheckins);
+  const [manualId, setManualId] = useState('');
+  const [code, setCode] = useState('');
+  const [reason, setReason] = useState('');
+  const [override, setOverride] = useState(false);
+  const [last, setLast] = useState<{ ok: boolean; text: string; avatar?: string | null } | null>(null);
+  const today = useAdminData(() => aGet<{ total: number; results: { jaagoId: string; name: string; at: string; manual: boolean }[] }>('attendance/today/', { limit: 100, eventId }), [eventId]);
+  const list = rows<{ jaagoId: string; name: string; at: string; manual: boolean }>(today.data);
+  const total = today.data?.total ?? list.length;
+  const busy = useRef(false);
 
-  const record = (raw: string) => {
-    const parsed = parseAttendanceQR(raw);
-    if (!parsed) {
-      setLast({ ok: false, text: 'Not a JAAGO member QR.' });
-      return;
-    }
-    if (seen.current.has(parsed.jaagoId)) {
-      setLast({ ok: false, text: `${parsed.jaagoId} is already checked in.` });
-      return;
-    }
-    seen.current.add(parsed.jaagoId);
-    const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    setList((l) => {
-      const next = [{ jaagoId: parsed.jaagoId, at: time }, ...l];
-      saveCheckins(next);
-      return next;
-    });
-    setLast({ ok: true, text: `${parsed.jaagoId} marked present · activity verified` });
+  const done = (r: ScanDone) => {
+    setLast({ ok: true, text: `${r.name} (${r.jaagoId}) marked present${r.manual ? ' · manual override' : ''} · activity verified`, avatar: r.avatar });
+    today.reload();
+    onChange?.();
     try {
       navigator.vibrate?.(80);
     } catch {
       /* ignore */
     }
+  };
+
+  /** Camera: the whole QR text goes to the server, which checks the code. */
+  const scan = async (payload: string, typedCode?: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      done(await aPost<ScanDone>('attendance/scan/', { payload, ...(typedCode ? { code: typedCode } : {}), ...(eventId ? { eventId } : {}) }));
+    } catch (e) {
+      setLast({ ok: false, text: errorMessage(e) });
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const manual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const id = manualId.trim().toUpperCase();
+    if (!id) return;
+    if (override) {
+      busy.current = true;
+      try {
+        done(await aPost<ScanDone>('attendance/manual/', { jaagoId: id, reason: reason.trim(), ...(eventId ? { eventId } : {}) }));
+        setManualId('');
+        setReason('');
+      } catch (err) {
+        setLast({ ok: false, text: errorMessage(err) });
+      } finally {
+        busy.current = false;
+      }
+      return;
+    }
+    await scan(id, code.replace(/\s|-/g, ''));
+    setManualId('');
+    setCode('');
   };
 
   const stop = () => {
@@ -80,7 +94,7 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
   const start = async () => {
     const Detector = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => BarcodeDetectorLike }).BarcodeDetector;
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCamMsg('Camera is not available in this browser. Type the JAAGO ID instead.');
+      setCamMsg('Camera is not available in this browser. Type the JAAGO ID and code instead.');
       return;
     }
     try {
@@ -88,10 +102,10 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
       streamRef.current = s;
       if (videoRef.current) videoRef.current.srcObject = s;
       setCamOn(true);
-      setCamMsg(Detector ? 'Point the camera at the member’s QR.' : 'This browser cannot read QR codes from the camera — type the JAAGO ID below.');
+      setCamMsg(Detector ? 'Point the camera at the member’s QR.' : 'This browser cannot read QR codes from the camera — type the JAAGO ID and code below.');
       if (Detector) loop(new Detector({ formats: ['qr_code'] }));
     } catch {
-      setCamMsg('Camera permission was denied. Type the JAAGO ID instead.');
+      setCamMsg('Camera permission was denied. Type the JAAGO ID and code instead.');
     }
   };
 
@@ -105,7 +119,7 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
           const raw = codes[0]?.rawValue;
           if (raw && raw !== lastRaw) {
             lastRaw = raw;
-            record(raw);
+            void scan(raw);
             window.setTimeout(() => (lastRaw = ''), 2500);
           }
         }
@@ -119,7 +133,7 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
 
   useEffect(() => stop, []);
 
-  const pct = Math.min(100, Math.round((list.length / capacity) * 100));
+  const pct = Math.min(100, Math.round((total / Math.max(1, capacity)) * 100));
 
   return (
     <div className="ap-scan">
@@ -147,29 +161,33 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
         </div>
         {camMsg && <p className="ap-muted">{camMsg}</p>}
 
-        <form
-          className="ap-manual"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (manual.trim()) record(manual);
-            setManual('');
-          }}
-        >
+        <form className="ap-manual" onSubmit={manual} style={{ flexWrap: 'wrap' }}>
           <Keyboard size={16} />
-          <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Or type JAAGO ID, e.g. JG-2026-4821" aria-label="JAAGO ID" />
-          <button className="btn btn-primary">Check in</button>
+          <input value={manualId} onChange={(e) => setManualId(e.target.value)} placeholder="JAAGO ID, e.g. JG-2026-4821" aria-label="JAAGO ID" />
+          {override ? (
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. phone battery died" aria-label="Reason for manual check-in" />
+          ) : (
+            <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="6-digit code on the card" aria-label="Code on the member's card" style={{ maxWidth: 190 }} />
+          )}
+          <button className="btn btn-primary" disabled={!manualId.trim() || (override ? reason.trim().length < 3 : code.replace(/\D/g, '').length !== 6)}>
+            Check in
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setOverride((o) => !o)}>
+            {override ? 'Use the card code instead' : 'Phone dead? Manual override'}
+          </button>
         </form>
 
         {last && (
           <div className={`ap-result ${last.ok ? 'is-ok' : 'is-bad'}`} role="status">
             {last.ok ? <CheckCircle2 size={18} /> : <XCircle size={18} />} {last.text}
+            {last.avatar && <img src={mediaUrl(last.avatar)} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', marginLeft: 'auto' }} />}
           </div>
         )}
       </div>
 
       <div className="card ap-card">
         <h3>
-          <Users size={18} /> Checked in · {list.length} / {capacity}
+          <Users size={18} /> Checked in · {total} / {capacity}
         </h3>
         <div className="ap-meter">
           <span style={{ width: `${pct}%` }} />
@@ -178,16 +196,18 @@ export default function AttendanceScanner({ eventName, capacity }: { eventName: 
           <p className="ap-muted">No one checked in yet. Scans appear here instantly.</p>
         ) : (
           <ul className="ap-checkins">
-            {list.map((c) => (
-              <li key={c.jaagoId}>
+            {list.map((c, i) => (
+              <li key={`${c.jaagoId}-${i}`}>
                 <code>{c.jaagoId}</code>
-                <span>{c.at}</span>
-                <b>Verified</b>
+                <span>
+                  {c.name} · {c.at}
+                </span>
+                <b>{c.manual ? 'Manual' : 'Verified'}</b>
               </li>
             ))}
           </ul>
         )}
-        <p className="ap-muted ap-foot">Production: each scan calls a Supabase Edge Function that checks the event is live, the member exists and was not already marked, then records the verified activity on the member's profile (it counts towards their events attended and the 2 offline activities Jaago Voices needs).</p>
+        <p className="ap-muted ap-foot">Each scan is checked by the server: the event must be live, the code must be the member’s current one, and a member can be marked only once. Manual overrides need a reason and are logged.</p>
       </div>
     </div>
   );

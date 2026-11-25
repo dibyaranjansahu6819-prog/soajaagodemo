@@ -98,19 +98,13 @@ const Step = ({ done, children }: { done: boolean; children: React.ReactNode }) 
 export function VoicesAccessPanel({
   access,
   profile,
-  postsLeft,
-  repliesLeft,
   onOpenDisclaimer,
   onOpenProfile,
-  onDemoVouch,
 }: {
   access: CommunityAccess;
   profile: MemberProfile | null;
-  postsLeft: number;
-  repliesLeft: number;
   onOpenDisclaimer: () => void;
   onOpenProfile?: () => void;
-  onDemoVouch: () => void;
 }) {
   if (access.level === 'visitor') return null;
 
@@ -119,30 +113,34 @@ export function VoicesAccessPanel({
       <section className="vg-panel is-trusted" aria-label="Your Voices access">
         <UserRoundCheck size={20} />
         <p>
-          <b>Trusted member{access.isAdmin ? ' · admin' : ''}</b> · vouched by {access.trust?.voucherName}
+          <b>Trusted member{access.isAdmin ? ' · admin' : ''}</b>
+          {access.trust?.vouchedBy ? ` · vouched by ${access.trust.vouchedBy.name}` : ''}
         </p>
         <span className="vg-quota">
-          {postsLeft}/{access.limits.posts} posts · {repliesLeft}/{access.limits.replies} replies left today
+          {access.postsLeft}/{access.limits.posts} posts · {access.repliesLeft}/{access.limits.replies} replies left today
         </span>
       </section>
     );
   }
 
-  if (access.level === 'not-soa') {
+  if (access.level === 'not-soa' || access.level === 'revoked' || access.level === 'muted') {
     return (
       <section className="vg-panel" aria-label="Your Voices access">
         <Lock size={20} />
         <p>
-          <b>Read-only.</b> Posting and replying are open to SOA students in the JAAGO club. You can still read and report.
+          <b>Read-only.</b> {access.reason}
         </p>
       </section>
     );
   }
 
+  const steps = access.steps;
   const disclaimerDone = access.level !== 'needs-disclaimer';
-  const profileDone = access.missing.length === 0;
-  const activitiesDone = access.activities >= MIN_OFFLINE_ACTIVITIES;
-  const vouched = Boolean(access.trust);
+  const missing = steps?.profile.missing ?? access.missing;
+  const profileDone = missing.length === 0;
+  const done = steps?.activities.done ?? 0;
+  const needed = steps?.activities.needed ?? MIN_OFFLINE_ACTIVITIES;
+  const vouched = steps?.vouch ?? false;
   return (
     <section className="vg-panel is-pending" aria-label="Unlock posting">
       <header>
@@ -162,25 +160,22 @@ export function VoicesAccessPanel({
           )}
         </Step>
         <Step done={profileDone}>
-          {profileDone ? 'SOA registration number, phone and photo on your profile' : `Add to your profile: ${access.missing.join(', ')}`}{' '}
+          {profileDone ? 'SOA registration number, phone and photo on your profile' : `Add to your profile: ${missing.join(', ')}`}{' '}
           {!profileDone && onOpenProfile && (
             <button type="button" className="vg-link" onClick={onOpenProfile}>
               Open profile
             </button>
           )}
         </Step>
-        <Step done={activitiesDone}>
-          <QrCode size={13} /> {Math.min(access.activities, MIN_OFFLINE_ACTIVITIES)} of {MIN_OFFLINE_ACTIVITIES} offline activities — QR-verified by the organiser
+        <Step done={done >= needed}>
+          <QrCode size={13} /> {Math.min(done, needed)} of {needed} offline activities — QR-verified by the organiser
         </Step>
         <Step done={vouched}>
           {vouched ? (
-            `Vouched by ${access.trust?.voucherName}`
+            `Vouched by ${access.trust?.vouchedBy?.name ?? 'a trusted member'}`
           ) : (
             <>
-              A trusted member vouches for you — show them your JAAGO ID <b>{profile?.jaagoId}</b>{' '}
-              <button type="button" className="vg-link" onClick={onDemoVouch} title="Demo only — in the live app a trusted member does this from their profile">
-                Demo: simulate a vouch
-              </button>
+              A trusted member vouches for you — show them your JAAGO ID <b>{profile?.jaagoId}</b>
             </>
           )}
         </Step>

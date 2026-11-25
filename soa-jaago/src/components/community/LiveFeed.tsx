@@ -1,60 +1,50 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp, Radio } from 'lucide-react';
-import type { Discussion, Person } from '../../data/communityData';
-import { ACTIVITY_VERBS } from '../../data/communityData';
+import type { Discussion } from '../../data/communityData';
+import { voices } from '../../member/voices';
+import { mediaUrl } from '../../lib/api';
 
-const rand = (n: number) => Math.floor(Math.random() * n);
+type Pulse = Awaited<ReturnType<typeof voices.pulse>>;
 const short = (s: string, n = 46) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-interface Activity {
-  id: number;
-  who: Person;
-  verb: string;
-  title: string;
-}
-
 /**
- * Live pulse for Jaago Voices: members online (drifts gently) and a rotating line of
- * what people are doing right now. Demo data until the feed is backed by a server.
+ * Live pulse for Jaago Voices: real numbers from the server (members writing today, posts and replies today)
+ * and a rotating line of what people did most recently. Refreshed every 30 seconds.
  */
-export function LivePulse({ posts, people }: { posts: Discussion[]; people: Person[] }) {
-  // fixed first value so the pre-rendered HTML and the first browser render agree; it starts drifting after mount
-  const [online, setOnline] = useState(112);
-  const [act, setAct] = useState<Activity | null>(null);
+export function LivePulse() {
+  const [pulse, setPulse] = useState<Pulse | null>(null);
+  const [i, setI] = useState(0);
 
   useEffect(() => {
-    const make = (): Activity => ({
-      id: Date.now(),
-      who: people[rand(people.length)],
-      verb: ACTIVITY_VERBS[rand(ACTIVITY_VERBS.length)],
-      title: posts[rand(posts.length)]?.title ?? '',
-    });
-    setAct(make());
-    setOnline(96 + rand(40));
-    const a = window.setInterval(() => setAct(make()), 3800);
-    const o = window.setInterval(() => setOnline((n) => Math.max(60, n + rand(7) - 3)), 2600);
+    let alive = true;
+    const load = () => voices.pulse().then((p) => alive && setPulse(p)).catch(() => undefined);
+    void load();
+    const id = window.setInterval(() => !document.hidden && void load(), 30000);
     return () => {
-      window.clearInterval(a);
-      window.clearInterval(o);
+      alive = false;
+      window.clearInterval(id);
     };
-    // posts change every few seconds (live counts); the ticker only needs a sample
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [people]);
+  }, []);
+
+  const recent = pulse?.recent ?? [];
+  useEffect(() => {
+    if (recent.length < 2) return;
+    const id = window.setInterval(() => setI((n) => n + 1), 3800);
+    return () => window.clearInterval(id);
+  }, [recent.length]);
+  const act = recent.length ? recent[i % recent.length] : null;
 
   return (
     <section className="nb-pulse" aria-label="Live activity">
       <span className="nb-pulse__online">
         <i aria-hidden="true" />
-        <b key={online} className="nb-pop">
-          {online}
-        </b>{' '}
-        online
+        <b className="nb-pop">{pulse?.writingToday ?? 0}</b> writing today · {pulse?.postsToday ?? 0} posts · {pulse?.repliesToday ?? 0} replies
       </span>
       <div className="nb-pulse__ticker" aria-live="polite">
         {act && (
-          <p key={act.id}>
-            <img src={act.who.avatar} alt="" />
-            <strong>{act.who.name.split(' ')[0]}</strong> {act.verb} <em>“{short(act.title)}”</em>
+          <p key={`${i}-${act.title}`}>
+            <img src={mediaUrl(act.avatar) || '/images/jaago-logo.png'} alt="" />
+            <strong>{act.who.split(' ')[0]}</strong> {act.verb} <em>“{short(act.title)}”</em>
           </p>
         )}
       </div>

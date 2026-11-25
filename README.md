@@ -18,25 +18,15 @@ SOA_JAAGOO/
 ├── README.md                     ← this file (architecture, component map, changelog)
 ├── docs/
 │   ├── PRODUCT_SPEC.md           ← original long-form product spec (points, roles, moderation…)
-│   ├── PHASE1_IMPLEMENTATION_CHECKLIST.md
-│   ├── ARCHITECTURE.md           ← Next.js architecture, rendering per route, lazy loading, fonts, images
-│   ├── MIGRATION_REPORT.md       ← Vite SPA → Next.js: files changed/added, routes, limitations
-│   ├── RESPONSIVE_AUDIT.md       ← mobile/tablet audit, fixes and test results
-│   ├── PERFORMANCE_AUDIT.md      ← baseline architecture and bottlenecks
-│   └── PERFORMANCE_REPORT.md     ← measured before/after (bundle sizes, Lighthouse)
+│   └── PHASE1_IMPLEMENTATION_CHECKLIST.md
 └── soa-jaago/                    ← ★ THE APP — everything that ships lives here
-    ├── app/                      ← ★ Next.js App Router routes: layout, metadata, one page.tsx per route (§4)
-    ├── pages/README.md           ← intentionally empty (stops Next treating src/pages as routes)
-    ├── next.config.ts            ← static export → out/ · react-router-dom alias
-    ├── tsconfig.next.json        ← TS config for the Next build (tsconfig.app.json still checks src/ strictly)
-    ├── index.html · vite.config.ts ← legacy Vite SPA entry (npm run dev:spa), kept as a fallback
-    ├── admin/index.html          ← admin portal entry → src/admin/main.tsx (Vite)
+    ├── index.html                ← site entry · fonts · loads public/theme-init.js before paint
+    ├── admin/index.html          ← admin portal entry → src/admin/main.tsx
+    ├── package.json              ← dev = site :5173 · dev:admin = admin portal :5174 · build · build:admin · lint
+    ├── vite.config.ts            ← site build → dist/
     ├── vite.admin.config.ts      ← admin build → dist-admin/ (see §13)
-    ├── scripts/serve-static.mjs  ← serves out/ like Cloudflare Pages (npm start)
-    ├── package.json              ← dev · build · start · typecheck · lint · dev:admin · build:admin · dev:spa
     ├── public/
     │   ├── theme-init.js         ← applies the saved / system theme before first paint (§15)
-    │   ├── _redirects            ← Cloudflare Pages: /admin/*, /local-admin/*, /faculty/* → /
     │   └── images/               ← drift-wall/ (gallery), helix/ + kinetic/ (posters), community/, events/, footer/, why-jaago/, header.png, jaago-logo.png
     └── src/                      ← see §3
 ```
@@ -47,40 +37,14 @@ history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever 
 
 > ⚠️ Always work in `D:\SA jaago\SOA_JAAGOO\soa-jaago` (run `npm` commands there).
 
-### Install, run and build
-
-Requirements: Node.js 20.9 or newer (Next.js 16) and npm.
-
-```bash
-cd soa-jaago
-npm install
-npm run dev          # member site (Next.js) → http://localhost:5173 (dev-only device preview tab on the right edge)
-npm run dev:admin    # admin portal (Vite)    → http://localhost:5174
-npm run typecheck    # TypeScript: Next config + the strict src/ config
-npm run lint         # oxlint
-npm run build        # member site → out/ (static HTML for every public page)
-npm start            # serve out/ like Cloudflare Pages → http://localhost:4173
-npm run build:admin  # admin portal → dist-admin/
-```
-
-**Deploy (Cloudflare Pages):**
-
-- Member site: build command `npm run build`, output folder `soa-jaago/out`. It's fully static, with no server runtime; `public/_redirects` is copied into `out/`.
-- Admin portal: deploy `dist-admin` as its own project (§13).
-- If the site later needs request-time rendering (Supabase data, ISR, CSP nonces), remove `output: 'export'` and deploy with a runtime. See `docs/ARCHITECTURE.md`.
-
-The old Vite SPA build is still available as `npm run dev:spa` / `npm run build:spa` (→ `dist/`), for comparison or rollback.
-
 ---
 
 ## 2. Stack
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Framework | **Next.js 16.4.6** App Router (Turbopack), static export | member site: `npm run dev` → http://localhost:5173 · rendering per route in §4 and `docs/ARCHITECTURE.md` |
-| Build (admin) | **Vite 8** + `@vitejs/plugin-react` | admin portal `npm run dev:admin` → http://localhost:5174 (and the legacy SPA `dev:spa`) |
-| UI | **React 19**, **TypeScript ~6** | page components still import `react-router-dom`; in the Next build that resolves to `src/lib/router-compat.tsx` (next/link + next/navigation). The admin portal uses the real react-router-dom 6. |
-| Fonts | `next/font` (self-hosted Inter, Playfair Display, Archivo Black) | CSS reads `var(--font-inter, 'Inter')` etc.; the admin portal still links Google Fonts |
+| Build | **Vite 8** + `@vitejs/plugin-react` | `npm run dev` → member site http://localhost:5173 · `npm run dev:admin` → admin portal http://localhost:5174 |
+| UI | **React 19**, **TypeScript ~6**, react-router-dom 6 | strict-ish tsconfig (`noUnusedLocals/Parameters`) |
 | Styling | **Plain modular CSS** (one `.css` per component) + `src/styles/tokens.css` (light/dark theme tokens) + `src/styles/globals.css` | **No Tailwind / shadcn** — shadcn-style components are ported to plain CSS (see §6) |
 | Theme | **next-themes 0.4.6** (pinned) — light · dark · system | see §15 |
 | Motion | GSAP 3 (+ScrollTrigger, TextPlugin), Framer Motion, CSS keyframes | |
@@ -88,7 +52,7 @@ The old Vite SPA build is still available as `npm run dev:spa` / `npm run build:
 | Charts / maps | Recharts, Leaflet + react-leaflet | JaagoInAction, dashboards |
 | Icons | lucide-react | |
 | Lint | oxlint | `npm run lint` |
-| Target backend | Supabase Pro (Postgres + Auth + Storage + Realtime + Edge Functions), Cloudflare Pages + Turnstile, Resend | currently **mock data** in `src/data/` |
+| Target backend | **Django + DRF in `backend/`** (see `CLAUDE.md` and `ARCHITECTURE.md`). The Supabase/Edge Function plan in the spec and §10 below is superseded; Cloudflare Pages/Turnstile and Resend may still be used for hosting, the admin captcha and email | currently **mock data** in `src/data/` |
 
 ---
 
@@ -96,8 +60,8 @@ The old Vite SPA build is still available as `npm run dev:spa` / `npm run build:
 
 ```
 src/
-├── main.tsx · App.tsx            ← legacy Vite SPA entry + react-router routes (npm run dev:spa); the Next routes are in ../app/
-├── dev/DevicePreview.tsx         ← DEV ONLY floating device preview (iframe at 1440/768/390/375/320px); excluded from production builds
+├── main.tsx                      ← ThemeProvider (next-themes) → App
+├── App.tsx                       ← router (see §4) + AppProvider
 ├── context/AppContext.tsx        ← language, events, demo auth/role state
 ├── data/
 │   ├── mockData.ts               ← members, events, missions, legends, pledges, map markers, stats…
@@ -107,9 +71,7 @@ src/
 │   ├── aboutContent.ts           ← Our Story / Why JAAGO copy — ✎ PLACEHOLDERS for history, team, partners, milestones
 │   └── initiatives.ts · videoLibrary.ts
 ├── hooks/useWobbleCardEnter.ts   ← GSAP elastic "wobble" entrance on scroll
-├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder),
-│                                   router-compat.tsx (react-router API on Next), clientOnly.tsx (lazyClient: browser-only,
-│                                   load-when-visible widgets), theme.ts (hydration-safe useTheme)
+├── lib/                          ← utils.ts (cn), tilt.ts (3D edge tilt + glare), qrcode.ts (zero-dep QR encoder)
 ├── member/
 │   ├── memberAuth.ts             ← member Google sign-in (demo), profile, completion, QR payload
 │   ├── memberImpact.ts           ← pillars, contributions, semester badges, commitments, skill bites
@@ -122,8 +84,7 @@ src/
 │                                   LocalAdminManager, AttendanceScanner, VideoLibraryManager
 ├── styles/tokens.css             ← light + dark theme tokens (§15) — imported first by globals.css
 ├── styles/globals.css            ← brand variables, .btn/.card/.badge utilities
-├── pages/                        ← one page component per route (+ .css), 'use client'; rendered by ../app/**/page.tsx.
-│                                   AdminDashboard / LocalAdminDashboard belong to the admin portal
+├── pages/                        ← one page per route (+ .css); AdminDashboard / LocalAdminDashboard belong to the admin portal
 └── components/
     ├── landing/                  ← landing-page sections (§5)
     ├── community/                ← Jaago Voices widgets (§7)
@@ -133,27 +94,21 @@ src/
 
 ---
 
-## 4. Routes (`app/`)
+## 4. Routes (`App.tsx`)
 
-Each route is `soa-jaago/app/<path>/page.tsx` (a Server Component with the page's metadata) rendering the page component from `src/pages/`. **SSG** = full HTML generated at build time; **client** = static shell, page rendered in the browser.
-
-| Path | Page | Who | Rendering |
-|---|---|---|---|
-| `/` , `/donate` | `LandingPage` | public | SSG (`/donate` canonical → `/`) |
-| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public | client, noindex |
-| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/semester or area | new member | client, noindex |
-| `/dashboard` (`?tab=learn`, `community`, `impact`, `profile`) | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member | client, noindex |
-| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` (`public/_redirects`) — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — | — |
-| `/events`, `/missions` | `EventsPage` (`?filter=live`, `upcoming`, `past`) | public | SSG (`/missions` canonical → `/events`) |
-| `/events/:id` | `EventDetailPage` | public | SSG, one page per event (`generateStaticParams`) |
-| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public | SSG |
-| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public | SSG |
-| `/about` | `AboutPage` — **Our Story** (editorial) | public | SSG |
-| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public | SSG |
-| `/legends` · `/videos` | `LegendsPage` · `VideosPage` | public | SSG |
-| `/sitemap.xml` · `/robots.txt` | `app/sitemap.ts` · `app/robots.ts` | — | static |
-
-Responsive behaviour is automatic: `app/layout.tsx` sets the viewport (`width=device-width`) and the CSS media queries do the rest. The **device preview** tab (right edge of the screen, `npm run dev` only) opens the current page in an iframe at a real phone or tablet width for testing; it is not in production builds.
+| Path | Page | Who |
+|---|---|---|
+| `/` , `/donate` | `LandingPage` | public |
+| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public |
+| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/year or area | new member |
+| `/dashboard/*` | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member |
+| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — |
+| `/events`, `/missions`, `/events/:id` | `EventsPage`, `EventDetailPage` | public |
+| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public |
+| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public |
+| `/about` | `AboutPage` — **Our Story** (editorial) | public |
+| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public |
+| `/legends` | `LegendsPage` | public |
 
 **Admin portal routes** (`src/admin/AdminApp.tsx`, port 5174): `/login` → `AdminLogin`; `/admin/*` → `AdminDashboard` (main admin only); `/local-admin/*` → `LocalAdminDashboard` (local admins only). Each is guarded by the admin session.
 
@@ -230,17 +185,16 @@ diagonal stripes, halftone). All styles in `pages/CommunityPage.css` under `.nb-
 | Threads (v3) | click any post → **`community/ThreadView`**: sticky back bar, full post, reply composer, **nested replies with thread lines**; every reply has upvote + Reply (inline composer) + show/hide children. Data: `data/communityThreads.ts` (`THREADS`, `addReply`, `countReplies`). URL `?post=<id>` (landing spotlight deep-links straight into the thread) |
 | Live poll (v3) | floating **poll notice** card (top-right, bottom on mobile) until the member votes or dismisses it; sidebar Poll item keeps its red blink |
 | Masthead | tilted **JAAGO VOICES** logo block, tagline, plain white search (filters posts live), halftone photo (`public/images/header.png` — watermark removed by trimming the bottom text strip). Cover banner + search-bar image were removed as too cluttered (`jaago-voices-cover.webp` deleted 2026-11-15) |
-| Left sidebar | Home · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
-| Home | Official Updates (collapsible) → **Community Discussions** |
+| Left sidebar | Home · JAAGO Spaces · People Directory · Saved · My Drafts (n) · Idea of the Week · Community Guidelines · Poll — **Poll shows a smoothly blinking red alert while a LIVE poll is unvoted; stops after voting** (`localStorage.jaago_poll_votes`) |
+| Home | Official Updates (collapsible) → **JAAGO Spaces — LIVE NOW** card (pop-art mic art `spaces-mic.webp`) (pulsing LIVE badge, sound rings, live listener count, emoji reactions that float up, Raise Hand, Join/Leave) → **Community Discussions** |
 | Discussion filters | exactly **two dropdown buttons**: **Sort** (Trending / Latest / Popular / Most Viewed) and **Theme** (All + 8 pillars) |
 | Post row | ▲/▼ votes, type + theme flairs, ✓ RESOLVED, author/org/badge/time, expandable body + reply box, Save / Share / Report, views |
 | Poll view | LIVE and ENDED polls; pick → **Vote Now** → bars animate, "your vote" tag; ENDED shows 👑 winner |
+| Spaces view | LIVE / SCHEDULED (Remind me) / ENDED (greyed, Read summary) |
 | FAB | **Create Post** (bottom-right) with a shine sweep every 3 s → neo-brutal composer (type, theme, title, details) → Publish or Save draft |
 
-Widgets live in `components/community/VoicesWidgets.tsx`: `FilterMenu`, `PollCard`, `PostRow`, `CreatePostModal`.
-Access UI lives in `components/community/VoicesGate.tsx`: `VoicesDisclaimer`, `VoicesAccessPanel`, `ReportDialog`, `VoicesPortal`.
-
-All Voices dialogs (disclaimer, report, composer, sign-in prompt) render through `VoicesPortal` on `<body>`. Inside the member dashboard the page sits in an animated container that would otherwise trap the overlay mid-page. On `<body>` the dialog is centred on the screen with equal space above and below (5% of the screen height), and a long body scrolls inside the dialog.
+Widgets live in `components/community/VoicesWidgets.tsx`: `FilterMenu`, `SpaceCard`, `PollCard`, `PostRow`, `CreatePostModal`.
+Access UI lives in `components/community/VoicesGate.tsx`: `VoicesDisclaimer`, `VoicesAccessPanel`, `ReportDialog`.
 
 ### 7.1 Who can read, post and reply
 
@@ -256,12 +210,7 @@ Jaago Voices is an **open discussion board on topics and events for the SOA JAAG
 
 The public `/community` page is always read-only. Posting and replying happen only inside the member dashboard.
 
-**Who sees the disclaimer:** signed-in SOA student members who open **Community** in the member dashboard, which are the members who can post or reply under these rules.
-
-- It opens **every time** they open Community, centred on the screen with its three boxes unticked. *Just read for now* closes it.
-- Posting stays locked until they agree once. The agreement is stored, and future visits still show the reminder.
-- Visitors and the public `/community` page never see it; they can only read.
-- Signed-in members who aren't SOA students don't see it either; they can read and report. The SOA check matches SOA, ITER, IMS, SUM, IBCS, SNS, IDS, SPS, Siksha or Anusandhan in the college name.
+**Who sees the disclaimer:** only signed-in SOA student members who open Voices in the member dashboard and could post or reply under these rules. Visitors and the public `/community` page never see it; they can only read. Signed-in members who aren't SOA students don't see it either; they can read and report.
 
 **To become trusted (all of these):**
 1. **Disclaimer accepted.** It is shown the first time an eligible member opens Voices. The member ticks three boxes: the Community Guidelines (harmful activity can be penalised), the Privacy Policy, and *"my posts, replies and vouches are recorded against my JAAGO ID"*.
@@ -296,17 +245,6 @@ Groups (Creative Crew, Green Odisha, …) turned Voices into a set of side chat 
 
 Discussions are now one feed, filtered by **Theme** (the 8 pillars). Team coordination happens in each squad's WhatsApp group, which the squad lead shares after a member claims a spot.
 
-### 7.4b Why JAAGO Spaces were removed
-
-JAAGO Spaces were live audio rooms with hosts, speakers, listeners, Raise Hand and reactions. They were removed for the same reasons as Groups:
-
-- **They are live chat.** Voices is an open discussion board on topics and events, not a place for real-time talk.
-- **They can't be moderated after the fact.** A post or reply can be reported and reviewed in the admin queue. A live room can't, and someone would have to watch every room while it runs.
-- **They need extra infrastructure.** That means real-time presence, audio hosting, scheduling and recordings, all for a small core team.
-- **They sidestep the posting rules.** The 3 posts and 20 replies a day, the trust requirement and the vouch chain all apply to written posts. A live room would get around them.
-
-Club meetings and talks are announced as events, and the discussion continues in a Voices thread. There is no `voices_spaces` table in production.
-
 ### 7.5 Backend logic (production)
 
 The browser copy in `member/communityAccess.ts` only shapes the UI. **Every rule must be enforced on the server.**
@@ -325,7 +263,7 @@ The browser copy in `member/communityAccess.ts` only shapes the UI. **Every rule
 Posts are also screened by AI moderation (Perspective API or Gemini Flash) before they go live. An item with many reports can be auto-hidden until an admin reviews it.
 
 The demo admin queue is sample data (`AI_FLAGGED_POSTS` in `data/mockData.ts`). The admin portal runs on a different origin from the site, so it cannot read the site's `localStorage` reports; in production both read the `voice_reports` table.
-Data: `data/communityData.ts` (`DISCUSSIONS`, `POLLS`, `OFFICIAL_UPDATES`, `PEOPLE`, `COMMUNITY_GUIDELINES`, helpers `trendingScore`, `spotlightDiscussions`, `timeAgo`).
+Data: `data/communityData.ts` (`DISCUSSIONS`, `SPACES`, `POLLS`, `OFFICIAL_UPDATES`, `PEOPLE`, `COMMUNITY_GUIDELINES`, helpers `trendingScore`, `spotlightDiscussions`, `timeAgo`).
 
 ---
 
@@ -341,7 +279,7 @@ Two different experiences — never route both nav items to the same page.
 | Content | `data/aboutContent.ts` — unverified items have `placeholder: true` and show an amber **Placeholder** tag on the page | same file; qualitative copy only (no statistics). Hero video slot: `public/videos/why-jaago-hero.mp4` (falls back to poster photo) |
 | Effects (v2) | headline words rise from a mask, "awakens" gets an orange underline sweep; hero photos **wipe open** then **parallax** on scroll; reading-progress bar; side rail with active section (≥1500px); section rules draw and outlined numbers fill; doc photo curtain reveal; highlighter sweep on "Awaken"; **field-photo strip** drifting between sections (hover to pause/colour); pillar **icon tiles** (no emoji) rise in sequence; timeline line fills with scroll | — |
 
-Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → `/why-jaago`. Direct URLs and refreshes work everywhere: each page is its own HTML file in `out/` (e.g. `out/about.html`), which Cloudflare Pages serves for `/about`. Unknown paths get `out/404.html`.
+Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → `/why-jaago`. Direct URLs/refresh work in `vite dev`; on Cloudflare Pages, SPA fallback is automatic as long as there is no top-level `404.html`.
 
 ## 9. Full gallery (`/gallery`)
 
@@ -349,11 +287,14 @@ Nav labels (`PublicNavbar.tsx`): **Our Story** → `/about`, **Why JAAGO?** → 
 
 ## 10. Data → backend mapping (planned)
 
+> This table is the original Supabase plan, kept for the mock-to-table mapping. The real endpoints are the Django ones listed in `ARCHITECTURE.md` §3 (public content under `/api/v1/public/`, members' under `/api/v1/member/`, admin under `/api/v1/admin/`). Several mock files below now have an endpoint: `initiatives.ts`, `MAP_MARKERS`, `VOLUNTEER_GROWTH`, `aboutContent.ts`, `fieldData.ts`, `TODAY_TEACHING_LOG`.
+
 | Mock (`src/data`) | Supabase target |
 |---|---|
 | `EVENTS`, `MISSIONS` | `events`, `missions` (+ RLS) |
 | `LEGENDS`, `DEMO_MEMBERS` | `profiles` (semester, semester badge, events attended) |
 | `DISCUSSIONS` | `voices_posts` (+ `voices_votes` unique per user/post, `voices_reports`) |
+| `SPACES` | `voices_spaces` (Realtime presence for listeners) |
 | `POLLS` | `voices_polls`, `voices_poll_votes` |
 | pending pledge (`localStorage`) | on login → insert into `pledges`, award +10 via Edge Function |
 | `GLOBAL_STATS` | materialised view for landing counters |
@@ -426,32 +367,7 @@ The welcome card and My Impact show events attended against a goal for the membe
 
 ### 12.4 Mission cards
 
-By default a squad card shows only the mission **photo** (with its pillar tag), the **title** and one button: **Claim spot** or **Join waitlist**.
-
-Hovering or focusing the card **enlarges it slightly** and shows the full briefing:
-
-- the mission code and status, and the flip to the dossier;
-- the objective, meet-up, time and gear;
-- the squad roster with the "+ YOU" slot;
-- the mobilisation meter and checklist;
-- the role picker.
-
-On touch screens a **Details** button does the same. The cards in a row keep their own height, so only the hovered card grows. The old "Awakens … petal (+pts)" chip was removed.
-
-### 12.6 Dashboard look and interactions
-
-- **Navbar:** the letter-swap navbar uses `components/ui/RandomLetterSwap.tsx`. On hover, each letter slides up in a random order and a copy rises from below (25 ms stagger, springy 0.6 s). It also plays once on click or tap. A pill slides to the active tab.
-- **Same letter swap elsewhere:**
-  - in **Get involved**: the type tabs, the mission buttons and the field-dispatch buttons.
-  - The landing page keeps its original pill navbar, with no letter swap.
-- **Welcome card:** it tilts gently toward the pointer (max 2.5°), with the scorecard raised in 3D.
-- **Impact mandala:**
-  - The heading and sub-heading sit outside the card on the background, like *On-ground missions*, so the card starts at the lotus.
-  - The card is a light-orange Magic Bento card: spotlight, edge glow, glare and tilt (max 3°), with a 🌍 badge in the top-right corner.
-- **My Impact:**
-  - The four figures (hours, missions & events, donations, skills) are plain coloured text with a thin accent bar, not boxes.
-  - Rewards are certificate frames: a double border in the frame colour (green, gold, blue, purple, silver, red, teal) with gold filigree corners.
-  - Earned certificates show a filled medal, *Earned by you* and **Get certificate**. Locked ones show a lock, the badge name and its semester.
+By default a squad card shows only the mission title, the squad roster (with the "+ YOU" slot), the mobilisation bar and one button: **Claim spot** or **Join waitlist**. Hovering or focusing the card shows the full briefing: objective, meet-up, gear, role picker and the flip to the dossier. On touch screens a **Details** button does the same. The old "Awakens … petal (+pts)" chip was removed.
 
 ### 12.5 Sub-heading colour
 
@@ -471,31 +387,9 @@ Sub-headings that sit directly on the moving sand-wave background (page and sect
 
 | Role | Login (demo) | Workspace |
 |---|---|---|
-| **Main admin** | `main@soajaago.com` / `Main@2026` + **reCAPTCHA** (face verification removed) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, **Voices report queue**, local admin requests, honour wall, analytics), **Trust & vouch chain** (`TrustManager`), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
+| **Main admin** | `main@soajaago.com` / `Main@2026` + **reCAPTCHA** (face verification removed) | `AdminDashboard`: all page data (overview, missions, hero & poster manager, members, verification queue, SOS, donations, AI-flagged content, local admin requests, hall of fame, analytics), **Local Admins** (add with team, switch team, disable/enable, remove — `LocalAdminManager`), **Platform Settings** |
 | **Local admin — attendance team** | `attendance@soajaago.com` / `Scan@2026` | `LocalAdminDashboard` → **Scan Attendance** (`AttendanceScanner`: camera + `BarcodeDetector` where supported, manual JAAGO-ID entry everywhere, duplicate guard, live check-in list) · Settings |
 | **Local admin — event team** | `events@soajaago.com` / `Event@2026` | `LocalAdminDashboard` → **Hero Poster Updates** (poster JPG/PNG ≤ 5 MB, headline, description, LIVE/Upcoming, button label, date, time, venue, contact, live hero preview) → sent to main admin for approval · My Requests · Settings |
-
-### 13.1 What the admin portal follows from the member rules
-
-- **Voices report queue:** reported posts and replies, **most-reported first**. Each row shows:
-  - the number of reports and whether it's a post or a reply;
-  - the author's JAAGO ID and **who vouched for them**;
-  - the content, the reason and any AI score.
-  *Keep* clears the reports. *Remove & mute* takes the item down, mutes the author and flags the voucher to be contacted. The header repeats the daily limits: 3 posts and 20 replies for members, 10 and 100 for admins.
-- **Trust & vouch chain** (`src/admin/TrustManager.tsx`):
-  - Shows how many members are trusted, how many are waiting on activities or a vouch, and how many the main admin added.
-  - **Add a trusted member** by JAAGO ID. Only the main admin can do this; it's for the founding bearers.
-  - A list of every vouch record, searchable, with offline activities (x / 2) and status.
-  - Per row: **show the chain** (member → voucher → … → main admin), **contact the voucher**, and **revoke trust**. Revoking also flags the voucher.
-  - The records are sample data; production reads the `trust` table (§7.5).
-- **Members & volunteers:** semester badge (`badgeFor`), events attended, verified hours and Voices access (trusted or read only). There are **no points, score or "+50 bonus" actions**.
-- **Attendance scans** (attendance team) mark the member present and record a **verified activity**. It counts towards events attended and the 2 offline activities Voices needs. There are no points.
-- **Donations, missions, honour wall:** they confirm verification without awarding points. The honour wall's "900+ JAAGO Score" rule was removed, and inductees show verified hours.
-- Confirmations appear as a small toast in the corner instead of browser `alert()` pop-ups.
-
-### 13.2 `admin` branch
-
-The `admin` branch has the main project plus `admin-portal-standalone/`, a self-contained copy of the portal (its own `package.json`, `npm run dev` on :5174). Whenever the admin changes on `main`, merge `main` into `admin` and copy `soa-jaago/src/admin`, the admin pages, `context`, `data` and the shared member modules the portal imports into the standalone folder.
 
 Admin session: `localStorage.jaago_admin_session`; local admin list: `jaago_local_admins` (demo). **Production:** Supabase Auth email+password, role/team from an `admin_users` table (RLS), reCAPTCHA token verified server-side (set `VITE_RECAPTCHA_SITE_KEY`; without it a demo check box is shown); never ship passwords in the bundle. Attendance scans call an Edge Function that checks the event is live, the member exists, prevents duplicates and records the verified activity.
 
@@ -526,51 +420,6 @@ The admin portal stays light.
 
 ## Changelog
 
-### 2026-11-20
-- **Next.js:** the member site moved from a Vite SPA to Next.js 16 App Router with a static export.
-  - Public pages are pre-rendered HTML with per-page titles, descriptions, Open Graph tags, a sitemap and robots.txt.
-  - The dashboard, login and onboarding are client-only.
-  - The admin portal stays on Vite.
-  - Details: `docs/ARCHITECTURE.md` and `docs/MIGRATION_REPORT.md`.
-- **Performance:**
-  - Per-route code splitting (the old single 1 MB bundle is gone).
-  - Self-hosted fonts via next/font; the unused Bodoni Moda was dropped.
-  - Leaflet loads only near the map.
-  - The hero image is prioritised and below-the-fold images are lazy.
-  - Measurements: `docs/PERFORMANCE_REPORT.md`.
-- **Mobile:** fixed sideways scrolling on Jaago Voices, dashboard Home, the dashboard header on tablets, Events, Our Story and the navbar at 320–768 px. Also:
-  - 44 px touch targets;
-  - an accessible phone menu (`aria-expanded`, Escape, focus return);
-  - the demo badge no longer covers the bottom tab bar.
-  - Details: `docs/RESPONSIVE_AUDIT.md`.
-- **Dev-only device preview switcher:** `src/dev/DevicePreview.tsx`.
-- **Why JAAGO:** reveals play calmer under reduced motion (they still play, per §11).
-- **Home page start-up:**
-  - Parallel shader compile for ShaderWaves and ElectricBorder; lighter WebGL on phones.
-  - The wave background, hero photo wall and dome gallery load after idle or when near.
-  - Mobile Lighthouse TBT went from 3.9 s to about 0.5 s.
-
-### 2026-11-18
-- **Jaago Voices:**
-  - JAAGO Spaces removed (§7.4b).
-  - All dialogs now render on `<body>`, centred with equal space above and below.
-- **Member dashboard:**
-  - Letter-swap navbar; the same effect in Get involved and on the landing navbar.
-  - Welcome card tilts.
-  - The mandala is a light-orange Magic Bento card with its heading outside.
-  - Mission cards show a photo, the title and one button, and enlarge on hover with the full briefing.
-  - My Impact figures are plain text, and rewards are framed certificates.
-- **Events page:** live and upcoming sample dates are now relative to today.
-- **Landing:** the original pill navbar is back (no letter swap there).
-- **Disclaimer:** it shows every time a member opens Community in the dashboard, with unticked boxes.
-- **Admin portal:**
-  - New **Trust & vouch chain** screen; **Voices report queue** renamed and explained.
-  - The members table shows semester badges, events and Voices access, with no points.
-  - Attendance scans record verified activities instead of points.
-  - The honour wall drops the score rule.
-  - Toasts replace browser alerts.
-- **JAAGO score removal finished:** no score, points or score leaderboard is left on the member site or in the admin portal (§12.1, §13.1). Game points exist only inside the Learn & Act game leaderboard (§12.3).
-
 ### 2026-11-17
 - **Jaago Voices:**
   - Groups removed (§7.4).
@@ -587,6 +436,37 @@ The admin portal stays light.
   - Cobalt sub-headings on the background.
 - **Learn & Act:** the leaderboard link is gone. The order is now games → Did you know? → game leaderboard, with equal points once a day and an Update button.
 - **Landing:** Hall of Fame podium removed (the honour wall stays). The hero chip no longer quotes a score.
+
+### 2026-11-25 (3) — local testing helper for Jaago Voices
+- `DEV_AUTO_UNLOCK_VOICES=true` (backend `.env`, local only): when a member signs in or finishes onboarding, the server gives them the two QR-verified activities (at two `[Dev test]` events, recorded through the real `record_activity`) and a trusted vouch from the main admin (`apps/community/dev_unlock.py`). Needs `DEBUG` and a main admin (`manage.py seed_dev_admins`). Production refuses to start with it on. The disclaimer and the profile photo stay the member's own steps.
+
+### 2026-11-25 (2) — Map & impact screen
+- New `admin/MapManager.tsx` (main admin → Content → Map & impact): map pins (initiatives) with a click-on-the-map location picker (Leaflet + OpenStreetMap), theme filter chips (pillars), extra located markers, and the monthly growth numbers. Backend endpoints already existed (`admin/initiatives`, `pillars`, `map-markers`, `growth`); the public map reads them within a minute.
+
+### 2026-11-25 — photo uploads instead of photo links in the admin site
+- New `admin/PhotoPicker.tsx`: missions, events, honour-wall legends and the submission gallery now take an uploaded photo (JPG/PNG/WebP, up to 5 MB, with a preview) instead of a pasted link. Still a link: the field manual cover (the backend has no upload for it) and YouTube video links.
+
+### 2026-11-23 (4) — Learn & Act content editor
+- New screen `admin/LearningContentManager.tsx` (quiz questions, riddles, skill bites, field manuals, learning paths: add, edit, hide, delete). In the main admin under Content → Learn & Act content, and in the event-team local admin under Learn & Act → Learning content. Backend: `admin/learning/*` now allows `IsMainAdmin | IsEventAdmin` (attendance team and members still refused); writes are audited; members see changes within 60 s.
+
+### 2026-11-23 (3) — registration number is letters and digits
+- The SOA registration number is no longer 10 digits: any letters and digits (stored in upper case, up to the 64-character column). Changed in onboarding, the Vouch card, the profile checklist and everywhere on the server (model, constraint — migration `accounts.0010` — onboarding and vouch validation, Voices rules, directory search). Existing 10-digit numbers are unchanged. It still cannot be edited after onboarding.
+
+### 2026-11-23 (2) — admin portal connected (demo sign-in kept)
+- **Sign-in:** unchanged screen. After the demo check, `admin/adminApi.ts` signs in to `auth/admin/login/` with the same email and password (accounts from `manage.py seed_dev_admins`, DEBUG only; local captcha bypass). The API session is restored from the admin refresh cookie on reload.
+- **Main admin panels** (`admin/panels.tsx`, `MainOverview`, `LocalAdminManager`, `TrustManager`, `VideoLibraryManager`): overview, verification queue, poster requests, Voices report queue, events (set live), missions, SOS control + responders, donations, members, trust chain, local admins, polls & official updates (new), video library, honour wall + annual reset, analytics, settings — all real reads and audited writes.
+- **Local admins:** attendance scanner calls `attendance/scan/` (rotating code) and `attendance/manual/` (reasoned override), log from `attendance/today/`; the event team sends posters to `posters/` and sees their requests.
+- **Submission gallery:** new admin screen (`admin/GalleryPanel.tsx`, sidebar → Content) to upload photos (≤ 5 MB) or paste a link, with title, category, year, event and caption; each photo has a **Where should it show?** option — both, landing dome only, or the /gallery page (View Submission Gallery) only — which can be changed later per photo (backend: `GalleryItem.placement`, migration `content.0005`).
+- **Left on demo/defaults:** the admin screens for learning content, About/Why copy, pledge cards, stats, skill requests, campaigns and map data (the endpoints exist; no screens yet).
+
+### 2026-11-23 — frontend connected to the backend (member site and public pages; the admin portal is untouched)
+- **API layer:** `src/lib/api.ts` (base URL from `NEXT_PUBLIC_API_URL`, access token in memory, refresh cookie + CSRF, one retry on 401, `ApiError`), `src/lib/useApi.ts` (cached `useApi`), `src/lib/publicData.ts` (hooks for every `public/*` endpoint). Copy `.env.local.example` to `.env.local`.
+- **Sign-in:** real Google Identity Services + Turnstile / reCAPTCHA (`ui/GoogleSignInButton`, `ui/MemberCaptcha`); `member/memberAuth.ts` is now the API session (`useSession`, `signInWithGoogle`, `completeOnboarding`, `updateProfile`, `uploadAvatar`, `signOut`). Onboarding asks for the registration number the server requires for every member type.
+- **Dashboard:** `member/memberHub.ts` (impact, contributions, commitments, donations, skill offers, pledges + actions), `member/useMemberQr.ts` (rotating 15-second attendance QR computed on the phone), `member/learningStore.ts` + `learningContent.ts` (Learn & Act progress and content on the server), `member/gameBoard.ts` (server leaderboard, `game-complete/`), `member/certificates.ts`, `member/fieldHooks.ts`.
+- **Jaago Voices:** `member/voices.ts` (feed, thread, votes, saves, drafts, polls, reports, disclaimer, vouching); access levels, limits and the unlock checklist come from `community/access/`.
+- **Public pages:** events, event detail (+ registration), missions, gallery, legends, videos, pledge wall (likes, take-a-pledge), impact map, growth chart, stats, About / Why copy (`public/site-content/`, `aboutContent.ts` stays as the default text).
+- **Removed:** the hard-coded member mock data (`memberImpact` seeds, `fieldData` briefs, quiz/riddle banks, sample manuals) and every member `jaago_*` localStorage key except two UI conveniences (dismissed profile reminder). No points or "+N" text anywhere on the member site.
+- **Gaps (backend has no member-facing endpoint yet):** browsing open campaigns, the community "commitments" slots list, Hall-of-Fame honour wall portraits beyond the legends list.
 
 ### 2026-11-15
 - **Dark mode** across landing, public pages and the member dashboard (next-themes, `theme-init.js`, `tokens.css`, Sun/Moon toggle; Our Story sky follows the theme) — see §15.

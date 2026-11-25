@@ -1,14 +1,54 @@
 'use client';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, MapPin, Phone, ChevronLeft, BookOpen, Users, School } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
-import { EVENTS, TODAY_TEACHING_LOG } from '../data/mockData';
+import { useEvents, useTeachingLog } from '../lib/publicData';
+import { useSession } from '../member/memberAuth';
+import { apiPost, errorMessage } from '../lib/api';
+import { clearApiCache } from '../lib/useApi';
 import './EventDetailPage.css';
 
 export default function EventDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const event = EVENTS.find(e => e.id === id);
-  const relatedEvents = EVENTS.filter(e => e.id !== id).slice(0, 2);
+  const params = useParams<{ id: string }>();
+  // the static page is shared by every event id, so the real id is read from the address as well
+  const id = typeof window !== 'undefined' && params.id === '_' ? window.location.pathname.split('/').filter(Boolean).pop() : params.id;
+  const navigate = useNavigate();
+  const session = useSession();
+  const { data: EVENTS, loading, reload } = useEvents();
+  const event = EVENTS.find((e) => e.id === id);
+  const relatedEvents = EVENTS.filter((e) => e.id !== id).slice(0, 2);
+  const log = useTeachingLog(event && event.status !== 'COMPLETED' ? event.id : null).data;
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const join = async () => {
+    if (!event) return;
+    if (session.status !== 'in') return navigate('/login');
+    setBusy(true);
+    setNotice('');
+    try {
+      const r = await apiPost<{ status: string; position: number | null }>(`events/${event.id}/register/`);
+      clearApiCache('public/');
+      reload();
+      setNotice(r.status === 'WAITLISTED' ? `You are on the waitlist${r.position ? ` (#${r.position})` : ''}.` : 'You are registered — see you there!');
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading && !event) {
+    return (
+      <div className="event-detail-page">
+        <PublicNavbar />
+        <div className="container" style={{ padding: '120px 24px', textAlign: 'center' }}>
+          <p>Loading event…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -22,7 +62,7 @@ export default function EventDetailPage() {
     );
   }
 
-  const volPercent = event.volunteers ? Math.round((event.volunteers.current / event.volunteers.total) * 100) : 0;
+  const volPercent = event.volunteers && event.volunteers.total ? Math.round((event.volunteers.current / event.volunteers.total) * 100) : 0;
 
   return (
     <div className="event-detail-page">
@@ -43,19 +83,18 @@ export default function EventDetailPage() {
             </div>
             <p className="ed-desc">{event.description}</p>
 
-            {event.id === 'e0' && (
+            {log && log.sessions.length > 0 && (
               <section className="ed-teach" aria-labelledby="ed-teach-title">
                 <div className="ed-teach__head">
                   <h2 id="ed-teach-title">
                     <BookOpen size={18} /> What we taught today
                   </h2>
                   <span>
-                    {TODAY_TEACHING_LOG.reduce((n, t) => n + t.children, 0)} children ·{' '}
-                    {TODAY_TEACHING_LOG.reduce((n, t) => n + t.volunteers, 0)} volunteers
+                    {log.children} children · {log.volunteers} volunteers
                   </span>
                 </div>
                 <ol className="ed-teach__list">
-                  {TODAY_TEACHING_LOG.map((t) => (
+                  {log.sessions.map((t) => (
                     <li key={t.id} className={`is-${t.status.toLowerCase()}`}>
                       <span className="ed-teach__time">{t.time}</span>
                       <div className="ed-teach__body">
@@ -84,7 +123,16 @@ export default function EventDetailPage() {
               </div>
             )}
             {event.status !== 'COMPLETED' ? (
-              <button className="btn btn-primary btn-lg" style={{ marginTop: 20 }}>Register / Join Event →</button>
+              <>
+                <button className="btn btn-primary btn-lg" style={{ marginTop: 20 }} onClick={() => void join()} disabled={busy}>
+                  {busy ? 'Registering…' : session.status === 'in' ? 'Register / Join Event →' : 'Sign in to join →'}
+                </button>
+                {notice && (
+                  <p role="status" style={{ marginTop: 10 }}>
+                    {notice}
+                  </p>
+                )}
+              </>
             ) : (
               <span className="badge badge-completed" style={{ marginTop: 20, fontSize: 14, padding: '6px 16px' }}>✓ Completed</span>
             )}

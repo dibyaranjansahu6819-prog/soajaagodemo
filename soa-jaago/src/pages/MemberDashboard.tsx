@@ -6,18 +6,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Home, BookOpenCheck, Users, BarChart3, LogOut, X, CircleCheck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { getProfile, isSignedIn, saveProfile, signOut } from '../member/memberAuth';
-import type { MemberProfile } from '../member/memberAuth';
-import { impactStats, readActivities, writeActivities } from '../member/memberImpact';
-import { MISSIONS } from '../data/mockData';
-import type { MyActivity } from '../member/memberImpact';
+import { signOut, useSession } from '../member/memberAuth';
+import { useMemberHub } from '../member/memberHub';
+import { PILLARS } from '../member/memberImpact';
+import type { Pillar } from '../member/memberImpact';
 import HomeTab from '../member/dashboard/HomeTab';
 import LearnTab from '../member/dashboard/LearnTab';
 import CommunityPage from './CommunityPage';
 import ImpactTab from '../member/dashboard/ImpactTab';
 import ProfileTab from '../member/dashboard/ProfileTab';
-import type { DashCtx, OppView, Tab } from '../member/dashboard/shared';
+import type { DashCtx, MemberStats, OppView, Tab } from '../member/dashboard/shared';
 import { useDashboardFx } from '../member/dashboard/fx';
 import RandomLetterSwap from '../components/ui/RandomLetterSwap';
 import { useTheme } from '../lib/theme';
@@ -63,59 +61,32 @@ function SwapNav({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
 const TAB_KEYS: Tab[] = ['home', 'opportunities', 'learn', 'community', 'impact', 'profile'];
 const normalizeTab = (t: Tab): Tab => (t === 'opportunities' ? 'home' : t);
 
-/** One-time migration: missions joined in the previous dashboard become registrations. */
-function migrateJoined(list: MyActivity[]): MyActivity[] {
-  try {
-    const old: string[] = JSON.parse(localStorage.getItem('jaago_member_joined') || '[]');
-    if (!old.length) return list;
-    localStorage.removeItem('jaago_member_joined');
-    const extra = old
-      .filter((id) => !list.some((a) => a.refId === id))
-      .map((id) => {
-        const m = MISSIONS.find((x) => x.id === id);
-        return {
-          id: `mig-${id}`,
-          refId: id,
-          kind: 'mission' as const,
-          title: m?.title ?? 'JAAGO mission',
-          when: m ? `${m.startDate} – ${m.endDate}` : 'Registered earlier',
-          status: 'upcoming' as const,
-        };
-      });
-    const next = [...extra, ...list];
-    writeActivities(next);
-    return next;
-  } catch {
-    return list;
-  }
-}
-
 export default function MemberDashboard() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { login, logout } = useApp();
-  const [profile, setProfile] = useState<MemberProfile | null>(() => getProfile());
+  const session = useSession();
+  const profile = session.profile;
   const initialTab = params.get('tab') as Tab | null;
   const [tab, setTab] = useState<Tab>(initialTab && TAB_KEYS.includes(initialTab) ? normalizeTab(initialTab) : 'home');
   // set when something asks for the opportunities panel, so Home scrolls to it instead of the top
   const scrollToOpps = useRef(initialTab === 'opportunities');
   const [oppView, setOppView] = useState<OppView>('volunteer');
-  const [activities, setActivities] = useState<MyActivity[]>(() => migrateJoined(readActivities()));
   const [toast, setToast] = useState<{ title: string; body?: string } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
+  // members only: send everyone else to sign in (or to finish onboarding)
   useEffect(() => {
-    if (!isSignedIn()) {
-      navigate('/login');
-      return;
-    }
-    login('member');
-    if (params.get('welcome') === '1') {
+    if (session.status === 'out') navigate('/login', { replace: true });
+    else if (session.status === 'onboarding') navigate('/onboarding', { replace: true });
+  }, [session.status, navigate]);
+
+  useEffect(() => {
+    if (session.status === 'in' && params.get('welcome') === '1') {
       notify('Welcome to SOA JAAGO', 'Your membership card is ready under Profile.');
       setParams({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [session.status]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
@@ -134,27 +105,50 @@ export default function MemberDashboard() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3400);
   }
 
-  const stats = useMemo(() => (profile ? impactStats(profile) : null), [profile]);
+  const hub = useMemberHub(notify, session.status === 'in');
+  const stats = useMemo<MemberStats | null>(() => {
+    if (!hub.impact) return null;
+    const all = hub.contributions;
+    const empty = Object.fromEntries(PILLARS.map((p) => [p, 0])) as Record<Pillar, number>;
+    return {
+      all,
+      verified: all.filter((c) => c.status === 'verified'),
+      pending: all.filter((c) => c.status === 'pending'),
+      hours: hub.impact.stats.hours,
+      missions: hub.impact.stats.missions,
+      donations: hub.impact.stats.donations,
+      skills: hub.impact.stats.skills,
+      pillarCounts: { ...empty, ...hub.impact.pillarCounts },
+    };
+  }, [hub.impact, hub.contributions]);
   const mainRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLElement>(null);
   useDashboardFx(mainRef, topRef, `${tab}-${Boolean(profile)}`);
   const { resolvedTheme } = useTheme();
 
-  if (!profile || !stats) return null;
-
-  const commit = (next: MyActivity[]) => {
-    setActivities(next);
-    writeActivities(next);
-  };
+  if (!profile) return null;
+  if (!stats)
+    return (
+      <div className="mdx mdp" role="status" aria-live="polite" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh', padding: 24, textAlign: 'center' }}>
+        {hub.error ? (
+          <div>
+            <p>{hub.error}</p>
+            <button className="mdx-btn" onClick={() => void hub.reload()}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p>Loading your dashboard…</p>
+        )}
+      </div>
+    );
 
   const ctx: DashCtx = {
     profile,
     stats,
-    activities,
-    addActivity: (a) => commit([{ ...a, id: `act-${Date.now()}` }, ...activities.filter((x) => x.refId !== a.refId)]),
-    updateActivity: (refId, patch) => commit(activities.map((a) => (a.refId === refId ? { ...a, ...patch } : a))),
-    removeActivity: (refId) => commit(activities.filter((a) => a.refId !== refId)),
-    hasActivity: (refId) => activities.find((a) => a.refId === refId),
+    activities: hub.activities,
+    hub,
+    hasActivity: (refId) => hub.activities.find((a) => a.refId === refId),
     go: (t, sub) => {
       if (sub) setOppView(sub);
       const next = normalizeTab(t);
@@ -165,15 +159,10 @@ export default function MemberDashboard() {
       setTab(next);
     },
     notify,
-    saveProfile: (p) => {
-      saveProfile(p);
-      setProfile(p);
-    },
   };
 
-  const handleSignOut = () => {
-    signOut();
-    logout();
+  const handleSignOut = async () => {
+    await signOut();
     navigate('/');
   };
 

@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  spotlightDiscussions,
   timeAgo,
   THEME_COLORS,
   KIND_STYLES,
   type Discussion,
 } from '../../data/communityData';
 import { MessageSquare, Share2, Flame, CircleCheck } from 'lucide-react';
+import { voices } from '../../member/voices';
+import { useSession } from '../../member/memberAuth';
 import { KIND_ICONS, THEME_ICONS } from '../community/voiceIcons';
 import './CommunitySpotlight.css';
 
@@ -17,6 +18,7 @@ import './CommunitySpotlight.css';
  */
 function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
   const navigate = useNavigate();
+  const session = useSession();
   const [upvoted, setUpvoted] = useState(false);
   const [upvotes, setUpvotes] = useState(post.upvotes);
   const [shares, setShares] = useState(post.shares);
@@ -27,10 +29,18 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
   const ThemeIcon = THEME_ICONS[post.theme];
   const threadUrl = `/community?post=${post.id}`;
 
-  const toggleUpvote = (e: React.MouseEvent) => {
+  // voting is for signed-in members; the server returns the real score
+  const toggleUpvote = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    setUpvoted((v) => !v);
-    setUpvotes((c) => c + (upvoted ? -1 : 1));
+    if (session.status !== 'in') return navigate('/login');
+    const next = !upvoted;
+    setUpvoted(next);
+    try {
+      const r = await voices.vote(post.id, next ? 1 : 0);
+      setUpvotes(r.upvotes);
+    } catch {
+      setUpvoted(!next);
+    }
   };
 
   const share = async (e: React.MouseEvent) => {
@@ -125,7 +135,10 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
 }
 
 export default function CommunitySpotlight() {
-  const posts = spotlightDiscussions(3);
+  const [posts, setPosts] = useState<Discussion[]>([]);
+  useEffect(() => {
+    voices.highlights().then((h) => setPosts(h.spotlight)).catch(() => undefined);
+  }, []);
 
   return (
     <section className="jaago-community-spotlight" id="community" aria-labelledby="community-spotlight-heading">
@@ -145,6 +158,7 @@ export default function CommunitySpotlight() {
           </Link>
         </header>
 
+        {posts.length === 0 && <p className="jaago-community-empty">No discussions this week yet — start one in Jaago Voices.</p>}
         <div className="jaago-community-grid">
           {posts.map((p, i) => (
             <DiscussionCard key={p.id} post={p} rank={i + 1} />

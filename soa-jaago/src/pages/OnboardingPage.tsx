@@ -1,19 +1,13 @@
 'use client';
 // SOA JAAGO — first-time member onboarding (asked once, right after Google sign-in).
-// Only the essentials; everything else is optional and completed later from the
-// profile (which earns +10 JAAGO score when 100% complete).
+// Only the essentials; the rest is completed later from the profile.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GraduationCap, House, HandHeart, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import {
-  pendingGoogleAccount,
-  saveProfile,
-  makeJaagoId,
-  type MemberType,
-  type GoogleAccount,
-} from '../member/memberAuth';
+import MemberCaptcha from '../components/ui/MemberCaptcha';
+import { completeOnboarding, useSession, type MemberType } from '../member/memberAuth';
+import { errorMessage, ApiError } from '../lib/api';
 import './OnboardingPage.css';
 
 const TYPES: { key: MemberType; icon: LucideIcon; title: string; desc: string }[] = [
@@ -24,12 +18,11 @@ const TYPES: { key: MemberType; icon: LucideIcon; title: string; desc: string }[
 
 const PROFESSIONS = ['Working professional', 'Self-employed', 'Homemaker', 'Teacher', 'Healthcare worker', 'Retired', 'Other'];
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
-const yearOf = (sem: number) => `${Math.ceil(sem / 2)}${['st', 'nd', 'rd', 'th'][Math.min(3, Math.ceil(sem / 2) - 1)]} year`;
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
-  const { login } = useApp();
-  const [account, setAccount] = useState<GoogleAccount | null>(null);
+  const session = useSession();
+  const account = session.pending;
   const [step, setStep] = useState<1 | 2>(1);
   const [memberType, setMemberType] = useState<MemberType | null>(null);
 
@@ -41,17 +34,20 @@ export default function OnboardingPage() {
   const [branch, setBranch] = useState('');
   const [semester, setSemester] = useState('');
   const [area, setArea] = useState('');
+  const [regNo, setRegNo] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Onboarding only makes sense right after Google sign-in
   useEffect(() => {
-    const acc = pendingGoogleAccount();
-    if (!acc) {
-      navigate('/login', { replace: true });
-      return;
-    }
-    setAccount(acc);
-    setName(acc.name);
-  }, [navigate]);
+    if (session.status === 'out') navigate('/login', { replace: true });
+    else if (session.status === 'in') navigate('/dashboard', { replace: true });
+  }, [session.status, navigate]);
+  useEffect(() => {
+    if (account && !name) setName(account.name);
+  }, [account, name]);
 
   const pickType = (t: MemberType) => {
     setMemberType(t);
@@ -66,37 +62,41 @@ export default function OnboardingPage() {
     ageNum <= 100 &&
     profession &&
     /^\d{10}$/.test(mobile) &&
+    /^[A-Za-z0-9]+$/.test(regNo) &&
+    Boolean(captchaToken) &&
     (memberType === 'student' ? college.trim() && branch.trim() && semester : area.trim());
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valid || !account || !memberType) return;
-    saveProfile({
-      id: `m-${Date.now()}`,
-      jaagoId: makeJaagoId(),
-      name: name.trim(),
-      email: account.email,
-      avatar: account.avatar,
-      memberType,
-      age: ageNum,
-      profession,
-      mobile,
-      college: memberType === 'student' ? college.trim() : undefined,
-      branch: memberType === 'student' ? branch.trim() : undefined,
-      year: memberType === 'student' ? yearOf(Number(semester)) : undefined,
-      semester: memberType === 'student' ? Number(semester) : undefined,
-      area: memberType !== 'student' ? area.trim() : undefined,
-      joinedAt: new Date().toISOString(),
-      score: 0, // legacy field — there is no JAAGO score
-      profileBonusClaimed: false,
-    });
+    if (!valid || !memberType || busy) return;
+    setBusy(true);
+    setError('');
+    setFieldErrors({});
     try {
-      localStorage.removeItem('jaago_google_account');
-    } catch {
-      /* ignore */
+      await completeOnboarding({
+        type: memberType,
+        name: name.trim(),
+        age: ageNum,
+        profession,
+        mobile,
+        college: memberType === 'student' ? college.trim() : '',
+        branch: memberType === 'student' ? branch.trim() : '',
+        semester: memberType === 'student' ? Number(semester) : 1,
+        regNo,
+        area: memberType !== 'student' ? area.trim() : undefined,
+        captchaToken,
+      });
+      navigate('/dashboard?welcome=1');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not create your profile.'));
+      if (err instanceof ApiError && err.fields) {
+        const flat: Record<string, string> = {};
+        Object.entries(err.fields).forEach(([k, v]) => (flat[k] = Array.isArray(v) ? v[0] : String(v)));
+        setFieldErrors(flat);
+      }
+      setCaptchaToken(''); // one-time token
+      setBusy(false);
     }
-    login('member');
-    navigate('/dashboard?welcome=1');
   };
 
   return (
@@ -113,7 +113,7 @@ export default function OnboardingPage() {
 
         {step === 1 && (
           <>
-            <h1 className="onboarding-title">Welcome{account ? `, ${account.name.split(' ')[0]}` : ''}! How are you joining?</h1>
+            <h1 className="onboarding-title">Welcome{account?.name ? `, ${account.name.split(' ')[0]}` : ''}! How are you joining?</h1>
             <p className="onboarding-subtitle">This shapes the missions and challenges we show you. Takes about 30 seconds.</p>
             <div className="ob-types">
               {TYPES.map(({ key, icon: Icon, title, desc }) => (
@@ -182,6 +182,20 @@ export default function OnboardingPage() {
               </div>
             </div>
 
+            <div className="onboarding-field">
+              <label htmlFor="ob-reg">{memberType === 'student' ? 'SOA registration number' : 'Registration / ID number'}</label>
+              <input
+                id="ob-reg"
+                autoCapitalize="characters"
+                autoComplete="off"
+                value={regNo}
+                onChange={(e) => setRegNo(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())}
+                placeholder="Letters and numbers, e.g. 2241016123"
+                required
+              />
+              {fieldErrors.regNo && <small role="alert">{fieldErrors.regNo}</small>}
+            </div>
+
             {memberType === 'student' ? (
               <>
                 <div className="onboarding-field">
@@ -221,10 +235,16 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            <button type="submit" className="ob-submit" disabled={!valid}>
-              <Sparkles size={17} /> Create my profile · +50 JAAGO Score <ArrowRight size={17} />
+            <MemberCaptcha key={error || 'c'} onVerified={setCaptchaToken} onExpired={() => setCaptchaToken('')} />
+            {error && (
+              <p className="ob-note" role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>
+                {error}
+              </p>
+            )}
+            <button type="submit" className="ob-submit" disabled={!valid || busy}>
+              <Sparkles size={17} /> {busy ? 'Creating your profile…' : 'Create my profile'} <ArrowRight size={17} />
             </button>
-            <p className="ob-note">You can add the rest (interests, bio, emergency contact) later from your profile — and earn +10 more.</p>
+            <p className="ob-note">You can add your photo, skills and area later from your profile.</p>
           </form>
         )}
       </div>

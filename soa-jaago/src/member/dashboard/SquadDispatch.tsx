@@ -2,8 +2,8 @@ import RandomLetterSwap from '../../components/ui/RandomLetterSwap';
 import { useState } from 'react';
 import { MapPin, Clock, Wrench, Info, RotateCcw, ShieldCheck, Backpack, MessageCircle, Check, ChevronDown } from 'lucide-react';
 import type { Mission } from '../../data/mockData';
-import { LEADERBOARD_PEERS } from '../memberImpact';
-import { FIELD_ROLES, MISSION_BRIEFS } from '../fieldData';
+import { FIELD_ROLES } from '../fieldData';
+import { useMissionBrief } from '../fieldHooks';
 import type { FieldRole } from '../fieldData';
 import { pillarLook } from './pillarLook';
 
@@ -20,6 +20,7 @@ export default function SquadDispatch({
   index,
   avatar,
   joinedRole,
+  waitlisted = false,
   onClaim,
   onLeave,
 }: {
@@ -28,23 +29,25 @@ export default function SquadDispatch({
   avatar: string;
   /** the role the member signed up with, or null if not in the squad */
   joinedRole: FieldRole | null;
-  onClaim: (role: FieldRole) => void;
-  onLeave: () => void;
+  /** the member is in the squad's waiting line, not yet on the roster */
+  waitlisted?: boolean;
+  onClaim: (role: FieldRole) => void | Promise<void>;
+  onLeave: () => void | Promise<void>;
 }) {
   const [flipped, setFlipped] = useState(false);
   const [role, setRole] = useState<FieldRole | null>(null);
   const [open, setOpen] = useState(false); // touch screens have no hover: a tap shows the details
   const look = pillarLook(mission.pillar);
-  const brief = MISSION_BRIEFS[mission.id];
   const isIn = joinedRole !== null;
-  const total = mission.volunteers.total;
-  const filled = Math.min(mission.volunteers.current + (isIn ? 1 : 0), total);
+  // the squad brief is only readable by members who joined; others get a 404 and see the public details
+  const brief = useMissionBrief(isIn && !waitlisted ? mission.id : null).data;
+  const total = mission.volunteers?.total ?? 0;
+  const filled = Math.min(mission.volunteers?.current ?? 0, total);
   const needed = Math.max(0, total - filled);
-  const full = needed === 0 && !isIn;
+  const full = total > 0 && needed === 0 && !isIn;
   const readyDone = brief?.ready.filter((r) => r.done).length ?? 0;
   const readyTotal = (brief?.ready.length ?? 0) + 1;
-  const mobil = Math.round(((readyDone + filled / total) / readyTotal) * 100);
-  const faces = LEADERBOARD_PEERS.slice(index, index + 5);
+  const mobil = Math.round(((readyDone + (total ? filled / total : 0)) / readyTotal) * 100);
   const chosen = role ?? 'ground';
 
   return (
@@ -64,7 +67,7 @@ export default function SquadDispatch({
               Mission {String(index + 1).padStart(2, '0')} · {mission.pillar}
             </span>
             <span className={`sq-status${full ? ' is-full' : ''}`}>
-              <i /> {full ? 'Squad full' : isIn ? 'You’re in' : 'Mobilizing'}
+              <i /> {full ? 'Squad full' : isIn ? (waitlisted ? 'Waitlisted' : 'You’re in') : 'Mobilizing'}
             </span>
             <button className="sq-flip" onClick={() => setFlipped(true)} aria-label="Open the field dossier">
               <Info size={14} /> Briefing
@@ -108,10 +111,7 @@ export default function SquadDispatch({
               Squad roster · {filled} / {total} filled
             </small>
             <div className="sq-faces">
-              {faces.map((p) => (
-                <img key={p.id} src={p.avatar} alt="" loading="lazy" />
-              ))}
-              {filled > faces.length + 1 && <span className="sq-more">+{filled - faces.length - (isIn ? 1 : 0)}</span>}
+              {filled > (isIn ? 1 : 0) && <span className="sq-more">+{filled - (isIn ? 1 : 0)}</span>}
               <span className={`sq-you${isIn ? ' is-taken' : ''}`}>
                 {isIn ? <img loading="lazy" decoding="async" src={avatar} alt="You" /> : <em>+ YOU</em>}
                 {!isIn && <img loading="lazy" decoding="async" className="sq-you__ghost" src={avatar} alt="" />}
@@ -146,7 +146,7 @@ export default function SquadDispatch({
 
           {isIn ? (
             <div className="sq-joined">
-              <Check size={16} /> You’re in as <b>{FIELD_ROLES[joinedRole].emoji} {FIELD_ROLES[joinedRole].label}</b>
+              <Check size={16} /> {waitlisted ? 'You’re on the waitlist as ' : 'You’re in as '}<b>{FIELD_ROLES[joinedRole].emoji} {FIELD_ROLES[joinedRole].label}</b>
             </div>
           ) : (
             <div className="sq-extra">

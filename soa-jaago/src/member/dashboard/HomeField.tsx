@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Ticket, MapPin, Clock, UserRound, Zap, Megaphone, Leaf, Sparkles, ChevronRight } from 'lucide-react';
 import QRCode from '../../components/ui/QRCode';
-import { attendancePayload } from '../memberAuth';
 import type { MemberProfile } from '../memberAuth';
 import type { MyActivity } from '../memberImpact';
-import { COMMITMENTS } from '../memberImpact';
-import { EVENTS, MISSIONS } from '../../data/mockData';
-import { MISSION_BRIEFS, EVENT_DISPATCH, LIVE_WIRE } from '../fieldData';
-import { OFFICIAL_UPDATES } from '../../data/communityData';
+import { useMemberQr } from '../useMemberQr';
+import { useEventDispatch, useLiveWire, useMissionBrief } from '../fieldHooks';
+import { useEvents, useMissions } from '../../lib/publicData';
+import { apiGet } from '../../lib/api';
+import { useApi } from '../../lib/useApi';
 
 /** Meeting point + lead for the activity behind a pass, from whatever we know about it. */
-function passDetails(a: MyActivity) {
-  const brief = MISSION_BRIEFS[a.refId];
+function usePassDetails(a: MyActivity | undefined) {
+  const [type, rawId] = (a?.refId ?? '').split(':');
+  const brief = useMissionBrief(type === 'mission' ? rawId : null).data;
+  const { data: events } = useEvents();
+  const { data: missions } = useMissions();
+  const { data: dispatch } = useEventDispatch();
+  if (!a) return null;
   if (brief) return { where: brief.meetup, when: brief.time, lead: brief.lead.replace(/^Lead:\s*/, '') };
-  const ev = EVENTS.find((e) => e.id === a.refId);
-  if (ev) return { where: ev.venue, when: `${ev.date} · ${ev.startTime}`, lead: EVENT_DISPATCH[ev.id]?.note.replace(/^\S+\s/, '') ?? 'Event coordinator' };
-  const c = COMMITMENTS.find((x) => x.id === a.refId);
-  if (c) return { where: c.where, when: c.when, lead: 'Community coordinator' };
-  const m = MISSIONS.find((x) => x.id === a.refId);
+  const ev = type === 'event' ? events.find((e) => e.id === rawId) : undefined;
+  if (ev) return { where: ev.venue, when: `${ev.date} · ${ev.startTime}`, lead: dispatch[ev.id]?.note.replace(/^\S+\s/, '') ?? 'Event coordinator' };
+  const m = type === 'mission' ? missions.find((x) => x.id === rawId) : undefined;
   if (m) return { where: m.location, when: `${m.startDate} – ${m.endDate}`, lead: 'Mission coordinator' };
   return { where: 'Shared by your coordinator', when: a.when, lead: 'Your coordinator' };
 }
@@ -25,6 +28,8 @@ function passDetails(a: MyActivity) {
 /** "Your next mission pass" — a ticket for the next drive with the attendance QR to scan on site. */
 export function FieldPass({ profile, upcoming, onBrowse }: { profile: MemberProfile; upcoming: MyActivity[]; onBrowse: () => void }) {
   const next = upcoming[0];
+  const d = usePassDetails(next);
+  const qr = useMemberQr();
   return (
     <section className="mdp-card fp">
       <header className="hb-head">
@@ -38,9 +43,8 @@ export function FieldPass({ profile, upcoming, onBrowse }: { profile: MemberProf
         {upcoming.length > 0 && <span className="hb-count">{upcoming.length}</span>}
       </header>
 
-      {next ? (
+      {next && d ? (
         (() => {
-          const d = passDetails(next);
           return (
             <div className="fp-ticket">
               <div className="fp-ticket__top">
@@ -62,10 +66,10 @@ export function FieldPass({ profile, upcoming, onBrowse }: { profile: MemberProf
               </div>
               <div className="fp-tear" aria-hidden="true" />
               <div className="fp-ticket__qr">
-                <QRCode value={attendancePayload(profile)} size={92} />
+                {qr.payload ? <QRCode value={qr.payload} size={92} /> : <small>{qr.error ?? 'Loading your code…'}</small>}
                 <div>
                   <b>{profile.name}</b>
-                  <small>Show this to the coordinator on site</small>
+                  <small>{qr.code ? `Code ${qr.code} · changes in ${qr.secondsLeft}s` : 'Show this to the coordinator on site'}</small>
                 </div>
               </div>
             </div>
@@ -108,16 +112,23 @@ const WIRE_LOOK = {
 
 /** "The Live Wire" — field wins and core-committee notices; a new item drifts to the top every few seconds. */
 export function LiveWire() {
-  const items = [
-    ...LIVE_WIRE,
-    ...OFFICIAL_UPDATES.map((u) => ({ id: u.id, kind: 'notice' as const, when: u.date, place: 'Core committee', text: `${u.title} — ${u.body}` })),
-  ];
+  const { data: wire } = useLiveWire();
+  const { data: updates } = useApi<{ updates: { id: number; title: string; body: string; date: string }[] }>('community/updates', () => apiGet('community/updates/'));
+  const notices = (updates?.updates ?? []).map((u) => ({
+    id: `u${u.id}`,
+    kind: 'notice' as const,
+    when: u.date,
+    place: 'Core committee',
+    text: `${u.title} — ${u.body}`,
+  }));
+  const items = [...wire, ...notices];
   const [offset, setOffset] = useState(0);
   useEffect(() => {
+    if (items.length < 2) return;
     const id = window.setInterval(() => setOffset((o) => (o + 1) % items.length), 6000);
     return () => window.clearInterval(id);
   }, [items.length]);
-  const shown = Array.from({ length: Math.min(4, items.length) }, (_, k) => items[(offset + k) % items.length]);
+  const shown = items.length ? Array.from({ length: Math.min(4, items.length) }, (_, k) => items[(offset + k) % items.length]) : [];
 
   return (
     <section className="mdp-card lw">
@@ -133,6 +144,7 @@ export function LiveWire() {
           <i /> Live
         </span>
       </header>
+      {shown.length === 0 && <p className="mdx-muted" style={{ padding: '8px 4px' }}>Nothing on the wire yet — field updates appear here as they happen.</p>}
       <ul className="lw-list">
         {shown.map((w, k) => {
           const L = WIRE_LOOK[w.kind];

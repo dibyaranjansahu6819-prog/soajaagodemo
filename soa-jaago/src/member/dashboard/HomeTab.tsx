@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Compass, ChevronRight, Clock, QrCode, MapPin, Users, Sun, X } from 'lucide-react';
 import EyesButton from '../../components/ui/EyesButton';
-import { badgeFor, eventGoal, COMMITMENTS, pillarCounts } from '../memberImpact';
+import { badgeFor, eventGoal } from '../memberImpact';
 import PillarMandala from './PillarMandala';
 import MagicBento from '../../components/ui/MagicBento';
 import RevealText from './RevealText';
@@ -11,6 +11,7 @@ import { MEMBER_LABEL, SectionHead, greeting, useStored } from './shared';
 import { FieldPass, LiveWire } from './HomeField';
 import type { DashCtx, OppView } from './shared';
 import OpportunitiesTab from './OpportunitiesTab';
+import { useEvents } from '../../lib/publicData';
 
 export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: OppView; setView: (v: OppView) => void }) {
   const { profile, stats, activities, go } = ctx;
@@ -25,6 +26,8 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
   const nudgeHidden = openedAt - nudgeHiddenAt < 14 * 864e5 || (nudgeHiddenAt > openedAt);
 
   const upcoming = activities.filter((a) => a.status === 'upcoming').slice(0, 4);
+  const { data: allEvents } = useEvents();
+  const readyEvents = allEvents.filter((e) => e.status !== 'COMPLETED');
 
   return (
     <div className="mdp-home">
@@ -130,9 +133,10 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
         </div>
       )}
 
-      {/* "Are you ready?" — one concrete commitment people are counting on */}
+      {/* "Are you ready?" — the next open event people are counting on */}
       {(() => {
-        const next = COMMITMENTS.find((c) => !ctx.hasActivity(c.id));
+        const next = readyEvents.find((e) => !ctx.hasActivity(`event:${e.id}`));
+        const left = next?.volunteers ? Math.max(0, next.volunteers.total - next.volunteers.current) : null;
         return (
           <section className="mdp-ready">
             <span className="mdp-ready__sun" aria-hidden="true" />
@@ -146,28 +150,30 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
                   </h2>
                   <div className="mdp-ready__chips">
                     <span>
-                      <Clock size={14} /> {next.when}
+                      <Clock size={14} /> {next.date}{next.startTime ? ` · ${next.startTime}` : ''}
                     </span>
                     <span>
-                      <MapPin size={14} /> {next.where}
+                      <MapPin size={14} /> {next.venue}
                     </span>
-                    <span className="is-hot">
-                      <Users size={14} /> {next.spots} spots left
-                    </span>
+                    {left !== null && (
+                      <span className="is-hot">
+                        <Users size={14} /> {left ? `${left} spots left` : 'Full — waitlist open'}
+                      </span>
+                    )}
                   </div>
                 </>
               ) : (
                 <>
-                  <h2>You’ve taken every open commitment.</h2>
-                  <p>Thank you — people are counting on you. New slots appear here each week.</p>
+                  <h2>You’re on every open event.</h2>
+                  <p>Thank you — people are counting on you. New events appear here as they are announced.</p>
                 </>
               )}
             </div>
             <EyesButton
-              onClick={() => {
+              onClick={async () => {
                 if (!next) return ctx.go('opportunities', 'mine');
-                ctx.addActivity({ refId: next.id, kind: 'commitment', title: next.title, when: `${next.when} · ${next.where}`, status: 'upcoming' });
-                ctx.notify('You’re in!', `${next.title} — it’s now in your upcoming commitments.`);
+                const status = await ctx.hub.registerEvent(next.id);
+                if (status) ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re in!', `${next.title} — it’s now in your upcoming commitments.`);
               }}
             >
               {next ? 'Yes, I’m in' : 'See my commitments'}
@@ -185,7 +191,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
             <span className="pm-emoji" role="img" aria-label="Impact">
               🌍
             </span>
-            <PillarMandala points={pillarCounts(stats.verified)} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
+            <PillarMandala points={stats.pillarCounts} verified={stats.verified} onGo={(to) => (to === 'learn' ? go('learn') : go('opportunities', 'volunteer'))} />
           </section>
         </MagicBento>
       </div>

@@ -1,34 +1,53 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { UserRoundCheck, Lock, ShieldAlert, Link2 } from 'lucide-react';
-import { addVouch, readVouchesGiven, REG_NO_PATTERN, type CommunityAccess } from '../communityAccess';
+import { REG_NO_PATTERN } from '../communityAccess';
+import { voices } from '../voices';
+import { errorMessage } from '../../lib/api';
 import { fmtDate } from './shared';
 
 const JAAGO_ID = /^JG-\d{4}-\d{4}$/i;
 
+type Trust = Awaited<ReturnType<typeof voices.trust>>;
+
 /**
  * "Get someone verified" — a trusted member vouches for a new SOA JAAGO member so they can post in
- * Jaago Voices. Every vouch is recorded with the voucher's ID, so the chain of trust can always
- * be traced back to the core team.
+ * Jaago Voices. Every vouch is recorded with the voucher's ID on the server, so the chain of trust can
+ * always be traced back to the core team.
  */
-export default function VouchCard({ access, myId, onDone }: { access: CommunityAccess; myId: string; onDone: (msg: string) => void }) {
+export default function VouchCard({ myId, onDone }: { myId: string; onDone: (msg: string) => void }) {
+  const [trust, setTrust] = useState<Trust | null>(null);
   const [jaagoId, setJaagoId] = useState('');
   const [regNo, setRegNo] = useState('');
   const [note, setNote] = useState('');
   const [agree, setAgree] = useState(false);
-  const [given, setGiven] = useState(readVouchesGiven);
-  const trusted = access.level === 'trusted';
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const load = useCallback(() => voices.trust().then(setTrust).catch(() => undefined), []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const given = trust?.vouchesGiven ?? [];
+  const trusted = Boolean(trust?.canVouch);
   const idOk = JAAGO_ID.test(jaagoId.trim()) && jaagoId.trim().toUpperCase() !== myId.toUpperCase();
   const valid = idOk && REG_NO_PATTERN.test(regNo) && note.trim().length >= 8 && agree;
 
-  const submit = () => {
-    if (!valid) return;
-    addVouch({ jaagoId: jaagoId.trim().toUpperCase(), regNo, note: note.trim() });
-    setGiven(readVouchesGiven());
-    setJaagoId('');
-    setRegNo('');
-    setNote('');
-    setAgree(false);
-    onDone('Vouch recorded — the member can post once they have 2 verified offline activities.');
+  const submit = async () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await voices.vouch({ jaagoId: jaagoId.trim().toUpperCase(), regNo, note: note.trim() });
+      setJaagoId('');
+      setRegNo('');
+      setNote('');
+      setAgree(false);
+      onDone('Vouch recorded — the member can post once they have 2 verified offline activities.');
+      void load();
+    } catch (e) {
+      setError(errorMessage(e, 'Could not record the vouch.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -51,7 +70,7 @@ export default function VouchCard({ access, myId, onDone }: { access: CommunityA
             </label>
             <label>
               <span>Their SOA registration number</span>
-              <input inputMode="numeric" maxLength={10} value={regNo} placeholder="10 digits" onChange={(e) => setRegNo(e.target.value.replace(/\D/g, ''))} />
+              <input autoCapitalize="characters" autoComplete="off" value={regNo} placeholder="Letters and numbers" onChange={(e) => setRegNo(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} />
             </label>
             <label className="mdx-fields__wide">
               <span>How do you know them?</span>
@@ -69,12 +88,17 @@ export default function VouchCard({ access, myId, onDone }: { access: CommunityA
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>I know this person, they are an SOA student, and I accept responsibility for this vouch.</span>
           </label>
+          {error && (
+            <p className="mdp-hint" role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>
+              {error}
+            </p>
+          )}
           <div className="mdx-form__foot">
             <span className="mdx-muted">
-              <Link2 size={13} /> Your vouch: {access.trust?.voucherName} → you → them
+              <Link2 size={13} /> Recorded against your JAAGO ID: {myId}
             </span>
-            <button className="mdx-btn" disabled={!valid} onClick={submit}>
-              Vouch for them
+            <button className="mdx-btn" disabled={!valid || busy} onClick={submit}>
+              {busy ? 'Recording…' : 'Vouch for them'}
             </button>
           </div>
         </>

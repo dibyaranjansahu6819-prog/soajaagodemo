@@ -1,20 +1,20 @@
-// /events/[id] — one static HTML page per event, generated at build time from the event data
-// (generateStaticParams). Unknown ids are not generated, so the host serves the 404 page.
+// /events/[id] — one static HTML page per event known at build time (fetched from the public API by
+// generateStaticParams), plus the shared "_" page. EventDetailPage reads the real id from the address, so an
+// event created after the build still opens when the host rewrites /events/* to /events/_/ (see public/_redirects).
 import type { Metadata } from 'next';
 import EventDetailPage from '../../../src/pages/EventDetailPage';
-import { EVENTS, MISSIONS } from '../../../src/data/mockData';
+import { buildEvents } from '../../build-data';
 
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  // landing "Book now" buttons link missions to /events/<mission id>, so those ids get a page too
-  const ids = new Set([...EVENTS.map((e) => e.id), ...MISSIONS.map((m) => m.id)]);
-  return [...ids].map((id) => ({ id }));
+export async function generateStaticParams() {
+  const events = await buildEvents();
+  return [{ id: '_' }, ...events.map((e) => ({ id: String(e.id) }))];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const event = EVENTS.find((e) => e.id === id);
+  const event = (await buildEvents()).find((e) => String(e.id) === id);
   if (!event) return { title: 'Event', robots: { index: false } };
   return {
     title: event.title,

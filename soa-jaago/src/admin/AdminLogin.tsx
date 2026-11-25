@@ -5,6 +5,7 @@ import { Lock, Mail, Eye, EyeOff, Crown, QrCode, Megaphone, ArrowRight, Loader2 
 import ReCaptcha from '../components/ui/ReCaptcha';
 import { useApp } from '../context/AppContext';
 import { checkCredentials, startAdminSession, getAdminSession, homeFor } from './adminAuth';
+import { adminSignIn, restoreAdmin, errorMessage, ApiError } from './adminApi';
 import type { AdminAccount } from './adminAuth';
 import './AdminLogin.css';
 
@@ -27,14 +28,19 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [human, setHuman] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // a returning admin: the demo session plus a live API session (refresh cookie) goes straight in
     const s = getAdminSession();
     if (s) {
-      login(s.role);
-      navigate(homeFor(s));
+      void restoreAdmin().then((ok) => {
+        if (!ok) return;
+        login(s.role);
+        navigate(homeFor(s));
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -53,16 +59,25 @@ export default function AdminLogin() {
       return;
     }
     setBusy(true);
-    window.setTimeout(() => {
-      const r = checkCredentials(email, password);
+    // The demo sign-in screen stays: it checks the demo accounts first. Then the same email and password sign in to
+    // the API (accounts from `manage.py seed_dev_admins`), so every panel works on real data.
+    const r = checkCredentials(email, password);
+    if (!r.ok) {
       setBusy(false);
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      // reCAPTCHA replaces the old face-verification step for every role (incl. main admin)
-      finish(r.account);
-    }, 500);
+      setError(r.error);
+      return;
+    }
+    adminSignIn(r.account.email, password, captchaToken)
+      .then(() => finish(r.account))
+      .catch((err) => {
+        // a refusal from the server (wrong captcha, wrong password, locked) is shown as it is; the setup hint is only for
+        // "the server could not be reached"
+        const refused = err instanceof ApiError;
+        setError(refused ? err.message : `${errorMessage(err, 'Could not reach the server.')} Start the backend and run: manage.py seed_dev_admins`);
+        setHuman(false);
+        setCaptchaToken('');
+      })
+      .finally(() => setBusy(false));
   };
 
   return (
@@ -129,7 +144,7 @@ export default function AdminLogin() {
               </div>
             </label>
 
-            <ReCaptcha onVerified={() => setHuman(true)} onExpired={() => setHuman(false)} />
+            <ReCaptcha onVerified={(t) => (setHuman(true), setCaptchaToken(t))} onExpired={() => (setHuman(false), setCaptchaToken(''))} />
 
             {error && <p className="al-error" role="alert">{error}</p>}
 

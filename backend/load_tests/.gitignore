@@ -1,0 +1,6 @@
+# Token files hold live bearer credentials. Never commit them.
+tokens/
+*.tokens.json
+loadtest_tokens*.json
+results/
+__pycache__/

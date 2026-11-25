@@ -1,55 +1,57 @@
-// Main admin → manage local admins (add, assign team, disable, remove).
+// Main admin → manage local admins (appoint, disable, unlock, remove) through the API.
+// The server creates the account with a temporary password that is shown once; it is stored only as a hash.
 import { useState } from 'react';
-import { UserPlus, QrCode, Megaphone, Power, Trash2, KeyRound } from 'lucide-react';
-import { getLocalAdmins, saveLocalAdmins, TEAM_LABEL } from './adminAuth';
-import type { AdminAccount, LocalTeam } from './adminAuth';
+import { UserPlus, QrCode, Megaphone, Power, Trash2, KeyRound, LockOpen } from 'lucide-react';
+import { aDelete, aPost, errorMessage, rows, aGet, useAdminData } from './adminApi';
+import { TEAM_LABEL } from './adminAuth';
+import type { LocalTeam } from './adminAuth';
 import './adminPanels.css';
 
 const TEAM_ICON = { attendance: QrCode, events: Megaphone } as const;
 
-function tempPassword() {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let out = '';
-  for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
+interface LocalAdminRow {
+  id: number;
+  name: string;
+  email: string;
+  team: LocalTeam;
+  active: boolean;
+  locked: boolean;
+  mustChangePassword: boolean;
+  addedOn: string;
 }
 
 export default function LocalAdminManager() {
-  const [list, setList] = useState<AdminAccount[]>(() => getLocalAdmins());
+  const { data, loading, error, reload } = useAdminData(() => aGet('admin/local-admins/', { pageSize: 100 }));
+  const list = rows<LocalAdminRow>(data);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [team, setTeam] = useState<LocalTeam>('attendance');
   const [issued, setIssued] = useState<{ email: string; password: string } | null>(null);
-  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
 
-  const commit = (next: AdminAccount[]) => {
-    setList(next);
-    saveLocalAdmins(next);
+  const run = async (fn: () => Promise<unknown>) => {
+    setMsg('');
+    try {
+      await fn();
+      reload();
+    } catch (e) {
+      setMsg(errorMessage(e));
+    }
   };
 
-  const add = (e: React.FormEvent) => {
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    const em = email.trim().toLowerCase();
-    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(em)) {
-      setError('Enter a name and a valid email.');
-      return;
+    setMsg('');
+    try {
+      const r = await aPost<{ temporaryPassword?: string; temporary_password?: string; user?: { email: string } }>('admin/local-admins/', { name: name.trim(), email: email.trim().toLowerCase(), team });
+      setIssued({ email: email.trim().toLowerCase(), password: r.temporaryPassword ?? r.temporary_password ?? '' });
+      setName('');
+      setEmail('');
+      reload();
+    } catch (err) {
+      setMsg(errorMessage(err));
     }
-    if (list.some((a) => a.email.toLowerCase() === em) || em === 'main@soajaago.com') {
-      setError('An admin with this email already exists.');
-      return;
-    }
-    const password = tempPassword();
-    commit([
-      ...list,
-      { id: `la-${Date.now()}`, name: name.trim(), email: em, password, role: 'local-admin', team, active: true, addedOn: new Date().toISOString().slice(0, 10) },
-    ]);
-    setIssued({ email: em, password });
-    setName('');
-    setEmail('');
   };
-
-  const patch = (id: string, p: Partial<AdminAccount>) => commit(list.map((a) => (a.id === id ? { ...a, ...p } : a)));
 
   const counts = {
     attendance: list.filter((a) => a.team === 'attendance' && a.active).length,
@@ -61,7 +63,7 @@ export default function LocalAdminManager() {
       <div className="md-subview-header">
         <div>
           <h2>Local Admins</h2>
-          <p>Appoint local admins and choose their team. Attendance team scans member QR codes; event team updates hero posters and landing details (sent to you for approval).</p>
+          <p>Appoint local admins and choose their team. Attendance team scans member QR codes; event team sends hero posters for your approval.</p>
         </div>
       </div>
 
@@ -90,11 +92,11 @@ export default function LocalAdminManager() {
           </h3>
           <label>
             <span>Full name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sneha Das" />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sneha Das" required />
           </label>
           <label>
             <span>Email</span>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@soajaago.com" />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@soajaago.com" required />
           </label>
           <div className="ap-team">
             <span>Team</span>
@@ -109,7 +111,7 @@ export default function LocalAdminManager() {
               })}
             </div>
           </div>
-          {error && <p className="ap-error">{error}</p>}
+          {msg && <p className="ap-error">{msg}</p>}
           <button className="btn btn-primary">Create account</button>
           {issued && (
             <div className="ap-issued">
@@ -119,7 +121,7 @@ export default function LocalAdminManager() {
                 <span>
                   {issued.email} · temporary password <code>{issued.password}</code>
                 </span>
-                <small>Demo only — in production an invite email lets them set their own password.</small>
+                <small>They must change it at first sign-in. The password is not stored anywhere readable, so it cannot be shown again.</small>
               </div>
             </div>
           )}
@@ -127,6 +129,8 @@ export default function LocalAdminManager() {
 
         <div className="card ap-card ap-list">
           <h3>All local admins ({list.length})</h3>
+          {loading && <p className="ap-muted">Loading…</p>}
+          {error && <p className="ap-error">{error}</p>}
           <table>
             <thead>
               <tr>
@@ -137,41 +141,43 @@ export default function LocalAdminManager() {
               </tr>
             </thead>
             <tbody>
-              {list.map((a) => {
-                const t = a.team ?? 'attendance';
-                return (
-                  <tr key={a.id} className={a.active ? '' : 'is-off'}>
-                    <td>
-                      <strong>{a.name}</strong>
-                      <small>{a.email}</small>
-                    </td>
-                    <td>
-                      <select value={t} onChange={(e) => patch(a.id, { team: e.target.value as LocalTeam })} aria-label={`Team for ${a.name}`}>
-                        <option value="attendance">Attendance</option>
-                        <option value="events">Event team</option>
-                      </select>
-                    </td>
-                    <td>
-                      <span className={`ap-status ${a.active ? 'is-on' : ''}`}>{a.active ? 'Active' : 'Disabled'}</span>
-                    </td>
-                    <td className="ap-actions">
-                      <button type="button" onClick={() => patch(a.id, { active: !a.active })} title={a.active ? 'Disable' : 'Enable'}>
-                        <Power size={15} />
+              {list.map((a) => (
+                <tr key={a.id} className={a.active ? '' : 'is-off'}>
+                  <td>
+                    <strong>{a.name}</strong>
+                    <small>{a.email}</small>
+                  </td>
+                  <td>{TEAM_LABEL[a.team] ?? a.team}</td>
+                  <td>
+                    <span className={`ap-status ${a.active ? 'is-on' : ''}`}>{a.locked ? 'Locked' : a.active ? 'Active' : 'Disabled'}</span>
+                  </td>
+                  <td className="ap-actions">
+                    {a.locked && (
+                      <button type="button" onClick={() => run(() => aPost(`admin/local-admins/${a.id}/unlock/`))} title="Unlock after failed sign-ins">
+                        <LockOpen size={15} />
                       </button>
-                      <button
-                        type="button"
-                        className="is-danger"
-                        title="Remove"
-                        onClick={() => {
-                          if (window.confirm(`Remove ${a.name}? They will no longer be able to sign in.`)) commit(list.filter((x) => x.id !== a.id));
-                        }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                    )}
+                    <button type="button" onClick={() => run(() => aPost(`admin/local-admins/${a.id}/${a.active ? 'disable' : 'enable'}/`))} title={a.active ? 'Disable' : 'Enable'}>
+                      <Power size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      title="Remove"
+                      onClick={() => window.confirm(`Remove ${a.name}? They will no longer be able to sign in.`) && run(() => aDelete(`admin/local-admins/${a.id}/`))}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!loading && list.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="ap-muted">
+                    No local admins yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

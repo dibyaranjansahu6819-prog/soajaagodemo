@@ -1,0 +1,31 @@
+# SOA JAAGO backend. Python 3.12, Django 5.2.
+# Version RANGES, edited by hand. The exact, hash-pinned set that is built and deployed is requirements.lock
+# (the Dockerfile installs it with `pip install --require-hashes -r requirements.lock`). After changing a range here,
+# regenerate the lock (command in its header), rerun the tests and `pip-audit` (work plan v3 §5).
+
+Django>=5.2,<5.3
+djangorestframework>=3.16,<4
+djangorestframework-simplejwt>=5.5,<6   # access tokens; refresh tokens are blacklisted server-side on logout
+django-cors-headers>=4.7,<5
+argon2-cffi>=23.1                       # Argon2 password hashing
+python-dotenv>=1.1,<2                   # loads backend/.env in development
+
+# Database / cache / queue
+psycopg[binary]>=3.2,<4                 # PostgreSQL (production; also via PgBouncer)
+redis>=5.2                              # Django's Redis cache backend + Celery broker
+celery>=5.5,<6                          # background jobs (worker service in docker-compose.yml)
+
+# Files
+Pillow>=11                              # real image-type checks for uploads
+django-storages>=1.14                   # S3 / Cloudflare R2 object storage in production
+boto3>=1.35                             # S3 client used by django-storages
+
+# Login + bot check
+google-auth>=2.40,<3                    # Google ID-token verification
+requests>=2.32,<3                       # transport for google-auth + captcha verification
+
+# Serving + monitoring
+gunicorn>=23
+sentry-sdk>=2.20,<3
+
+reportlab>=4.2                          # certificate PDFs (apps/learning, Person 2)

@@ -1,0 +1,7 @@
+-r requirements.txt
+
+# Dev / CI only (not installed in the Docker image)
+pip-audit>=2.9
+
+cryptography>=43   # signs a throw-away Google certificate for the Google-login token tests
+locust>=2.32            # load tests only (Task 1.12); the tests in load_tests/ need it

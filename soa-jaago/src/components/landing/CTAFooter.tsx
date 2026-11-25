@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUp, ArrowRight, Mail, Phone, MapPin } from 'lucide-react';
 import GoldButton from '../ui/GoldButton';
+import { useStats } from '../../lib/publicData';
 import './CTAFooter.css';
 
 interface FooterLink {
@@ -52,6 +53,8 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 }
 
 export default function CTAFooter() {
+  const { data: stats } = useStats();
+  const activeVolunteers = stats.activeVolunteers;
   // Eased scroll to the top: quick start, gentle landing, ~0.6–1.2 s depending on distance.
   const toTop = () => {
     const start = window.scrollY;
@@ -86,7 +89,7 @@ export default function CTAFooter() {
       {/* CTA Banner */}
       <section className="cta-banner">
         <div className="container cta-banner__inner">
-          <h2>Join <span>800+</span> JAAGO volunteers and make a real difference in people's lives.</h2>
+          <h2>Join <span>{activeVolunteers > 0 ? `${activeVolunteers.toLocaleString('en-IN')}+` : 'our'}</span> JAAGO volunteers and make a real difference in people's lives.</h2>
           <GoldButton to="/login" icon={<ArrowRight size={17} />}>Join JAAGO now</GoldButton>
         </div>
       </section>

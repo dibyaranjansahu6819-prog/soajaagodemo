@@ -4,7 +4,7 @@ import L from 'leaflet';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import 'leaflet/dist/leaflet.css';
-import { initiatives, pillars } from '../../data/initiatives';
+import { useInitiatives, usePillars } from '../../lib/publicData';
 import type { InitiativeItem } from '../../data/initiatives';
 import './ImpactMap.css';
 
@@ -40,10 +40,12 @@ interface ImpactMapProps {
 
 export default function ImpactMap({ activePillar, onSelectPillar }: ImpactMapProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const { data: initiatives } = useInitiatives();
+  const { data: pillars } = usePillars();
 
   const visibleInitiatives = useMemo(
     () => (activePillar === 'all' ? initiatives : initiatives.filter((item) => item.pillar === activePillar)),
-    [activePillar]
+    [activePillar, initiatives]
   );
 
   // Intro staggered entrance for the 6 Explore by Theme cards when visible

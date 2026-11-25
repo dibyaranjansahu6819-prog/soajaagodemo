@@ -8,7 +8,14 @@ import PublicNavbar from '../components/landing/PublicNavbar';
 import ShaderWaves from '../components/ui/ShaderWaves';
 import GoldButton from '../components/ui/GoldButton';
 import { GALLERY_ITEMS } from '../data/galleryData';
-import { WHY_HERO_VIDEO, REALITIES, PRINCIPLES, APPROACH, ENVISION } from '../data/aboutContent';
+import {
+  WHY_HERO_VIDEO as DEFAULT_HERO_VIDEO,
+  REALITIES as DEFAULT_REALITIES,
+  PRINCIPLES as DEFAULT_PRINCIPLES,
+  APPROACH as DEFAULT_APPROACH,
+  ENVISION as DEFAULT_ENVISION,
+} from '../data/aboutContent';
+import { useSiteSection } from '../lib/publicData';
 import './WhyJaagoPage.css';
 
 /** Bottom → top: deep navy with a brighter blue band so the waves read on the dark page. */
@@ -38,6 +45,12 @@ const BELIEF =
   'No single person can fix a village, a city or a habit. But a hundred people who each give a little — an hour, a book, a conversation — can change what a whole community believes is possible. Change is not a solo act. It is a collective one.';
 
 export default function WhyJaagoPage() {
+  // the copy is edited by the admin (public/site-content/); until a section is saved the page shows its default text
+  const WHY_HERO_VIDEO = useSiteSection('why-hero-video', DEFAULT_HERO_VIDEO);
+  const REALITIES = useSiteSection('why-realities', DEFAULT_REALITIES);
+  const PRINCIPLES = useSiteSection('why-principles', DEFAULT_PRINCIPLES);
+  const APPROACH = useSiteSection('why-approach', DEFAULT_APPROACH);
+  const ENVISION = useSiteSection('why-envision', DEFAULT_ENVISION);
   const rootRef = useRef<HTMLDivElement>(null);
   const [videoOk, setVideoOk] = useState(true);
   const [reality, setReality] = useState(0);

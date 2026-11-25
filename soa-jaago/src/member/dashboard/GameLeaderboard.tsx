@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshCw, Trophy, Crown, Info } from 'lucide-react';
-import { fetchBoard, lastBoard, GAME_POINTS, BOARD_GAMES, BOARD_GAME_LABEL, gamesCreditedToday, type BoardSnapshot, type BoardRow } from '../gameBoard';
+import { fetchBoard, GAME_POINTS, BOARD_GAMES, BOARD_GAME_LABEL, gamesCreditedToday, type BoardSnapshot, type BoardRow } from '../gameBoard';
+import { useLearning } from '../learningStore';
+import { errorMessage } from '../../lib/api';
 import type { MemberProfile } from '../memberAuth';
-import { MEMBER_LABEL } from './shared';
 import MagicBento from '../../components/ui/MagicBento';
 
 const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -26,26 +27,53 @@ const shortName = (n: string) => {
  * LeaderboardCard (title, date window, podium + rankings, run selector), built in plain CSS.
  * It shows the last fetched ranking; "Update" fetches a fresh one.
  */
-export default function GameLeaderboard({ profile }: { profile: MemberProfile }) {
-  const me = { id: profile.id, name: profile.name, byline: profile.college ?? MEMBER_LABEL[profile.memberType], avatar: profile.avatar };
-  const [snap, setSnap] = useState<BoardSnapshot>(() => {
-    const s = lastBoard();
-    return s && s.rankings.some((r) => r.userId === profile.id) ? s : fetchBoard('this-week', me);
-  });
+export default function GameLeaderboard({ profile: _profile }: { profile: MemberProfile }) {
+  useLearning(); // "today: n/4 games counted" follows the server's game completions
+  const [snap, setSnap] = useState<BoardSnapshot | null>(null);
+  const [error, setError] = useState('');
   const [spin, setSpin] = useState(0);
   const [openedAt] = useState(() => Date.now());
 
-  const update = (run = snap.run) => {
-    setSnap(fetchBoard(run, me));
+  const update = async (run: BoardSnapshot['run'] = snap?.run ?? 'this-week') => {
     setSpin((n) => n + 1);
+    try {
+      setSnap(await fetchBoard(run));
+      setError('');
+    } catch (e) {
+      setError(errorMessage(e, 'Could not load the leaderboard.'));
+    }
   };
+  useEffect(() => {
+    void update('this-week');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!snap) {
+    return (
+      <section className="gl magic-bento-card" aria-labelledby="gl-title">
+        <header className="gl-head">
+          <span className="gl-head__icon">
+            <Trophy size={18} />
+          </span>
+          <div>
+            <h2 id="gl-title">Game leaderboard</h2>
+            <p>{error || 'Loading the ranking…'}</p>
+          </div>
+          {error && (
+            <button type="button" className="gl-update" onClick={() => void update('this-week')}>
+              <RefreshCw size={15} /> Try again
+            </button>
+          )}
+        </header>
+      </section>
+    );
+  }
 
   const rows = snap.rankings;
-  const top = rows.slice(0, 3);
-  const mine = rows.find((r) => r.userId === profile.id);
-  const myIdx = mine ? mine.rank - 1 : -1;
-  // you, with the members just above and below you
-  const around = myIdx >= 3 ? rows.slice(Math.max(3, myIdx - 1), myIdx + 2) : rows.slice(3, 5);
+  const top = rows.filter((r) => r.rank <= 3);
+  const mine = rows.find((r) => r.isMe) ?? (snap.me ? { rank: snap.me.rank, value: snap.me.value } : undefined);
+  // the rows under the podium: you with the members just above and below, or the next two on the board
+  const around = rows.filter((r) => r.rank > 3);
   const third = top[2];
   const doneToday = gamesCreditedToday();
 
@@ -66,11 +94,11 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
           </p>
         </div>
         <div className="gl-head__tools">
-          <select value={snap.run} onChange={(e) => update(e.target.value as BoardSnapshot['run'])} aria-label="Leaderboard week">
+          <select value={snap.run} onChange={(e) => void update(e.target.value as BoardSnapshot['run'])} aria-label="Leaderboard week">
             <option value="this-week">This week</option>
             <option value="last-week">Last week</option>
           </select>
-          <button type="button" className="gl-update" onClick={() => update()}>
+          <button type="button" className="gl-update" onClick={() => void update()}>
             <RefreshCw key={spin} size={15} className={spin ? 'is-spin' : ''} /> Update
           </button>
         </div>
@@ -78,12 +106,12 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
 
       <div className="gl-podium" key={`${snap.fetchedAt}`}>
         {podium.map((r) => (
-          <div key={r.userId} className={`gl-step ${MEDAL[r.rank - 1]}${r.userId === profile.id ? ' is-me' : ''}`}>
+          <div key={r.userId} className={`gl-step ${MEDAL[r.rank - 1]}${r.isMe ? ' is-me' : ''}`}>
             <span className="gl-step__face">
               {r.rank === 1 && <Crown size={18} className="gl-crown" />}
               <img src={r.avatar} alt="" loading="lazy" />
             </span>
-            <strong>{r.userId === profile.id ? 'You' : shortName(r.userName)}</strong>
+            <strong>{r.isMe ? 'You' : shortName(r.userName)}</strong>
             <small>{r.value} pts</small>
             <span className="gl-step__block">{r.rank}</span>
           </div>
@@ -92,11 +120,11 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
 
       <ol className="gl-list">
         {around.map((r) => (
-          <li key={r.userId} className={r.userId === profile.id ? 'is-me' : ''}>
+          <li key={r.userId} className={r.isMe ? 'is-me' : ''}>
             <span className="gl-rank">#{r.rank}</span>
             <img src={r.avatar} alt="" loading="lazy" />
             <div>
-              <strong>{r.userId === profile.id ? `${r.userName} (you)` : r.userName}</strong>
+              <strong>{r.isMe ? `${r.userName} (you)` : r.userName}</strong>
               <small>{r.byline}</small>
             </div>
             <b>{r.value} pts</b>
@@ -106,7 +134,7 @@ export default function GameLeaderboard({ profile }: { profile: MemberProfile })
 
       {mine && (
         <p className="gl-you">
-          You’re <b>#{mine.rank}</b> of {rows.length}
+          You’re <b>#{mine.rank}</b> of {snap.totalRanked}
           {mine.rank > 3 && third ? ` · ${Math.max(0, third.value - mine.value)} pts behind #3` : ' · on the podium!'}
           {' · '}today: {doneToday.length}/{BOARD_GAMES.length} games counted
         </p>

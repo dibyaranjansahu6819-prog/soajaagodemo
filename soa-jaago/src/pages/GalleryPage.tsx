@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, Images, CalendarDays } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import { galleryByYear, type GalleryItem } from '../data/galleryData';
+import { useGallery } from '../lib/publicData';
 import './GalleryPage.css';
 
 /**
@@ -73,8 +74,13 @@ function MagicTile({ item, onOpen }: { item: GalleryItem; onOpen: () => void }) 
 }
 
 export default function GalleryPage() {
-  const years = useMemo(() => galleryByYear(), []);
-  const [year, setYear] = useState(years[0]?.year ?? 0);
+  const { data: photos } = useGallery();
+  const years = useMemo(() => galleryByYear((photos as GalleryItem[]).filter((p) => (p as { placement?: string }).placement !== 'dome')), [photos]);
+  const [year, setYear] = useState(0);
+  // the photos arrive after the first render: pick the newest year once they do
+  useEffect(() => {
+    if (years.length && !years.some((y) => y.year === year)) setYear(years[0].year);
+  }, [years, year]);
   const [type, setType] = useState<string>('all');
   const [open, setOpen] = useState<number | null>(null);
 

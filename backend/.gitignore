@@ -1,0 +1,28 @@
+# Secrets and local state — never commit
+.env
+.env.*
+!.env.example
+*.sqlite3
+db.sqlite3
+media/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+staticfiles/
+
+# Load-test token files hold live credentials
+load_tests/tokens/
+
+# Database dumps contain every row (including token rows): never commit them
+backups/
+*.dump
+*.sql
+
+# Generated member certificates (private data)
+private_media/

@@ -5,98 +5,146 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Camera, Image, Settings, Upload, History, X, Home, ListChecks, CalendarDays, ScanLine, ArrowRight, Clock, MapPin, ImageUp,
+  Camera, Image, Settings, Upload, History, X, Home, ListChecks, CalendarDays, ScanLine, ArrowRight, Clock, MapPin, ImageUp, BookOpen,
 } from 'lucide-react';
 import AdminShell, { AdminCard } from '../admin/AdminShell';
 import type { NavGroup, AdminNotice } from '../admin/AdminShell';
-import { useApp } from '../context/AppContext';
-import AttendanceScanner, { readCheckins } from '../admin/AttendanceScanner';
+import AttendanceScanner from '../admin/AttendanceScanner';
+import LearningContentManager from '../admin/LearningContentManager';
 import { getAdminSession, endAdminSession, TEAM_LABEL } from '../admin/adminAuth';
-import { LOCAL_ADMIN_REQUESTS, EVENTS, type ApprovalRequest } from '../data/mockData';
+import { adminApi, adminSignOut, aGet, errorMessage, rows, useAdminData } from '../admin/adminApi';
+import { publicEvents } from '../admin/publicEvents';
+import type { EventItem } from '../data/mockData';
 import '../components/layout/dashboardShared.css';
 import '../admin/adminHome.css';
 import './LocalAdminDashboard.css';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
+/** A poster request as the lists show it. */
+interface ApprovalRequest {
+  id: string;
+  title: string;
+  details: string;
+  submittedBy: string;
+  submittedOn: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  eventVenue?: string;
+  eventDate?: string;
+  rejectReason?: string;
+}
+
+interface PosterRow {
+  id: number;
+  headline: string;
+  venue: string;
+  date: string | null;
+  time: string | null;
+  buttonLabel: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  rejectReason: string;
+}
+
+const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+
 export default function LocalAdminDashboard() {
   const navigate = useNavigate();
-  const { isLoggedIn, login, logout } = useApp();
   const session = getAdminSession();
   const team = session?.team ?? 'attendance';
   const [activeKey, setActiveKey] = useState('today');
-  const liveEvent = EVENTS.find((e) => e.status === 'LIVE') ?? EVENTS[0];
-  const [checkins, setCheckins] = useState(readCheckins);
+  const eventsData = useAdminData(() => publicEvents());
+  const events: EventItem[] = eventsData.data ?? [];
+  const liveEvent = events.find((e) => e.status === 'LIVE') ?? events.find((e) => e.status === 'UPCOMING') ?? null;
+  const today = useAdminData(() => aGet<{ total: number; results: { jaagoId: string; name: string; at: string; manual: boolean }[] }>('attendance/today/', { limit: 100 }), [activeKey]);
+  const checkins = today.data?.results ?? [];
+  const checkedToday = today.data?.total ?? 0;
+  const posters = useAdminData(() => (team === 'events' ? aGet('posters/mine/', { pageSize: 50 }) : Promise.resolve(null)), [activeKey]);
+
+  const requestsList: ApprovalRequest[] = rows<PosterRow>(posters.data).map((p) => ({
+    id: String(p.id),
+    title: p.headline,
+    details: `${p.venue || 'Venue TBA'} · button “${p.buttonLabel}”`,
+    submittedBy: session?.name ?? 'Event team',
+    submittedOn: fmt(p.createdAt),
+    status: p.status,
+    eventVenue: p.venue || 'Venue TBA',
+    eventDate: [fmt(p.date), p.time].filter(Boolean).join(' · ') || 'Date TBA',
+    rejectReason: p.rejectReason,
+  }));
 
   // Hero poster form (event team)
-  const [file, setFile] = useState<{ name: string; url: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; url: string; blob: File } | null>(null);
   const [fileErr, setFileErr] = useState('');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [status, setStatus] = useState<'LIVE' | 'UPCOMING'>('UPCOMING');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [venue, setVenue] = useState('');
   const [contact, setContact] = useState('');
   const [cta, setCta] = useState('Register');
   const [sentMsg, setSentMsg] = useState('');
-  const [requestsList, setRequestsList] = useState<ApprovalRequest[]>(LOCAL_ADMIN_REQUESTS);
-
+  // short confirmation for the learning-content editor
+  const [toast, setToast] = useState('');
   useEffect(() => {
-    if (!isLoggedIn) login('local-admin');
-  }, [isLoggedIn, login]);
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(''), 3600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => () => {
     if (file) URL.revokeObjectURL(file.url);
   }, [file]);
-
-  // refresh the check-in count whenever the team returns from the scanner
-  useEffect(() => {
-    setCheckins(readCheckins());
-  }, [activeKey]);
 
   const pickFile = (f: File | undefined) => {
     setFileErr('');
     if (!f) return;
     if (!/^image\/(jpeg|png)$/.test(f.type)) return setFileErr('Use a JPG or PNG image.');
     if (f.size > MAX_BYTES) return setFileErr('Image must be 5 MB or smaller.');
-    setFile({ name: f.name, url: URL.createObjectURL(f) });
+    setFile({ name: f.name, url: URL.createObjectURL(f), blob: f });
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !file) {
       setFileErr(!file ? 'Add a poster image.' : '');
       return;
     }
-    const when = [date && new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), time].filter(Boolean).join(' · ');
-    const newReq: ApprovalRequest = {
-      id: `lar-${Date.now()}`,
-      type: 'poster',
-      title: title.trim(),
-      details: `${status} · ${venue || 'Venue TBA'}${when ? ` · ${when}` : ''} · button “${cta}”`,
-      submittedBy: session?.name ?? 'Event team',
-      submittedOn: 'Just now',
-      status: 'PENDING',
-      eventVenue: venue || 'Venue TBA',
-      eventDate: when || 'Date TBA',
-    };
-    setRequestsList([newReq, ...requestsList]);
-    setSentMsg(`“${newReq.title}” was sent to the main admin. It goes live on the hero once approved.`);
-    setTitle('');
-    setDesc('');
-    setVenue('');
-    setContact('');
-    setDate('');
-    setTime('');
-    setFile(null);
+    setSending(true);
+    setFileErr('');
+    try {
+      const form = new FormData();
+      form.append('image', file.blob);
+      form.append('headline', title.trim());
+      if (desc.trim()) form.append('description', desc.trim());
+      if (date) form.append('date', date);
+      if (time) form.append('time', time);
+      if (venue.trim()) form.append('venue', venue.trim());
+      if (contact.trim()) form.append('contact', contact.trim());
+      form.append('buttonLabel', cta);
+      await adminApi('posters/', { method: 'POST', body: form, raw: true });
+      setSentMsg(`“${title.trim()}” was sent to the main admin. It goes live on the hero once approved.`);
+      setTitle('');
+      setDesc('');
+      setVenue('');
+      setContact('');
+      setDate('');
+      setTime('');
+      setFile(null);
+      posters.reload();
+    } catch (err) {
+      setFileErr(errorMessage(err, 'Could not send the poster.'));
+    } finally {
+      setSending(false);
+    }
   };
 
   const pending = requestsList.filter((r) => r.status === 'PENDING').length;
   const approved = requestsList.filter((r) => r.status === 'APPROVED').length;
   const rejected = requestsList.filter((r) => r.status === 'REJECTED').length;
-  const onHero = EVENTS.filter((e) => e.status === 'LIVE' || e.status === 'UPCOMING');
-  const expected = liveEvent.volunteers?.total ?? 50;
+  const onHero = events.filter((e) => e.status === 'LIVE' || e.status === 'UPCOMING');
+  const expected = liveEvent?.volunteers?.total ?? 50;
 
   /** Each local admin sees only their team's tools. */
   const groups: NavGroup[] =
@@ -107,7 +155,7 @@ export default function LocalAdminDashboard() {
             label: 'Attendance',
             items: [
               { key: 'scan', label: 'Scan attendance', icon: Camera, badge: 'LIVE', tone: 'green', hint: 'qr camera check in' },
-              { key: 'log', label: 'Check-in log', icon: ListChecks, badge: checkins.length || undefined },
+              { key: 'log', label: 'Check-in log', icon: ListChecks, badge: checkedToday || undefined },
             ],
           },
           { label: 'Account', items: [{ key: 'settings', label: 'Preferences', icon: Settings }] },
@@ -122,12 +170,15 @@ export default function LocalAdminDashboard() {
             ],
           },
           { label: 'Events', items: [{ key: 'events', label: 'Events on the hero', icon: CalendarDays }] },
+          { label: 'Learn & Act', items: [{ key: 'learning', label: 'Learning content', icon: BookOpen, hint: 'quiz riddle skill bites manuals learning paths' }] },
           { label: 'Account', items: [{ key: 'settings', label: 'Preferences', icon: Settings }] },
         ];
 
   const notices: AdminNotice[] =
     team === 'attendance'
-      ? [{ id: 'live', title: 'Event live now', body: `${liveEvent.title} · ${liveEvent.venue}`, when: 'Today', go: 'scan' }]
+      ? liveEvent
+        ? [{ id: 'live', title: liveEvent.status === 'LIVE' ? 'Event live now' : 'Next event', body: `${liveEvent.title} · ${liveEvent.venue}`, when: 'Today', go: 'scan' }]
+        : []
       : requestsList.slice(0, 4).map((r) => ({
           id: r.id,
           title: `${r.status === 'PENDING' ? 'Waiting' : r.status === 'APPROVED' ? 'Approved' : 'Rejected'}: ${r.title}`,
@@ -138,19 +189,18 @@ export default function LocalAdminDashboard() {
 
   /** Pre-fill the poster form from an event that is already on the hero. */
   const requestUpdate = (id: string) => {
-    const e = EVENTS.find((x) => x.id === id);
+    const e = events.find((x) => x.id === id);
     if (!e) return;
     setTitle(e.title);
     setDesc(e.description.slice(0, 160));
     setVenue(e.venue);
     setContact(e.contact);
-    setStatus(e.status === 'LIVE' ? 'LIVE' : 'UPCOMING');
     setActiveKey('upload');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await adminSignOut();
     endAdminSession();
-    logout();
     navigate('/login');
   };
 
@@ -177,10 +227,10 @@ export default function LocalAdminDashboard() {
                 <h2>Verify who showed up — one scan each.</h2>
                 <div className="mo-hero__chips">
                   <button onClick={() => setActiveKey('log')}>
-                    <ScanLine size={14} /> {checkins.length} checked in today
+                    <ScanLine size={14} /> {checkedToday} checked in today
                   </button>
                   <button onClick={() => setActiveKey('scan')}>
-                    <Clock size={14} /> Starts {liveEvent.startTime}
+                    <Clock size={14} /> {liveEvent ? `Starts ${liveEvent.startTime}` : 'No event today'}
                   </button>
                 </div>
               </div>
@@ -199,24 +249,29 @@ export default function LocalAdminDashboard() {
             </section>
 
             <div className="as-grid as-grid--main">
-              <AdminCard title="Live event" sub="Attendance you scan here is credited to this event">
-                <div className="lt-event">
-                  <img src={liveEvent.image} alt="" />
-                  <div>
-                    <span className="as-pill is-green">● LIVE</span>
-                    <h3>{liveEvent.title}</h3>
-                    <p>
-                      <MapPin size={13} /> {liveEvent.venue} · {liveEvent.date} · {liveEvent.startTime}
-                    </p>
-                    <div className="lt-big">
-                      <strong>{checkins.length}</strong>
-                      <small>/ {expected} expected volunteers</small>
-                    </div>
-                    <div className="as-meter">
-                      <span style={{ width: `${Math.min(100, (checkins.length / expected) * 100)}%` }} />
+              <AdminCard title="Live event" sub="Attendance you scan here is credited to the live event">
+                {liveEvent ? (
+                  <div className="lt-event">
+                    {liveEvent.image && <img src={liveEvent.image} alt="" />}
+                    <div>
+                      <span className={`as-pill ${liveEvent.status === 'LIVE' ? 'is-green' : 'is-blue'}`}>{liveEvent.status === 'LIVE' ? '● LIVE' : 'UPCOMING'}</span>
+                      <h3>{liveEvent.title}</h3>
+                      <p>
+                        <MapPin size={13} /> {liveEvent.venue} · {liveEvent.date} · {liveEvent.startTime}
+                      </p>
+                      <div className="lt-big">
+                        <strong>{checkedToday}</strong>
+                        <small>/ {expected} expected volunteers</small>
+                      </div>
+                      <div className="as-meter">
+                        <span style={{ width: `${Math.min(100, (checkedToday / expected) * 100)}%` }} />
+                      </div>
+                      {liveEvent.status !== 'LIVE' && <p className="as-muted">Check-in opens when the main admin marks this event LIVE.</p>}
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <p className="as-muted">There is no event to check people in to. The main admin creates events and marks one live.</p>
+                )}
               </AdminCard>
               <AdminCard title="How to verify attendance">
                 <ol className="lt-steps">
@@ -289,7 +344,7 @@ export default function LocalAdminDashboard() {
                   </li>
                   <li>Headline under 6 words; date, time and venue filled in.</li>
                   <li>
-                    Switch to <strong>Live now</strong> only on the event day — live posters show first.
+                    The main admin marks an approved event <strong>Live</strong> on the event day — live events show first.
                   </li>
                 </ol>
               </AdminCard>
@@ -297,19 +352,23 @@ export default function LocalAdminDashboard() {
           </div>
         )}
 
-        {activeKey === 'scan' && <AttendanceScanner eventName={`${liveEvent.title} · ${liveEvent.venue}`} capacity={expected} />}
+        {activeKey === 'learning' && team === 'events' && <LearningContentManager notify={setToast} />}
+
+        {activeKey === 'scan' && <AttendanceScanner eventName={liveEvent ? `${liveEvent.title} · ${liveEvent.venue}` : 'No live event'} eventId={liveEvent ? Number(liveEvent.id) : undefined} capacity={expected} onChange={today.reload} />}
 
         {activeKey === 'log' && (
-          <AdminCard title="Today’s check-ins" sub={`${checkins.length} scanned on this device · ${liveEvent.title}`}>
+          <AdminCard title="Today’s check-ins" sub={`${checkedToday} scanned today, from every desk`}>
             {checkins.length === 0 ? (
               <p className="as-muted">No one checked in yet. Open Scan attendance to start.</p>
             ) : (
               <ul className="lt-log">
-                {checkins.map((c) => (
-                  <li key={c.jaagoId}>
+                {checkins.map((c, i) => (
+                  <li key={`${c.jaagoId}-${i}`}>
                     <b>{c.jaagoId}</b>
-                    <span>{c.at}</span>
-                    <span className="as-pill is-green">Verified</span>
+                    <span>
+                      {c.name} · {c.at}
+                    </span>
+                    <span className="as-pill is-green">{c.manual ? 'Manual' : 'Verified'}</span>
                   </li>
                 ))}
               </ul>
@@ -322,7 +381,7 @@ export default function LocalAdminDashboard() {
             <ul className="lt-up">
               {onHero.map((e) => (
                 <li key={e.id}>
-                  <img src={e.image} alt="" />
+                  {e.image && <img src={e.image} alt="" />}
                   <div>
                     <strong>{e.title}</strong>
                     <small>
@@ -359,13 +418,6 @@ export default function LocalAdminDashboard() {
                 <textarea className="la-input" rows={2} maxLength={160} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="One or two lines shown under the headline" />
                 <div className="la-form-row">
                   <div>
-                    <label>Status</label>
-                    <select className="la-input" value={status} onChange={(e) => setStatus(e.target.value as 'LIVE' | 'UPCOMING')}>
-                      <option value="UPCOMING">Upcoming</option>
-                      <option value="LIVE">Live now</option>
-                    </select>
-                  </div>
-                  <div>
                     <label>Button</label>
                     <select className="la-input" value={cta} onChange={(e) => setCta(e.target.value)}>
                       {['Register', 'Explore', 'Join mission', 'Donate items', 'Learn more'].map((c) => (
@@ -390,8 +442,8 @@ export default function LocalAdminDashboard() {
                 <input className="la-input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Name · phone" />
               </div>
 
-              <button type="submit" className="as-btn" style={{ width: '100%', marginTop: 14, padding: '12px 14px' }}>
-                Send to main admin for approval
+              <button type="submit" className="as-btn" disabled={sending} style={{ width: '100%', marginTop: 14, padding: '12px 14px' }}>
+                {sending ? 'Sending…' : 'Send to main admin for approval'}
               </button>
               {sentMsg && (
                 <div className="la-success-toast" style={{ marginTop: 12, marginBottom: 0 }}>
@@ -409,7 +461,7 @@ export default function LocalAdminDashboard() {
                 <div className="la-preview-slide" style={file ? { backgroundImage: `url(${file.url})` } : undefined}>
                   {!file && <span className="la-preview-empty">Poster image appears here</span>}
                   <div className="la-preview-copy">
-                    <span className={`la-preview-badge ${status === 'LIVE' ? 'is-live' : ''}`}>{status === 'LIVE' ? '● LIVE' : 'UPCOMING'}</span>
+                    <span className="la-preview-badge">UPCOMING</span>
                     <strong>{title || 'Your headline'}</strong>
                     {desc && <p>{desc}</p>}
                     <em>{[venue, date && new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), time].filter(Boolean).join(' · ') || 'Venue · date · time'}</em>
@@ -417,7 +469,7 @@ export default function LocalAdminDashboard() {
                   </div>
                 </div>
                 <p className="la-req-meta" style={{ marginTop: 10 }}>
-                  Live posters are always shown first on the hero slider.
+                  The main admin decides when an approved event goes LIVE; live events always show first on the hero slider.
                 </p>
               </div>
               <RequestList list={requestsList.slice(0, 3)} onAll={() => setActiveKey('history')} />
@@ -451,6 +503,11 @@ export default function LocalAdminDashboard() {
           </AdminCard>
         )}
       </div>
+      {toast && (
+        <div role="status" style={{ position: 'fixed', bottom: 20, right: 20, background: '#0f172a', color: '#fff', padding: '10px 16px', borderRadius: 10, zIndex: 50, maxWidth: 360 }}>
+          {toast}
+        </div>
+      )}
     </AdminShell>
   );
 }
@@ -476,6 +533,7 @@ function RequestList({ list, onAll }: { list: ApprovalRequest[]; onAll?: () => v
               <small>
                 {r.submittedBy} · {r.submittedOn}
                 {r.eventVenue ? ` · ${r.eventVenue} · ${r.eventDate}` : ''}
+                {r.status === 'REJECTED' && r.rejectReason ? ` · Reason: ${r.rejectReason}` : ''}
               </small>
             </div>
             <span className={`as-pill ${r.status === 'PENDING' ? 'is-amber' : r.status === 'APPROVED' ? 'is-green' : 'is-red'}`}>{r.status === 'PENDING' ? 'Waiting' : r.status === 'APPROVED' ? 'Approved' : 'Rejected'}</span>

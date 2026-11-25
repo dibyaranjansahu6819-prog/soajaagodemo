@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ArrowUpRight, CalendarDays, Tag } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import YouTubeMark from '../components/ui/YouTubeMark';
-import { loadVideos, thumbUrl } from '../data/videoLibrary';
+import { thumbUrl } from '../data/videoLibrary';
+import { useVideos } from '../lib/publicData';
 import type { JaagoVideo } from '../data/videoLibrary';
 import './VideosPage.css';
 
@@ -80,7 +81,7 @@ function EmptyRow() {
 
 /** Public video library — links are added by the main admin (Admin → Video Library). */
 export default function VideosPage() {
-  const [videos] = useState(loadVideos);
+  const { data: videos } = useVideos();
   const empties = Math.max(0, MIN_ROWS - videos.length);
 
   return (

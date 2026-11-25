@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Play, Pause, Square, Printer, Clock, ChevronLeft, ChevronRight, CircleCheck, BookOpen, ListOrdered, Timer, RotateCcw } from 'lucide-react';
 import Bookshelf from '../../components/ui/Bookshelf';
-import { FIELD_MANUALS } from '../fieldManuals';
+import { useManuals } from '../learningContent';
 import type { FieldManual } from '../fieldManuals';
 import { useStored } from './shared';
 import RevealText from './RevealText';
@@ -33,6 +33,18 @@ type Mode = 'detail' | 'reading' | 'finished';
  * reading session (pause / resume / stop), and finishing marks it read with your reading time.
  */
 export default function FieldLibrary({ onRead }: { onRead?: () => void }) {
+  const { data: manuals, loading } = useManuals();
+  if (!manuals.length) {
+    return (
+      <div className="fl2">
+        <p className="mdx-muted">{loading ? 'Loading the library…' : 'No field manuals have been published yet.'}</p>
+      </div>
+    );
+  }
+  return <FieldLibraryInner manuals={manuals} onRead={onRead} />;
+}
+
+function FieldLibraryInner({ manuals: FIELD_MANUALS, onRead }: { manuals: FieldManual[]; onRead?: () => void }) {
   const [active, setActive] = useState(4);
   const [mode, setMode] = useState<Mode>('detail');
   const [section, setSection] = useState(0);
@@ -40,7 +52,7 @@ export default function FieldLibrary({ onRead }: { onRead?: () => void }) {
   const [paused, setPaused] = useState(false);
   const [readIds, setReadIds] = useStored<string[]>('jaago_manuals_read', []);
   const [times, setTimes] = useStored<Record<string, number>>('jaago_manuals_time', {});
-  const m = FIELD_MANUALS[active];
+  const m = FIELD_MANUALS[Math.min(active, Math.max(0, FIELD_MANUALS.length - 1))];
   const books = FIELD_MANUALS.map((x) => ({ id: x.id, title: x.title, sub: x.vol, spine: x.spine, lightSpine: x.lightSpine, cover: x.cover }));
   const isRead = readIds.includes(m.id);
   const target = m.minutes * 60;

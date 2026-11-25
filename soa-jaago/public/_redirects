@@ -5,3 +5,6 @@
 /faculty/*      /  302
 /local-admin    /  302
 /faculty        /  302
+
+# Events created after the last build: serve the shared event page; it reads the id from the address.
+/events/*       /events/_/  200
