@@ -222,6 +222,9 @@ export async function completeOnboarding(input: OnboardingInput) {
 
 export interface ProfileEdit {
   name?: string;
+  age?: number;
+  profession?: string;
+  regNo?: string;
   semester?: number;
   mobile?: string;
   college?: string;

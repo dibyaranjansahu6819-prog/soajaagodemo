@@ -26,7 +26,7 @@ PASSWORD = "a-long-test-password"
 NEW = {"name": "Attendance Desk", "email": "Desk@Example.com", "team": "attendance"}
 
 
-@override_settings(PASSWORD_HASHERS=FAST_HASHER)
+@override_settings(PASSWORD_HASHERS=FAST_HASHER, ADMIN_PASSWORD_LOGIN_ENABLED=True)  # the old sign-in is off by default
 class LocalAdminTests(TestCase):
     def setUp(self):
         cache.clear()

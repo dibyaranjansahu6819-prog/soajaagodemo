@@ -33,6 +33,15 @@ class AdminLoginRefused(APIException):
     default_code = "admin_login_refused"
 
 
+class AdminCodeRefused(APIException):
+    """One message for every reason an admin one-time password is not accepted (wrong, expired, used up, unknown
+    e-mail, disabled, locked): it must never say which."""
+
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_detail = "That password is wrong or has expired. Ask for a new one."
+    default_code = "admin_code_refused"
+
+
 class AccountTemporarilyLocked(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_detail = "Too many failed attempts. This account is temporarily locked."

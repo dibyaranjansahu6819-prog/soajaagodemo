@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from apps.accounts.models import MemberProfile, Role, Team
+from apps.audit.models import AuditLog
 
 from .helpers import FAST_HASHER, client_for, image_bytes, make_admin, make_member
 
@@ -169,7 +170,7 @@ class ProfileUpdateTests(TestCase):
         before = MemberProfile.objects.get(pk=self.asha.member_profile.pk)
         response = self.client.patch(
             PROFILE_URL,
-            {"jaagoId": "JG-2099-9999", "joinedAt": "2001-01-01", "regNo": "9999999999", "user": 999, "id": 999,
+            {"jaagoId": "JG-2099-9999", "joinedAt": "2001-01-01", "user": 999, "id": 999,
              "role": "main_admin", "team": "events", "isActive": False, "email": "evil@example.com", "name": "New Name"},
             format="json",
         )
@@ -199,6 +200,50 @@ class ProfileUpdateTests(TestCase):
                     self.assertIn(field, response.json()["fields"])
         self.asha.member_profile.refresh_from_db()
         self.assertEqual(self.asha.member_profile.semester, 3)
+
+    def test_owner_can_change_age_profession_and_registration_number(self):
+        response = self.client.patch(
+            PROFILE_URL, {"age": 21, "profession": " Teacher ", "regNo": "24e119c82"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual((body["age"], body["profession"], body["regNo"]), (21, "Teacher", "24E119C82"))
+        profile = MemberProfile.objects.get(pk=self.asha.member_profile.pk)
+        self.assertEqual((profile.age, profile.profession, profile.reg_no), (21, "Teacher", "24E119C82"))
+
+    def test_a_registration_number_change_is_audited_but_an_unchanged_one_is_not(self):
+        before = AuditLog.objects.filter(action="member.reg_no_changed").count()
+        self.client.patch(PROFILE_URL, {"regNo": "2301010042", "name": "Same Number"}, format="json")
+        self.assertEqual(AuditLog.objects.filter(action="member.reg_no_changed").count(), before)
+        self.client.patch(PROFILE_URL, {"regNo": "NEW123"}, format="json")
+        entries = AuditLog.objects.filter(action="member.reg_no_changed")
+        self.assertEqual(entries.count(), before + 1)
+        self.assertEqual(entries.latest("pk").extra, {"from": "2301010042", "to": "NEW123"})
+
+    def test_registration_number_taken_by_someone_else_is_refused_with_409(self):
+        make_member("ravi@example.com", reg_no="2301010077", mobile="9111111111")
+        response = self.client.patch(PROFILE_URL, {"regNo": "2301010077", "name": "Should not apply"}, format="json")
+        self.assertEqual(response.status_code, 409)
+        profile = MemberProfile.objects.get(pk=self.asha.member_profile.pk)
+        self.assertEqual((profile.reg_no, profile.name != "Should not apply"), ("2301010042", True))
+        # the same number in another letter case is still the same number
+        make_member("kim@example.com", reg_no="AB12CD", mobile="9222222222")
+        self.assertEqual(self.client.patch(PROFILE_URL, {"regNo": "ab12cd"}, format="json").status_code, 409)
+
+    def test_age_profession_and_registration_number_are_validated(self):
+        cases = {
+            "age": [12, 101, "x"],
+            "profession": ["", "x" * 101],
+            "regNo": ["", "bad value!", "22-BCE-1", "x" * 65],
+        }
+        for field, values in cases.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    response = self.client.patch(PROFILE_URL, {field: value}, format="json")
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn(field, response.json()["fields"])
+        self.asha.member_profile.refresh_from_db()
+        self.assertEqual(self.asha.member_profile.reg_no, "2301010042")
 
     def test_one_member_cannot_take_another_members_mobile_check_is_not_a_uniqueness_rule(self):
         # mobile is NOT unique (siblings share a number); only regNo is.

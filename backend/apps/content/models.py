@@ -152,6 +152,23 @@ class Legend(TimeStamped):
         return self.name
 
 
+class TeamMember(TimeStamped):
+    """One person in "Meet Our Team" on the About page. Shown in admin-chosen order, under a group name the admin types
+    (add a new group by typing a new name; rename a group with team/rename-group/)."""
+
+    name = models.CharField(max_length=120)
+    designation = models.CharField(max_length=120)
+    group = models.CharField(max_length=120)
+    photo = models.ImageField(upload_to="team/", blank=True)
+    order = models.PositiveIntegerField(default=0, db_index=True)  # display order only
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.designation})"
+
+
 class Video(TimeStamped):
     youtube_id = models.CharField(max_length=11, unique=True)
     title = models.CharField(max_length=200)

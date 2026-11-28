@@ -35,7 +35,7 @@ COOKIE = "jaago_admin_refresh"
 GENERIC = "Invalid email or password, or the account is temporarily locked."
 
 
-@override_settings(PASSWORD_HASHERS=FAST_HASHER)
+@override_settings(PASSWORD_HASHERS=FAST_HASHER, ADMIN_PASSWORD_LOGIN_ENABLED=True)  # the old sign-in is off by default
 class AdminTestBase(TestCase):
     def setUp(self):
         cache.clear()

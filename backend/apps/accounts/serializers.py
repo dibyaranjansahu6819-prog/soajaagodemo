@@ -3,10 +3,11 @@
 Who can write what:
   GoogleLoginSerializer          idToken, captchaToken  -- nothing else is read from the client
   OnboardingSerializer           type, name, age, profession, mobile, college, branch, semester, regNo, captchaToken
-  MemberProfileUpdateSerializer  name, semester, mobile, college, branch, area, skills
+  MemberProfileUpdateSerializer  name, age, profession, regNo, semester, mobile, college, branch, area, skills
   AvatarUploadSerializer         avatar (an image file; validated by its content)
   MemberProfileSerializer        READ ONLY (the private view: owner and admins)
-Never writable by a client: user, jaagoId, joinedAt, regNo (after onboarding), role, team, isActive.
+Never writable by a client: user, jaagoId, joinedAt, role, team, isActive. (regNo is changeable only through
+MemberProfileUpdateSerializer: letters and digits, unique, and the change is audited.)
 Unknown keys in a request body are ignored, not applied.
 """
 import re
@@ -14,6 +15,7 @@ import re
 from django.conf import settings
 from rest_framework import serializers
 
+from .api_errors import RegNoAlreadyRegistered
 from .avatars import AvatarError, normalise_avatar
 from .models import (
     AGE_MAX,
@@ -109,6 +111,9 @@ class MemberProfileSerializer(serializers.ModelSerializer):
 
 class MemberProfileUpdateSerializer(serializers.ModelSerializer):
     name = serializers.CharField(max_length=120)
+    age = serializers.IntegerField(min_value=AGE_MIN, max_value=AGE_MAX)
+    profession = serializers.CharField(max_length=100, trim_whitespace=True)
+    reg_no = serializers.CharField(max_length=REG_NO_MAX, trim_whitespace=True)
     mobile = serializers.CharField(max_length=32)  # normalised below, then pattern-checked
     college = serializers.CharField(max_length=150, allow_blank=True)
     branch = serializers.CharField(max_length=100, allow_blank=True)
@@ -121,13 +126,21 @@ class MemberProfileUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MemberProfile
-        fields = ["name", "semester", "mobile", "college", "branch", "area", "skills"]
+        fields = ["name", "age", "profession", "reg_no", "semester", "mobile", "college", "branch", "area", "skills"]
         # semester: 1-8 comes from the model's validators.
 
     def validate_mobile(self, value):
         value = normalise_mobile(value)
         if not _MOBILE_RE.match(value):
             raise serializers.ValidationError("Enter a valid mobile number (10 to 15 digits).")
+        return value
+
+    def validate_reg_no(self, value):
+        value = value.upper()  # same rule as onboarding: stored in upper case, letters and digits only
+        if not _REG_NO_RE.match(value):
+            raise serializers.ValidationError("Registration number can use letters and numbers only.")
+        if MemberProfile.objects.filter(reg_no=value).exclude(pk=self.instance.pk).exists():
+            raise RegNoAlreadyRegistered()  # 409, the same answer onboarding gives
         return value
 
     def validate_skills(self, value):

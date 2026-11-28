@@ -34,6 +34,14 @@ PROD_ENV = {
     "ADMIN_LOGIN_MAX_FAILURES": "5",
     "SENTRY_DSN": "",
     "LOADTEST_DATABASE_URL": "",  # never inherited from a developer's .env
+    "DEV_AUTO_UNLOCK_VOICES": "false",  # a developer's .env may switch the local testing helper on
+    "ADMIN_PASSWORD_LOGIN_ENABLED": "false",
+    "EMAIL_HOST": "smtp.example.org",
+    "EMAIL_USE_TLS": "true",
+    "EMAIL_USE_SSL": "false",
+    "DEFAULT_FROM_EMAIL": "SOA JAAGO <no-reply@example.org>",
+    "ADMIN_PORTAL_URL": "https://admin.example.org",
+    "MAIN_ADMIN_EMAIL": "owner@example.org",
 }
 
 DEV_ENV = {
@@ -97,6 +105,37 @@ class ProductionAdminLockoutTests(SimpleTestCase):
                 code, err = prod(ADMIN_LOGIN_MAX_FAILURES=value)
                 self.assertNotEqual(code, 0)
                 self.assertIn("ADMIN_LOGIN_MAX_FAILURES", err)
+
+
+class ProductionAdminSignInTests(SimpleTestCase):
+    """Admins sign in with e-mailed one-time passwords, so production must send e-mail and keep password sign-in off."""
+
+    def test_the_normal_setup_starts(self):
+        code, err = prod()
+        self.assertEqual(code, 0, err)
+
+    def test_each_unsafe_value_is_refused(self):
+        cases = {
+            "ADMIN_PASSWORD_LOGIN_ENABLED": ("true", "ADMIN_PASSWORD_LOGIN_ENABLED"),
+            "EMAIL_HOST": ("", "EMAIL_HOST"),
+            "DEFAULT_FROM_EMAIL": ("SOA JAAGO <no-reply@localhost>", "DEFAULT_FROM_EMAIL"),
+            "ADMIN_PORTAL_URL": ("http://admin.example.org", "ADMIN_PORTAL_URL"),
+        }
+        for name, (value, message) in cases.items():
+            with self.subTest(name=name):
+                code, err = prod(**{name: value})
+                self.assertNotEqual(code, 0)
+                self.assertIn(message, err)
+
+    def test_tls_and_ssl_together_are_refused(self):
+        code, err = prod(EMAIL_USE_TLS="true", EMAIL_USE_SSL="true")
+        self.assertNotEqual(code, 0)
+        self.assertIn("EMAIL_USE_TLS", err)
+
+    def test_an_empty_main_admin_e_mail_warns_but_starts(self):
+        code, err = prod(MAIN_ADMIN_EMAIL="")
+        self.assertEqual(code, 0, err)
+        self.assertIn("MAIN_ADMIN_EMAIL is empty", err)
 
 
 class ProductionSentryWarningTests(SimpleTestCase):

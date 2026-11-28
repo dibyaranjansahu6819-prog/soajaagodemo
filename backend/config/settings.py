@@ -342,6 +342,34 @@ ADMIN_REFRESH_COOKIE_PATH = env("ADMIN_REFRESH_COOKIE_PATH", "/api/v1/auth/admin
 ADMIN_LOGIN_MAX_FAILURES = env_int("ADMIN_LOGIN_MAX_FAILURES", 5)
 ADMIN_LOCKOUT_MINUTES = env_int("ADMIN_LOCKOUT_MINUTES", 15)
 
+# Admin sign-in by an e-mailed one-time password (apps/accounts/admin_otp.py). Admins have NO fixed password:
+# every sign-in e-mails a random password that works once and expires. The old e-mail + password sign-in is
+# kept in the code but switched off; settings_prod refuses to start with it on.
+ADMIN_PASSWORD_LOGIN_ENABLED = env_bool("ADMIN_PASSWORD_LOGIN_ENABLED", False)
+# The first main admin. Created automatically (no password) the first time that e-mail asks for a sign-in,
+# but only while no active main admin exists. Changing it later has no effect on an existing main admin.
+MAIN_ADMIN_EMAIL = env("MAIN_ADMIN_EMAIL").strip().lower()
+MAIN_ADMIN_NAME = env("MAIN_ADMIN_NAME", "Main admin")
+ADMIN_CODE_MINUTES = env_int("ADMIN_CODE_MINUTES", 10)  # a one-time password lives this long
+ADMIN_CODE_MAX_TRIES = env_int("ADMIN_CODE_MAX_TRIES", 5)  # wrong guesses before that password is cancelled
+ADMIN_CODE_REQUESTS_PER_HOUR = env_int("ADMIN_CODE_REQUESTS_PER_HOUR", 5)  # per account: stops flooding an inbox
+ADMIN_EMAIL_CHANGE_HOURS = env_int("ADMIN_EMAIL_CHANGE_HOURS", 24)  # waiting time before a new sign-in e-mail takes over
+ADMIN_PORTAL_URL = env("ADMIN_PORTAL_URL", "http://localhost:5174").rstrip("/")  # used in the "this was not me" link
+
+# E-mail (sign-in passwords and change notices). With EMAIL_HOST empty the messages are printed in the server's
+# terminal instead of being sent, which is what you want on a laptop.
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = env_int("EMAIL_PORT", 587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)  # use this (and EMAIL_USE_TLS=false) for port 465
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "SOA JAAGO <no-reply@localhost>")
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend"
+)
+
 # Task 1.10: the version of the disclaimer members must accept (a positive whole number). Raise it when the
 # disclaimer text changes: members then have to accept again. The wording itself is not stored in the backend.
 DISCLAIMER_CURRENT_VERSION = env_int("DISCLAIMER_CURRENT_VERSION", 1)

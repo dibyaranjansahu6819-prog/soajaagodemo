@@ -3,9 +3,8 @@
 // Admins have their own realm on the backend: their own access token (kept in memory), their own refresh cookie
 // (path /api/v1/auth/admin/) and their own endpoints. This is the admin twin of src/lib/api.ts.
 //
-// The portal keeps its demo sign-in screen. After the demo check accepts one of the demo accounts, `adminSignIn()`
-// signs in to the API with the same email and password (the accounts come from `manage.py seed_dev_admins`, DEBUG
-// only), so every panel reads and writes real data.
+// Admins have no fixed password. `adminRequestCode()` asks the server to e-mail a one-time password and
+// `adminVerifyCode()` signs in with it, so every panel reads and writes real data.
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE, ApiError, errorMessage } from '../lib/api';
 
@@ -88,20 +87,37 @@ export interface AdminUser {
   team: string | null;
 }
 
-/** Sign in to the API (admin realm). The captcha token is the one the sign-in screen collected. */
-export async function adminSignIn(email: string, password: string, captchaToken: string): Promise<AdminUser> {
-  const res = await fetch(`${API_BASE}/auth/admin/login/`, {
+async function postPublic(path: string, payload: unknown, fallback: string) {
+  const res = await fetch(`${API_BASE}/${path}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, captchaToken }),
+    body: JSON.stringify(payload),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : 'Sign-in failed.');
+  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : fallback);
+  return body;
+}
+
+/** Step 1 of signing in: the server e-mails a one-time password. The answer is the same for any e-mail address. */
+export async function adminRequestCode(email: string, captchaToken: string): Promise<string> {
+  const body = await postPublic('auth/admin/code/request/', { email, captchaToken }, 'Could not send the password. Please try again.');
+  return typeof body.message === 'string' ? body.message : 'If that email belongs to an admin, a one-time password has been sent.';
+}
+
+/** Step 2: sign in to the API (admin realm) with the one-time password from the e-mail. */
+export async function adminVerifyCode(email: string, code: string): Promise<AdminUser> {
+  const body = await postPublic('auth/admin/code/verify/', { email, code }, 'Sign-in failed.');
   accessToken = body.accessToken ?? body.access_token ?? null;
   restored = Promise.resolve(true);
   setHint(true);
   return body.user as AdminUser;
+}
+
+/** The "this was not me" link in the e-mail sent to the OLD address when a sign-in e-mail change is requested. */
+export async function adminCancelEmailChangeByLink(token: string): Promise<boolean> {
+  const body = await postPublic('auth/admin/email-change/cancel/', { token }, 'Could not cancel the change.');
+  return body.cancelled === true;
 }
 
 export async function adminSignOut() {

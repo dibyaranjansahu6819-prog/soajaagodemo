@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts
 import { aDelete, aGet, aPatch, aPost, aPut, errorMessage, rows, useAdminData } from './adminApi';
 import { EIGHT_PILLARS } from '../data/mockData';
 import { PhotoPicker, postWithPhoto } from './PhotoPicker';
+import AccountEmail from './AccountEmail';
 
 type Notify = (msg: string) => void;
 
@@ -1072,6 +1073,7 @@ export function SettingsPanel({ notify }: { notify: Notify }) {
           Save settings
         </button>
       </div>
+      <AccountEmail notify={notify} />
     </div>
   );
 }

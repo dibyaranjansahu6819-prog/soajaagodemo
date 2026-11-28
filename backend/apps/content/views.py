@@ -31,7 +31,7 @@ from config.api.plain import PlainAPIView as APIView
 from . import cohort
 from . import serializers as s
 from .cache_utils import public_version
-from .models import Event, GalleryItem, Legend, Mission, PlatformSetting, Pledge, SiteStat, SOSAlert, Video
+from .models import Event, GalleryItem, Legend, Mission, PlatformSetting, Pledge, SiteStat, SOSAlert, TeamMember, Video
 
 CACHE_SECONDS = 60
 CACHE_CONTROL = f"public, s-maxage={CACHE_SECONDS}"
@@ -175,6 +175,14 @@ class PublicGalleryView(PublicReadView):
             "order", F("year").desc(nulls_last=True), "-created_at", "id"
         )
         return self.paginated(request, qs, s.GalleryItemSerializer)
+
+
+class PublicTeamView(PublicReadView):
+    """The people on the About page, in the admin's saved order."""
+    cache_name = "team"
+
+    def build(self, request):
+        return self.capped(request, TeamMember.objects.order_by("order", "id"), s.TeamMemberSerializer)
 
 
 class PublicVideosView(PublicReadView):

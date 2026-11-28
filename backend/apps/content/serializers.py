@@ -154,6 +154,21 @@ class LegendSerializer(serializers.Serializer):
         return obj.cohort or self.context.get("current_cohort", "")
 
 
+class TeamMemberSerializer(serializers.Serializer):
+    """"Meet Our Team": the frontend's {name, role, photo} plus the group the person belongs to."""
+    id = serializers.CharField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    role = serializers.CharField(source="designation", read_only=True)
+    group = serializers.CharField(read_only=True)
+    photo = serializers.SerializerMethodField()
+
+    def get_photo(self, obj):
+        if not obj.photo:
+            return ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.photo.url) if request else obj.photo.url
+
+
 class VideoSerializer(serializers.Serializer):
     id = serializers.CharField(read_only=True)
     youtubeId = serializers.CharField(source="youtube_id", read_only=True)

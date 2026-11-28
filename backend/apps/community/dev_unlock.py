@@ -10,7 +10,7 @@ What it does for a member (once; running it again changes nothing):
   * a trust record vouched by that main admin (the same thing the founding seed does).
 What it does NOT do: the disclaimer and the profile photo stay the member's own steps.
 
-It needs a main admin account (run `manage.py seed_dev_admins`); without one it logs a warning and does nothing.
+It needs a main admin account (set MAIN_ADMIN_EMAIL in .env and sign in once, or run `manage.py ensure_main_admin`); without one it logs a warning and does nothing.
 """
 import datetime as dt
 import logging
@@ -40,7 +40,7 @@ def unlock_for_testing(profile) -> bool:
 
     admin = User.objects.filter(role=Role.MAIN_ADMIN, is_active=True).order_by("id").first()
     if admin is None:
-        logger.warning("DEV_AUTO_UNLOCK_VOICES is on but there is no main admin: run `manage.py seed_dev_admins`.")
+        logger.warning("DEV_AUTO_UNLOCK_VOICES is on but there is no main admin: set MAIN_ADMIN_EMAIL in .env and run `manage.py ensure_main_admin`.")
         return False
 
     with transaction.atomic():

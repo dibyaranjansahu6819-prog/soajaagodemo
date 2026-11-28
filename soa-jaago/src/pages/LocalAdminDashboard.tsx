@@ -10,6 +10,7 @@ import {
 import AdminShell, { AdminCard } from '../admin/AdminShell';
 import type { NavGroup, AdminNotice } from '../admin/AdminShell';
 import AttendanceScanner from '../admin/AttendanceScanner';
+import AccountEmail from '../admin/AccountEmail';
 import LearningContentManager from '../admin/LearningContentManager';
 import { getAdminSession, endAdminSession, TEAM_LABEL } from '../admin/adminAuth';
 import { adminApi, adminSignOut, aGet, errorMessage, rows, useAdminData } from '../admin/adminApi';
@@ -480,6 +481,7 @@ export default function LocalAdminDashboard() {
         {activeKey === 'history' && <RequestList list={requestsList} />}
 
         {activeKey === 'settings' && (
+          <>
           <AdminCard title="Preferences" sub={team === 'attendance' ? 'Camera and feedback for the scanner.' : 'Notifications for your poster requests.'} className="la-prefs">
             {(team === 'attendance'
               ? [
@@ -501,6 +503,8 @@ export default function LocalAdminDashboard() {
             ))}
             <p className="as-muted">Signed in as {session?.email}. Ask the main admin to change your team.</p>
           </AdminCard>
+          <AccountEmail />
+          </>
         )}
       </div>
       {toast && (

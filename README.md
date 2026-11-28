@@ -438,7 +438,7 @@ The admin portal stays light.
 - **Landing:** Hall of Fame podium removed (the honour wall stays). The hero chip no longer quotes a score.
 
 ### 2026-11-25 (3) — local testing helper for Jaago Voices
-- `DEV_AUTO_UNLOCK_VOICES=true` (backend `.env`, local only): when a member signs in or finishes onboarding, the server gives them the two QR-verified activities (at two `[Dev test]` events, recorded through the real `record_activity`) and a trusted vouch from the main admin (`apps/community/dev_unlock.py`). Needs `DEBUG` and a main admin (`manage.py seed_dev_admins`). Production refuses to start with it on. The disclaimer and the profile photo stay the member's own steps.
+- `DEV_AUTO_UNLOCK_VOICES=true` (backend `.env`, local only): when a member signs in or finishes onboarding, the server gives them the two QR-verified activities (at two `[Dev test]` events, recorded through the real `record_activity`) and a trusted vouch from the main admin (`apps/community/dev_unlock.py`). Needs `DEBUG` and a main admin (set `MAIN_ADMIN_EMAIL` in `.env` and sign in once, or `manage.py ensure_main_admin`). Production refuses to start with it on. The disclaimer and the profile photo stay the member's own steps.
 
 ### 2026-11-25 (2) — Map & impact screen
 - New `admin/MapManager.tsx` (main admin → Content → Map & impact): map pins (initiatives) with a click-on-the-map location picker (Leaflet + OpenStreetMap), theme filter chips (pillars), extra located markers, and the monthly growth numbers. Backend endpoints already existed (`admin/initiatives`, `pillars`, `map-markers`, `growth`); the public map reads them within a minute.
@@ -451,6 +451,14 @@ The admin portal stays light.
 
 ### 2026-11-23 (3) — registration number is letters and digits
 - The SOA registration number is no longer 10 digits: any letters and digits (stored in upper case, up to the 64-character column). Changed in onboarding, the Vouch card, the profile checklist and everywhere on the server (model, constraint — migration `accounts.0010` — onboarding and vouch validation, Voices rules, directory search). Existing 10-digit numbers are unchanged. It still cannot be edited after onboarding.
+
+### 2026-11-28 — admin sign-in by e-mailed one-time password (demo accounts removed)
+- **No fixed admin password.** `AdminLogin.tsx` asks for the admin's email (+ captcha); the server e-mails a random 10-character password that works once and expires in 10 minutes (`ADMIN_CODE_MINUTES`); the admin types it to sign in. Backend: `apps/accounts/admin_otp.py`, `POST auth/admin/code/request/` and `auth/admin/code/verify/`. Only a keyed hash is stored, 5 wrong tries cancel the code, 5 requests an hour per account, one generic answer for every e-mail (no enumeration), everything audited, wrong guesses never lock the account.
+- **Demo accounts deleted** from the frontend (`adminAuth.ts`, `AdminLogin.tsx`) and the backend (`seed_dev_admins` removed). `manage.py retire_demo_admins --yes` disables the old ones left in a development database.
+- **Main admin from `.env`:** `MAIN_ADMIN_EMAIL` (+ `MAIN_ADMIN_NAME`). The account (no password) is created the first time that e-mail asks to sign in, only while no active main admin exists. Other commands: `ensure_main_admin`, `create_admin`, and the emergency `issue_admin_code <email>` (prints a one-time password in the terminal; audited).
+- **E-mail:** SMTP settings in `.env` (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`). With `EMAIL_HOST` empty the e-mails are printed in the backend's terminal. Production refuses to start without `EMAIL_HOST`, with `ADMIN_PASSWORD_LOGIN_ENABLED=true`, or with a non-https `ADMIN_PORTAL_URL`.
+- **Changing the sign-in e-mail (safe):** Settings → *My sign-in email*. A code goes to the NEW address; once confirmed, the OLD address gets a warning with a cancel link and the change waits `ADMIN_EMAIL_CHANGE_HOURS` (24) before taking over, then every session is signed out. The link opens `/cancel-email-change` in the admin portal. Applied lazily at the next sign-in request (or `manage.py apply_admin_email_changes`).
+- **Local admins** are created with no password; the old password sign-in (`auth/admin/login/`, `change-password/`) answers 404 unless `ADMIN_PASSWORD_LOGIN_ENABLED=true` (tests only).
 
 ### 2026-11-23 (2) — admin portal connected (demo sign-in kept)
 - **Sign-in:** unchanged screen. After the demo check, `admin/adminApi.ts` signs in to `auth/admin/login/` with the same email and password (accounts from `manage.py seed_dev_admins`, DEBUG only; local captcha bypass). The API session is restored from the admin refresh cookie on reload.

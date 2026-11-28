@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Users, Trees, Clock, CheckCircle2 } from 'lucide-react';
 import DecodeNumber from '../ui/DecodeNumber';
 import { applyTilt, resetTilt } from '../../lib/tilt';
-import { useStats, type SiteStats } from '../../lib/publicData';
+import { useSiteSection, useStats, type SiteStats } from '../../lib/publicData';
 import './CompactOurImpact.css';
 
 interface ImpactCardItem {
@@ -71,9 +71,22 @@ const impactCards = (st: SiteStats): ImpactCardItem[] => [
   }
 ];
 
+/** Text the main admin saved for a card (Live impact numbers → site-content "impact-cards"); blank means "keep the built-in text". */
+interface CardText {
+  id: string;
+  tag?: string;
+  title?: string;
+  subtext?: string;
+}
+
 export default function CompactOurImpact() {
   const { data: stats } = useStats();
-  const IMPACT_CARDS = impactCards(stats);
+  const savedText = useSiteSection<CardText[]>('impact-cards', []);
+  const IMPACT_CARDS = impactCards(stats).map((card) => {
+    const t = Array.isArray(savedText) ? savedText.find((x) => x.id === card.id) : undefined;
+    if (!t) return card;
+    return { ...card, tag: t.tag?.trim() || card.tag, title: t.title?.trim() || card.title, subtext: t.subtext?.trim() || card.subtext };
+  });
   // Replays the decode effect for the hovered card
   const [replay, setReplay] = useState<Record<string, number>>({});
   const replayCard = (id: string) => setReplay((r) => ({ ...r, [id]: (r[id] || 0) + 1 }));

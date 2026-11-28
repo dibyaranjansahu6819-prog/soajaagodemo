@@ -17,8 +17,30 @@ import {
   CONTACT as DEFAULT_CONTACT,
   PILLAR_INFO as DEFAULT_PILLAR_INFO,
 } from '../data/aboutContent';
-import { useSiteSection } from '../lib/publicData';
+import type { TeamGroup } from '../data/aboutContent';
+import { useSiteSection, useTeam, type TeamPerson } from '../lib/publicData';
 import './AboutPage.css';
+
+/** A short line under the original group names; a group the admin names themselves has none. */
+const GROUP_DESCRIPTIONS: Record<string, string> = {
+  'leadership & faculty advisors': 'Faculty who guide JAAGO’s direction.',
+  'core committee': 'Student leads who plan missions and approve content.',
+  'media & event team': 'Posters, photography and on-ground event management.',
+};
+
+/** People the admin added (Our team), grouped by the group name they typed. Groups appear in the order their first person is listed. */
+const groupTeam = (people: TeamPerson[]): TeamGroup[] => {
+  const groups = new Map<string, TeamGroup>();
+  for (const p of people) {
+    let g = groups.get(p.group);
+    if (!g) {
+      g = { placeholder: false, group: p.group, description: GROUP_DESCRIPTIONS[p.group.trim().toLowerCase()] ?? '', members: [] };
+      groups.set(p.group, g);
+    }
+    g.members.push({ name: p.name, role: p.role, photo: p.photo || undefined });
+  }
+  return [...groups.values()];
+};
 
 /**
  * /about — OUR STORY
@@ -66,7 +88,9 @@ export default function AboutPage() {
   const WHO_WE_ARE = useSiteSection('about-who-we-are', DEFAULT_WHO_WE_ARE);
   const ORIGIN_STORY = useSiteSection('about-origin', DEFAULT_ORIGIN_STORY);
   const MILESTONES = useSiteSection('about-milestones', DEFAULT_MILESTONES);
-  const TEAM = useSiteSection('about-team', DEFAULT_TEAM);
+  const SAVED_TEAM = useSiteSection('about-team', DEFAULT_TEAM);
+  const { data: people } = useTeam(); // added in the admin → "Our team"; until someone is added the placeholder cards stay
+  const TEAM = people.length ? groupTeam(people) : SAVED_TEAM;
   const PARTNERS = useSiteSection('about-partners', DEFAULT_PARTNERS);
   const CONTACT = useSiteSection('about-contact', DEFAULT_CONTACT);
   const PILLAR_INFO = useSiteSection('about-pillar-info', DEFAULT_PILLAR_INFO);
@@ -281,7 +305,7 @@ export default function AboutPage() {
               <div key={g.group} className={`os-team__group${g.placeholder ? ' is-placeholder' : ''}`}>
                 <div className="os-team__head">
                   <h3>{g.group}</h3>
-                  <p>{g.description}</p>
+                  {g.description && <p>{g.description}</p>}
                   {g.placeholder && <PlaceholderTag />}
                 </div>
                 <div className="os-team__members">

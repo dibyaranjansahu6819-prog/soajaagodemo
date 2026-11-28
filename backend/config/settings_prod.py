@@ -102,6 +102,25 @@ if not REFRESH_COOKIE_SECURE:
 if REFRESH_COOKIE_SAMESITE.lower() not in ("lax", "strict", "none"):
     raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE must be Lax, Strict or None.")
 
+# Admins sign in with e-mailed one-time passwords, so e-mail must really be sent and password sign-in must be off.
+if ADMIN_PASSWORD_LOGIN_ENABLED:
+    raise ImproperlyConfigured("ADMIN_PASSWORD_LOGIN_ENABLED must be off in production: admins sign in with e-mailed one-time passwords.")
+if not EMAIL_HOST:
+    raise ImproperlyConfigured("EMAIL_HOST is required in production: admin one-time passwords are sent by e-mail (see .env.example).")
+if "@localhost" in DEFAULT_FROM_EMAIL:
+    raise ImproperlyConfigured("DEFAULT_FROM_EMAIL must be a real address on your domain (for example SOA JAAGO <no-reply@yourdomain.org>).")
+if not ADMIN_PORTAL_URL.startswith("https://"):
+    raise ImproperlyConfigured("ADMIN_PORTAL_URL must be the https:// address of the admin portal (it is used in e-mailed links).")
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("Set only one of EMAIL_USE_TLS (port 587) and EMAIL_USE_SSL (port 465).")
+if not MAIN_ADMIN_EMAIL:
+    warnings.warn(
+        "MAIN_ADMIN_EMAIL is empty: unless a main admin already exists, nobody can sign in to the admin portal. "
+        "Set it, or run `manage.py create_admin`.",
+        RuntimeWarning,
+        stacklevel=1,
+    )
+
 # Work plan v3 §5: "short-lived access token (about 15 minutes)" and "lock after 5 failed attempts".
 # A typo in the environment must not silently weaken either. (The refresh lifetime is not fixed by the plan.)
 _access_minutes = SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds() / 60

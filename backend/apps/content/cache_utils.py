@@ -10,7 +10,7 @@ from django.db import transaction
 
 PUBLIC_ENDPOINTS = (
     "events", "missions", "sos", "stats", "gallery", "videos", "legends", "pledges",
-    "pillars", "initiatives", "map-markers", "growth", "site-content", "teaching-log",
+    "pillars", "initiatives", "map-markers", "growth", "site-content", "teaching-log", "team",
 )
 
 

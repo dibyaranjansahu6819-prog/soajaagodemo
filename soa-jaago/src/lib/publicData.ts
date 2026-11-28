@@ -77,6 +77,17 @@ export interface GalleryPhoto {
 export const useGallery = () =>
   list(useApi<Page<GalleryPhoto>>('public/gallery', () => publicGet('public/gallery/', { pageSize: 100 })), withImage);
 
+/** A person in "Meet Our Team" (About page). `group` is the group name the admin typed; `photo` is '' when none was uploaded. */
+export interface TeamPerson {
+  id: string;
+  name: string;
+  role: string;
+  group: string;
+  photo: string;
+}
+export const useTeam = () =>
+  list(useApi<TeamPerson[]>('public/team', () => publicGet('public/team/')), (p) => ({ ...p, photo: p.photo ? mediaUrl(p.photo) : '' }));
+
 export const useVideos = () => list(useApi<JaagoVideo[]>('public/videos', () => publicGet('public/videos/')));
 
 export interface PublicLegend extends Legend {

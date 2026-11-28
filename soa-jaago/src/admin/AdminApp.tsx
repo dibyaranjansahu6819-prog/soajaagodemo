@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppProvider } from '../context/AppContext';
 import AdminLogin from './AdminLogin';
+import CancelEmailChange from './CancelEmailChange';
 import AdminDashboard from '../pages/AdminDashboard';
 import LocalAdminDashboard from '../pages/LocalAdminDashboard';
 import { getAdminSession, endAdminSession, homeFor } from './adminAuth';
@@ -41,6 +42,7 @@ export default function AdminApp() {
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<AdminLogin />} />
+          <Route path="/cancel-email-change" element={<CancelEmailChange />} />
           <Route path="/admin/*" element={<Guard role="main-admin"><AdminDashboard /></Guard>} />
           <Route path="/local-admin/*" element={<Guard role="local-admin"><LocalAdminDashboard /></Guard>} />
           <Route path="*" element={<Navigate to="/login" replace />} />

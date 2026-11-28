@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Home, Rocket, Calendar, Users, CheckSquare, AlertTriangle, Gift, FileWarning,
-  ClipboardList, Trophy, BarChart3, Settings, UserCog, ShieldCheck, Clapperboard, Megaphone, Images, BookOpen, MapPinned, X,
+  ClipboardList, Trophy, BarChart3, Settings, UserCog, ShieldCheck, Clapperboard, Megaphone, Images, BookOpen, MapPinned, Hash, UsersRound, X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AdminShell from '../admin/AdminShell';
@@ -11,6 +11,8 @@ import LocalAdminManager from '../admin/LocalAdminManager';
 import GalleryPanel from '../admin/GalleryPanel';
 import LearningContentManager from '../admin/LearningContentManager';
 import MapManager from '../admin/MapManager';
+import StatsManager from '../admin/StatsManager';
+import TeamManager from '../admin/TeamManager';
 import VideoLibraryManager from '../admin/VideoLibraryManager';
 import TrustManager from '../admin/TrustManager';
 import {
@@ -107,10 +109,12 @@ export default function AdminDashboard() {
       items: [
         { key: 'voices', label: 'Polls & updates', icon: Megaphone, hint: 'voices poll official update notice' },
         { key: 'map', label: 'Map & impact', icon: MapPinned, hint: 'impact map pins initiatives themes growth chart markers' },
+        { key: 'stats', label: 'Live impact numbers', icon: Hash, hint: 'people reached trees planted verified hours missions completed counters stats' },
         { key: 'learning', label: 'Learn & Act content', icon: BookOpen, hint: 'quiz riddle skill bites manuals learning paths' },
         { key: 'gallery', label: 'Submission gallery', icon: Images, hint: 'photos upload gallery images' },
         { key: 'videos', label: 'Video library', icon: Clapperboard, hint: 'youtube explore more videos' },
         { key: 'hall-of-fame', label: 'Honour wall', icon: Trophy, hint: 'hall of fame legends' },
+        { key: 'team', label: 'Our team', icon: UsersRound, hint: 'meet our team our story about page people designation photo' },
       ],
     },
     {
@@ -159,6 +163,8 @@ export default function AdminDashboard() {
         {activeKey === 'local-admins' && <LocalAdminManager />}
         {activeKey === 'voices' && <VoicesToolsPanel notify={notify} />}
         {activeKey === 'map' && <MapManager notify={notify} />}
+        {activeKey === 'stats' && <StatsManager notify={notify} />}
+        {activeKey === 'team' && <TeamManager notify={notify} />}
         {activeKey === 'learning' && <LearningContentManager notify={notify} />}
         {activeKey === 'gallery' && <GalleryPanel notify={notify} />}
         {activeKey === 'videos' && <VideoLibraryManager />}

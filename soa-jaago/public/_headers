@@ -1,0 +1,8 @@
+# Security headers for the static frontend (read by Cloudflare Pages and Netlify; other hosts need the same values set in
+# their own settings). They apply to every page of the member site and of the admin portal.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000

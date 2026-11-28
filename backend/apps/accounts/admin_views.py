@@ -6,8 +6,9 @@ main-admin only; a local admin gets 403 on all of them. Admin sessions use their
 """
 import logging
 
+from django.conf import settings
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,17 +16,22 @@ from rest_framework.views import APIView
 from apps.audit.services import log_action
 from config.api.pagination import NoCountPagination, StandardPagination
 
-from . import admin_auth, captcha, directory, local_admins
+from . import admin_auth, admin_email_change, admin_otp, captcha, directory, local_admins
 from .admin_serializers import (
+    AdminCodeRequestSerializer,
+    AdminCodeVerifySerializer,
     AdminLoginSerializer,
     ChangePasswordSerializer,
     DirectoryMemberSerializer,
     DirectoryQuerySerializer,
+    EmailChangeCancelLinkSerializer,
+    EmailChangeConfirmSerializer,
+    EmailChangeStartSerializer,
     LocalAdminCreateSerializer,
     LocalAdminSerializer,
     MemberLeaderSerializer,
 )
-from .api_errors import AccountTemporarilyLocked, AdminLoginRefused, ServiceUnavailable
+from .api_errors import AccountTemporarilyLocked, AdminCodeRefused, AdminLoginRefused, ServiceUnavailable
 from .authentication import AdminAccessTokenAuthentication
 from .models import Team
 from .permissions import IsAttendanceAdmin, IsEventAdmin, IsMainAdmin
@@ -67,6 +73,8 @@ class AdminLoginView(APIView):
     throttle_classes = [AdminLoginRateThrottle]
 
     def post(self, request):
+        if not settings.ADMIN_PASSWORD_LOGIN_ENABLED:  # admins sign in with e-mailed one-time passwords instead
+            raise NotFound()
         data = AdminLoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
 
@@ -91,6 +99,127 @@ class AdminLoginView(APIView):
         )
         set_refresh_cookie(response, refresh, Realm.ADMIN)
         return _no_store(response)
+
+
+class AdminCodeRequestView(APIView):
+    """POST /api/v1/auth/admin/code/request/   { "email", "captchaToken" }
+
+    E-mails a one-time password to the admin with that e-mail. The answer is ALWAYS the same 200 message, whether
+    the e-mail belongs to an admin or not (the reason is in the audit log only). Captcha first, then the throttle
+    (per IP) and the per-account hourly limit inside admin_otp.request_code.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [AdminLoginRateThrottle]
+
+    def post(self, request):
+        data = AdminCodeRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            captcha.verify_captcha(data.validated_data["captcha_token"], request)
+        except captcha.CaptchaFailed:
+            return Response({"error": "Captcha verification failed."}, status=status.HTTP_400_BAD_REQUEST)
+        except captcha.CaptchaUnavailable:
+            raise ServiceUnavailable("Captcha verification is unavailable. Please try again shortly.") from None
+        admin_otp.request_code(data.validated_data["email"], request)
+        return _no_store(Response({
+            "message": "If that e-mail belongs to an admin, a one-time password has been sent. "
+                       f"It works once and expires in {settings.ADMIN_CODE_MINUTES} minutes.",
+        }))
+
+
+class AdminCodeVerifyView(APIView):
+    """POST /api/v1/auth/admin/code/verify/   { "email", "code" }
+
+    A correct, unused, unexpired code gives the same session as a password sign-in used to (access token in the
+    body, admin refresh cookie). Every failure is one generic 401.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [AdminLoginRateThrottle]
+
+    def post(self, request):
+        data = AdminCodeVerifySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            user = admin_otp.verify_code(data.validated_data["email"], data.validated_data["code"], request)
+        except admin_auth.AdminLoginFailed:
+            raise AdminCodeRefused() from None
+        access, refresh = issue_tokens(user)  # realm "admin", derived from the role
+        log_action(user, "auth.admin_login", user, request=request, extra={"method": "one_time_password"})
+        response = Response({"access_token": access, "must_change_password": False, "user": admin_summary(user)})
+        set_refresh_cookie(response, refresh, Realm.ADMIN)
+        return _no_store(response)
+
+
+def _email_change_state(user) -> dict:
+    row = admin_email_change.pending(user)
+    if row is None:
+        return {"pending": None}
+    return {"pending": {
+        "newEmail": row.new_email,
+        "confirmed": row.confirmed_at is not None,
+        "effectiveAt": row.effective_at.isoformat() if row.effective_at else None,
+    }}
+
+
+class AdminEmailChangeView(AdminAPIView):
+    """GET (state) and POST (start) /api/v1/admin/account/email-change/ -- the signed-in admin's own sign-in e-mail."""
+
+    permission_classes = ANY_ADMIN
+    throttle_classes = [AdminLoginRateThrottle]
+
+    def get(self, request):
+        return _no_store(Response(_email_change_state(request.user)))
+
+    def post(self, request):
+        data = EmailChangeStartSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        admin_email_change.start(request.user, data.validated_data["new_email"], request)
+        return _no_store(Response(_email_change_state(request.user), status=status.HTTP_201_CREATED))
+
+
+class AdminEmailChangeConfirmView(AdminAPIView):
+    """POST /api/v1/admin/account/email-change/confirm/   { "code" } -- the code that went to the NEW address."""
+
+    permission_classes = ANY_ADMIN
+    throttle_classes = [AdminLoginRateThrottle]
+
+    def post(self, request):
+        data = EmailChangeConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        admin_email_change.confirm(request.user, data.validated_data["code"], request)
+        return _no_store(Response(_email_change_state(request.user)))
+
+
+class AdminEmailChangeCancelView(AdminAPIView):
+    """POST /api/v1/admin/account/email-change/cancel/ -- the signed-in admin stops their own change."""
+
+    permission_classes = ANY_ADMIN
+
+    def post(self, request):
+        admin_email_change.cancel(request.user, request)
+        return _no_store(Response(_email_change_state(request.user)))
+
+
+class AdminEmailChangeCancelLinkView(APIView):
+    """POST /api/v1/auth/admin/email-change/cancel/   { "token" } -- the "this was not me" link from the old address.
+
+    No login (the person may have no session). The token is 256 random bits and only its hash is stored, so it
+    cannot be guessed; the endpoint is throttled per IP.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [AdminLoginRateThrottle]
+
+    def post(self, request):
+        data = EmailChangeCancelLinkSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        cancelled = admin_email_change.cancel_with_token(data.validated_data["token"], request)
+        return _no_store(Response({"cancelled": cancelled}))
 
 
 class AdminRefreshView(RefreshView):
@@ -118,6 +247,8 @@ class AdminChangePasswordView(AdminAPIView):
     throttle_classes = [AdminLoginRateThrottle]
 
     def post(self, request):
+        if not settings.ADMIN_PASSWORD_LOGIN_ENABLED:  # there is no password to change
+            raise NotFound()
         user = request.user
         data = ChangePasswordSerializer(data=request.data, context={"user": user})
         data.is_valid(raise_exception=True)
@@ -160,7 +291,8 @@ class LocalAdminListCreateView(AdminAPIView):
         data.is_valid(raise_exception=True)
         user, password = local_admins.create_local_admin(request.user, request=request, **data.validated_data)
         body = LocalAdminSerializer(user).data
-        body["temporary_password"] = password  # the ONLY time it is ever shown; only its hash is stored
+        if password:  # only while password sign-in is on; admins normally sign in with e-mailed one-time passwords
+            body["temporary_password"] = password  # the ONLY time it is ever shown; only its hash is stored
         return _no_store(Response(body, status=status.HTTP_201_CREATED))
 
 

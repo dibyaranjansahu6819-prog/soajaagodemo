@@ -31,7 +31,14 @@ function adminHtml(): Plugin {
 }
 
 // The shared API client reads process.env.NEXT_PUBLIC_*; Vite has no `process`, so those names are replaced at build time.
-const apiUrl = process.env.VITE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+//
+// PRIVATE MODE (Tailscale). Set ADMIN_TAILNET_HOST to this machine's private name (for example
+// my-pc.tail1234.ts.net) and run `tailscale serve --bg 5174`. The browser then talks ONLY to this dev server, which
+// forwards /api to the backend on localhost, so the backend never has to accept the private address. Off by default.
+const tailnetHost = process.env.ADMIN_TAILNET_HOST ?? ''
+const apiUrl = tailnetHost
+  ? '/api/v1'
+  : (process.env.VITE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1')
 
 export default defineConfig({
   plugins: [react(), adminHtml()],
@@ -41,7 +48,25 @@ export default defineConfig({
     'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(process.env.VITE_TURNSTILE_SITE_KEY ?? ''),
     'process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY': JSON.stringify(process.env.VITE_RECAPTCHA_SITE_KEY ?? ''),
   },
-  server: { port: 5174, strictPort: true },
+  server: {
+    port: 5174,
+    strictPort: true,
+    ...(tailnetHost
+      ? {
+          allowedHosts: [tailnetHost],
+          proxy: {
+            '/api': {
+              target: 'http://localhost:8000',
+              changeOrigin: true,
+              // the backend's CSRF check compares the Origin header with its own address: make them match
+              configure: (proxy) => {
+                proxy.on('proxyReq', (req) => req.setHeader('origin', 'http://localhost:8000'))
+              },
+            },
+          },
+        }
+      : {}),
+  },
   preview: { port: 4174 },
   build: {
     outDir: 'dist-admin',

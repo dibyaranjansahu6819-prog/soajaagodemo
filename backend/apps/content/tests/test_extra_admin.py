@@ -1,12 +1,17 @@
 """Admin API added for the newest frontend. Default-deny for every route is already swept by test_admin_security.py (it
 walks admin_urls); these tests cover what each endpoint does, its limits, and that a refused write leaves nothing."""
 import datetime as dt
+import io
+import tempfile
 from io import StringIO
 
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.test import override_settings
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 
 from apps.accounts import roles
@@ -18,7 +23,7 @@ from apps.impact.services import record_activity
 from .base import AdminTestCase
 from ..models import (
     EventDispatch, GrowthPoint, Initiative, Legend, MapMarker, Mission, MissionBrief, PillarDef, PlatformSetting, Pledge,
-    RouteView, SiteContent, SOSAlert, SOSResponse, TeachingSession, WireItem,
+    RouteView, SiteContent, SOSAlert, SOSResponse, TeachingSession, TeamMember, WireItem,
 )
 
 A = "/api/v1/admin/"
@@ -278,10 +283,18 @@ class SiteContentTests(CrudBase):
         self.assertEqual(SiteContent.objects.count(), 1)
         self.assertEqual(self.audited("site_content.update"), 2)
 
+    def test_the_live_impact_card_text_can_be_saved_and_is_public(self):
+        cards = [{"id": "people", "tag": "Community", "title": "Lives changed", "subtext": "Across Odisha"}]
+        self.assertEqual(self.put("impact-cards", cards, placeholder=False).status_code, 200)
+        self.assertEqual(public("site-content/").json()["impact-cards"]["data"], cards)
+        self.assertEqual(self.put("impact-cards", {"not": "a list"}).status_code, 400)
+        self.assertEqual(self.put("impact-cards", [{"id": "people", "title": "<b>x</b>"}]).status_code, 400)
+        self.assertEqual(public("site-content/").json()["impact-cards"]["data"], cards)  # the bad saves changed nothing
+
     def test_the_list_shows_every_section_saved_or_not(self):
         self.put("why-realities", [{"title": "x"}])
         rows = {r["key"]: r for r in self.client_main.get(A + "site-content/").json()}
-        self.assertEqual(len(rows), 12)
+        self.assertEqual(len(rows), 13)
         self.assertEqual((rows["why-realities"]["saved"], rows["about-team"]["saved"], rows["about-team"]["placeholder"]), (True, False, True))
 
     def test_only_known_sections(self):
@@ -364,3 +377,136 @@ class AnalyticsAndActivityTests(CrudBase):
     def test_public_cache_is_not_involved(self):
         cache.clear()
         self.assertEqual(self.client_main.get(A + "analytics/").status_code, 200)
+
+
+class TeamTests(CrudBase):
+    """"Meet Our Team" on the About page: photo, name, designation and one of three fixed groups."""
+    URL = A + "team/"
+
+    def photo(self):
+        buf = io.BytesIO()
+        Image.new("RGB", (8, 8), "blue").save(buf, "PNG")
+        return SimpleUploadedFile("p.png", buf.getvalue(), content_type="image/png")
+
+    def add(self, name="Asha Rao", designation="Coordinator", group="Core Committee", **extra):
+        return self.client_main.post(self.URL, {"name": name, "designation": designation, "group": group, **extra}, format="json")
+
+    def test_add_people_with_a_photo_and_the_public_page_follows_in_order(self):
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            first = self.client_main.post(
+                self.URL, {"name": "Dr. Rao", "designation": "Faculty Advisor", "group": "Leadership & Faculty Advisors", "photo": self.photo()}, format="multipart")
+            self.assertEqual(first.status_code, 201, first.content)
+            self.assertIn("/media/team/", first.json()["photo"])
+        second = self.add("Ravi K", "Media Lead", "Design Team")
+        self.assertEqual((first.json()["order"], second.json()["order"]), (0, 1))  # new people go to the end
+        people = public("team/").json()
+        self.assertEqual([(p["name"], p["role"], p["group"]) for p in people],
+                         [("Dr. Rao", "Faculty Advisor", "Leadership & Faculty Advisors"), ("Ravi K", "Media Lead", "Design Team")])
+        self.assertIn("/media/team/", people[0]["photo"])
+        self.assertEqual(people[1]["photo"], "")  # the photo is optional
+        self.assertEqual(self.audited("team.create"), 2)
+
+    def test_name_designation_and_group_are_required(self):
+        for body in ({"designation": "x", "group": "core"}, {"name": "x", "group": "core"}, {"name": "x", "designation": "y"},
+                     {"name": " ", "designation": "y", "group": "core"}, {"name": "x", "designation": "y", "group": " "},
+                     {"name": "x", "designation": "y", "group": "<b></b>"}, {"name": "x", "designation": "y", "group": "g" * 121},
+                     {"name": "x" * 121, "designation": "y", "group": "core"}):
+            with self.subTest(body=body):
+                self.assertEqual(self.client_main.post(self.URL, body, format="json").status_code, 400)
+        self.assertEqual(TeamMember.objects.count(), 0)
+
+    def test_edit_delete_and_text_is_plain(self):
+        pk = self.add("<b>Asha</b> Rao").json()["id"]
+        self.assertEqual(TeamMember.objects.get(pk=pk).name, "Asha Rao")
+        r = self.client_main.patch(f"{self.URL}{pk}/", {"designation": "Faculty Advisor", "group": "Advisors"}, format="json")
+        self.assertEqual((r.status_code, public("team/").json()[0]["group"]), (200, "Advisors"))
+        self.assertEqual(self.client_main.delete(f"{self.URL}{pk}/").status_code, 204)
+        self.assertEqual(public("team/").json(), [])
+        self.assertEqual((self.audited("team.update"), self.audited("team.delete")), (1, 1))
+
+    def test_a_group_can_be_renamed_and_a_new_one_added_by_typing_its_name(self):
+        a = self.add("A", group="Core Committee").json()["id"]
+        b = self.add("B", group="Core Committee").json()["id"]
+        c = self.add("C", group="Volunteers Council").json()["id"]  # a new group, just by naming it
+        r = self.client_main.post(self.URL + "rename-group/", {"fromName": "Core Committee", "to": "Student Leads"}, format="json")
+        self.assertEqual((r.status_code, r.json()["moved"]), (200, 2), r.content)
+        groups = {p["name"]: p["group"] for p in public("team/").json()}
+        self.assertEqual(groups, {"A": "Student Leads", "B": "Student Leads", "C": "Volunteers Council"})
+        # an existing name merges the two groups
+        self.client_main.post(self.URL + "rename-group/", {"fromName": "Volunteers Council", "to": "Student Leads"}, format="json")
+        self.assertEqual({p["group"] for p in public("team/").json()}, {"Student Leads"})
+        self.assertEqual(self.audited("team.rename_group"), 2)
+        self.assertEqual(sorted(TeamMember.objects.values_list("pk", flat=True)), sorted([a, b, c]))
+
+    def test_bad_renames_change_nothing(self):
+        self.add("A", group="Core Committee")
+        for body in ({"fromName": "No such group", "to": "X"}, {"fromName": "Core Committee", "to": " "},
+                     {"fromName": "Core Committee", "to": "<b></b>"}, {"fromName": "Core Committee", "to": "g" * 121},
+                     {"fromName": "Core Committee"}, {"to": "X"}):
+            self.assertEqual(self.client_main.post(self.URL + "rename-group/", body, format="json").status_code, 400, body)
+        self.assertEqual(public("team/").json()[0]["group"], "Core Committee")
+        self.assertEqual(self.audited("team.rename_group"), 0)
+        for role in (roles.ATTENDANCE_ADMIN, roles.EVENT_ADMIN, roles.MEMBER):
+            r = self.as_user(self.users[role]).post(self.URL + "rename-group/", {"fromName": "Core Committee", "to": "X"}, format="json")
+            self.assertEqual(r.status_code, 403, role)
+        self.assertEqual(self.anon.post(self.URL + "rename-group/", {"fromName": "Core Committee", "to": "X"}, format="json").status_code, 401)
+
+    def test_reorder_is_all_or_nothing(self):
+        ids = [self.add(f"P{i}").json()["id"] for i in range(3)]
+        r = self.client_main.post(self.URL + "reorder/", {"ids": list(reversed(ids))}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual([p["name"] for p in public("team/").json()], ["P2", "P1", "P0"])
+        for bad in ({"ids": ids[:2]}, {"ids": ids + [99999]}, {"ids": [ids[0], ids[0], ids[1]]}, {"ids": []}):
+            self.assertEqual(self.client_main.post(self.URL + "reorder/", bad, format="json").status_code, 400, bad)
+        self.assertEqual([p["name"] for p in public("team/").json()], ["P2", "P1", "P0"])
+        self.assertEqual(self.audited("team.reorder"), 1)
+
+    def test_only_the_main_admin_can_change_the_team(self):
+        for role in (roles.ATTENDANCE_ADMIN, roles.EVENT_ADMIN, roles.MEMBER):
+            self.assertEqual(self.as_user(self.users[role]).post(self.URL, {"name": "x", "designation": "y", "group": "core"}, format="json").status_code, 403, role)
+        self.assertEqual(self.anon.post(self.URL, {"name": "x", "designation": "y", "group": "core"}, format="json").status_code, 401)
+        self.assertEqual(TeamMember.objects.count(), 0)
+
+
+class ImageUploadRulesTests(CrudBase):
+    """Admin image uploads: only real JPEG / PNG / WebP / GIF pictures of a sane size are accepted."""
+    URL = A + "gallery/"
+
+    def upload(self, fmt, name, size=(8, 8)):
+        buf = io.BytesIO()
+        Image.new("RGB", size, "green").save(buf, fmt)
+        return self.client_main.post(
+            self.URL, {"title": "T", "category": "Health", "image": SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")},
+            format="multipart")
+
+    def test_real_pictures_in_the_four_formats_are_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            for fmt, name in (("PNG", "a.png"), ("JPEG", "a.jpg"), ("WEBP", "a.webp"), ("GIF", "a.gif")):
+                with self.subTest(fmt):
+                    self.assertEqual(self.upload(fmt, name).status_code, 201, fmt)
+
+    def test_other_picture_formats_are_refused_even_if_named_png(self):
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            for fmt in ("BMP", "TIFF", "ICO"):
+                with self.subTest(fmt):
+                    r = self.upload(fmt, "innocent.png", size=(16, 16))
+                    self.assertEqual(r.status_code, 400, (fmt, r.content))
+
+    def test_not_a_picture_at_all_is_refused(self):
+        for name, data in (("x.png", b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"),
+                           ("x.png", b"MZ" + bytes([0x90, 0x00]) + b" this is a program"), ("x.png", b"")):
+            with self.subTest(data=data[:12]):
+                r = self.client_main.post(self.URL, {"title": "T", "category": "Health", "image": SimpleUploadedFile(name, data, content_type="image/png")},
+                                          format="multipart")
+                self.assertEqual(r.status_code, 400, r.content)
+
+    def test_a_picture_with_too_many_pixels_is_refused(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp), mock.patch("apps.content.validators.MAX_IMAGE_PIXELS", 50):
+            self.assertEqual(self.upload("PNG", "big.png", size=(8, 8)).status_code, 400)  # 64 pixels > 50
+            self.assertEqual(self.upload("PNG", "ok.png", size=(7, 7)).status_code, 201)  # 49 pixels
+
+    def test_a_file_over_5_mb_is_refused(self):
+        big = SimpleUploadedFile("big.png", bytes([0x89]) + b"PNG" + b"0" * (5 * 1024 * 1024 + 10), content_type="image/png")
+        r = self.client_main.post(self.URL, {"title": "T", "category": "Health", "image": big}, format="multipart")
+        self.assertEqual(r.status_code, 400)

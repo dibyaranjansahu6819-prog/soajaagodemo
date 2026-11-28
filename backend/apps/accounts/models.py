@@ -143,6 +143,50 @@ class AdminProfile(models.Model):
             raise ValidationError("Member accounts have no admin profile.")
 
 
+class AdminLoginCode(models.Model):
+    """One e-mailed one-time password for an admin sign-in (apps/accounts/admin_otp.py).
+
+    Only a keyed hash of the code is stored, never the code. It works once, expires after
+    ADMIN_CODE_MINUTES and is cancelled after ADMIN_CODE_MAX_TRIES wrong guesses.
+    """
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="login_codes")
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    expires_at = models.DateTimeField()
+    tries = models.PositiveSmallIntegerField(default=0)  # wrong guesses so far
+    used_at = models.DateTimeField(null=True, blank=True)  # set when it signed someone in, was replaced or used up
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "-created_at"], name="alcode_user_created_idx")]
+
+    def __str__(self):
+        return f"login-code:{self.user_id}"
+
+
+class AdminEmailChange(models.Model):
+    """A request to move an admin's sign-in e-mail (apps/accounts/admin_email_change.py).
+
+    Steps: started (a code goes to the NEW address) -> confirmed with that code (the OLD address is told, with a
+    cancel link, and a waiting time starts) -> applied once the waiting time has passed, unless it was cancelled.
+    """
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="email_changes")
+    new_email = models.EmailField(max_length=254)
+    code_hash = models.CharField(max_length=64)  # of the code e-mailed to the NEW address
+    code_expires_at = models.DateTimeField()
+    tries = models.PositiveSmallIntegerField(default=0)
+    cancel_hash = models.CharField(max_length=64, blank=True)  # of the secret in the link sent to the OLD address
+    created_at = models.DateTimeField(default=timezone.now)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    effective_at = models.DateTimeField(null=True, blank=True)  # when the new e-mail takes over
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"email-change:{self.user_id}"
+
+
 # =========================================================================== Task 1.3 — MemberProfile
 # ASCII digits only: Python's \d also matches other scripts' digits, so [0-9] is used everywhere
 # (validators AND database constraints) for the identifiers below.

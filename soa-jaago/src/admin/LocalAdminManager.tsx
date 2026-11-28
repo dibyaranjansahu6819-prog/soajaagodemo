@@ -1,5 +1,6 @@
 // Main admin → manage local admins (appoint, disable, unlock, remove) through the API.
-// The server creates the account with a temporary password that is shown once; it is stored only as a hash.
+// The server creates the account with no password: the local admin signs in with a one-time password e-mailed to them
+// each time. (Only when the old password sign-in is switched on does the server also make a temporary password, shown once.)
 import { useState } from 'react';
 import { UserPlus, QrCode, Megaphone, Power, Trash2, KeyRound, LockOpen } from 'lucide-react';
 import { aDelete, aPost, errorMessage, rows, aGet, useAdminData } from './adminApi';
@@ -116,13 +117,21 @@ export default function LocalAdminManager() {
           {issued && (
             <div className="ap-issued">
               <KeyRound size={16} />
-              <div>
-                <strong>Share these once, privately</strong>
-                <span>
-                  {issued.email} · temporary password <code>{issued.password}</code>
-                </span>
-                <small>They must change it at first sign-in. The password is not stored anywhere readable, so it cannot be shown again.</small>
-              </div>
+              {issued.password ? (
+                <div>
+                  <strong>Share these once, privately</strong>
+                  <span>
+                    {issued.email} · temporary password <code>{issued.password}</code>
+                  </span>
+                  <small>They must change it at first sign-in. The password is not stored anywhere readable, so it cannot be shown again.</small>
+                </div>
+              ) : (
+                <div>
+                  <strong>Account created</strong>
+                  <span>{issued.email}</span>
+                  <small>They have no password to remember. Each time they sign in, a one-time password is emailed to this address.</small>
+                </div>
+              )}
             </div>
           )}
         </form>

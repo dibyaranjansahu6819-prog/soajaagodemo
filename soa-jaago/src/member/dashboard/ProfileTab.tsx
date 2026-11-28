@@ -11,6 +11,7 @@ import type { MemberProfile } from '../memberAuth';
 import { SKILLS, badgeFor } from '../memberImpact';
 import { MEMBER_LABEL } from './shared';
 import VouchCard from './VouchCard';
+import AvatarCropper from './AvatarCropper';
 import type { DashCtx } from './shared';
 
 /** Larger crop for the portrait card (Unsplash/Google URLs carry their size in the query). */
@@ -88,6 +89,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const qr = useMemberQr();
   useEffect(() => setDraft(profile), [profile]);
 
@@ -102,13 +104,16 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
     set(k, cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]);
   };
 
-  // only what the server lets a member change: name, semester, mobile, college, branch, area, skills
+  // what a member can change: name, age, profession, registration number, semester, mobile, college, branch, area, skills
   const save = async () => {
     setBusy(true);
     setError('');
     try {
       await updateProfile({
         name: draft.name.trim(),
+        age: draft.age || undefined,
+        profession: draft.profession.trim() || undefined,
+        regNo: draft.regNo || undefined,
         semester: draft.semester,
         mobile: draft.mobile,
         college: draft.college ?? '',
@@ -125,15 +130,21 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
     }
   };
 
-  const changePhoto = async (file: File | undefined) => {
+  // choosing a photo opens the square cropper; only the cropped picture is uploaded
+  const changePhoto = (file: File | undefined) => {
     if (!file) return;
     setError('');
+    setCropFile(file);
+  };
+
+  const uploadCropped = async (cropped: File) => {
     try {
-      await uploadAvatar(file);
-      ctx.notify('Photo updated', 'Your new profile photo is saved.');
+      await uploadAvatar(cropped);
     } catch (e) {
-      setError(errorMessage(e, 'Could not upload that photo.'));
+      throw new Error(errorMessage(e, 'Could not upload that photo.'));
     }
+    setCropFile(null);
+    ctx.notify('Photo updated', 'Your new profile photo is saved.');
   };
 
   return (
@@ -220,11 +231,11 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
             </label>
             <label>
               <span>Age</span>
-              <input type="number" value={draft.age || ''} disabled readOnly />
+              <input type="number" min={13} max={100} value={draft.age || ''} onChange={(e) => set('age', Number(e.target.value))} />
             </label>
             <label>
               <span>Profession</span>
-              <input value={draft.profession} disabled readOnly />
+              <input value={draft.profession} onChange={(e) => set('profession', e.target.value)} />
             </label>
             <label>
               <span>Mobile</span>
@@ -261,8 +272,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
                   <span>SOA registration number</span>
                   <input
                     value={draft.regNo ?? ''}
-                    disabled
-                    readOnly
+                    onChange={(e) => set('regNo', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                   />
                 </label>
               </>
@@ -277,7 +287,15 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <label className="mdp-link" style={{ cursor: 'pointer' }}>
                   <Camera size={14} /> Upload a photo
-                  <input type="file" accept="image/*" hidden onChange={(e) => void changePhoto(e.target.files?.[0])} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      changePhoto(e.target.files?.[0]);
+                      e.target.value = ''; // so choosing the same file again still opens the cropper
+                    }}
+                  />
                 </label>
                 <button type="button" className="mdp-link" onClick={() => void removeAvatar().catch((e) => setError(errorMessage(e)))}>
                   <Trash2 size={14} /> Remove
@@ -316,6 +334,7 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
 
         <NotificationsCard />
       </div>
+      {cropFile && <AvatarCropper file={cropFile} onCancel={() => setCropFile(null)} onSave={uploadCropped} />}
     </div>
   );
 }

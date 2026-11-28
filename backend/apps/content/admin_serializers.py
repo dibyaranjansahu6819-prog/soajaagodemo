@@ -16,7 +16,7 @@ from rest_framework import serializers
 from . import cohort
 from .models import (
     Campaign, Event, GalleryItem, Legend, Mission, PlatformSetting, Pledge, SiteStat,
-    SkillRequest, SOSAlert, Video,
+    SkillRequest, SOSAlert, TeamMember, Video,
 )
 from .validators import (
     clean_text, parse_display_date, parse_youtube_id, validate_image_file, validate_media_url,
@@ -206,6 +206,34 @@ class LegendAdminSerializer(AdminModelSerializer):
     def validate_cohort(self, value):
         if value and not cohort.is_valid(value):
             raise serializers.ValidationError("Use an academic year like 2026-27, or leave it blank for the current year.")
+        return value
+
+
+class TeamMemberAdminSerializer(AdminModelSerializer):
+    """A person on the About page's "Meet Our Team". Name, designation and group are required; the photo is optional.
+    `order` is display order only (new people go to the end)."""
+
+    class Meta:
+        model = TeamMember
+        fields = ("id", "name", "designation", "group", "photo", "order", "created_at", "updated_at")
+        read_only_fields = ("id", "created_at", "updated_at")
+        extra_kwargs = {"photo": IMAGE, "order": {**COUNT, "required": False}}
+
+
+class TeamGroupRenameSerializer(serializers.Serializer):
+    """Rename a group: every person in `fromName` moves to `to` (an existing name merges the two groups)."""
+    fromName = CleanCharField(max_length=120)
+    to = CleanCharField(max_length=120)
+
+
+class TeamReorderSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=500
+    )
+
+    def validate_ids(self, value):
+        if len(set(value)) != len(value):
+            raise serializers.ValidationError("Each team member id may appear only once.")
         return value
 
 

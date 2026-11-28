@@ -1,12 +1,14 @@
 // SOA JAAGO — Admin portal login (separate app, port 5174 in development).
+//
+// No fixed password: step 1 asks for the admin's email (and the captcha) and the server e-mails a one-time password;
+// step 2 types that password. It works once and expires in about 10 minutes.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, Crown, QrCode, Megaphone, ArrowRight, Loader2 } from 'lucide-react';
+import { KeyRound, Mail, Crown, QrCode, Megaphone, ArrowRight, Loader2 } from 'lucide-react';
 import ReCaptcha from '../components/ui/ReCaptcha';
 import { useApp } from '../context/AppContext';
-import { checkCredentials, startAdminSession, getAdminSession, homeFor } from './adminAuth';
-import { adminSignIn, restoreAdmin, errorMessage, ApiError } from './adminApi';
-import type { AdminAccount } from './adminAuth';
+import { startAdminSession, getAdminSession, homeFor } from './adminAuth';
+import { adminRequestCode, adminVerifyCode, restoreAdmin, errorMessage } from './adminApi';
 import './AdminLogin.css';
 
 const ROLES = [
@@ -15,25 +17,21 @@ const ROLES = [
   { icon: Megaphone, title: 'Local admin — event team', text: 'Hero posters and landing details' },
 ];
 
-const DEMO = [
-  { label: 'Main admin', email: 'main@soajaago.com', password: 'Main@2026' },
-  { label: 'Attendance', email: 'attendance@soajaago.com', password: 'Scan@2026' },
-  { label: 'Event team', email: 'events@soajaago.com', password: 'Event@2026' },
-];
-
 export default function AdminLogin() {
   const navigate = useNavigate();
   const { login } = useApp();
+  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
+  const [code, setCode] = useState('');
   const [human, setHuman] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0); // a captcha answer works once: a new widget is needed for every request
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // a returning admin: the demo session plus a live API session (refresh cookie) goes straight in
+    // a returning admin: the saved note plus a live API session (refresh cookie) goes straight in
     const s = getAdminSession();
     if (s) {
       void restoreAdmin().then((ok) => {
@@ -45,39 +43,53 @@ export default function AdminLogin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const finish = (acc: AdminAccount) => {
-    startAdminSession(acc);
-    login(acc.role);
-    navigate(homeFor(acc));
+  const resetCaptcha = () => {
+    setHuman(false);
+    setCaptchaToken('');
+    setCaptchaKey((k) => k + 1);
   };
 
-  const submit = (e: React.FormEvent) => {
+  /** Step 1 (and "send a new password"): the server e-mails a one-time password. */
+  const sendCode = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setError('');
+    if (!email.trim()) return setError('Enter your admin email.');
+    if (!human) return setError('Please complete the reCAPTCHA check first.');
+    setBusy(true);
+    adminRequestCode(email.trim().toLowerCase(), captchaToken)
+      .then((message) => {
+        setNotice(message);
+        setCode('');
+        setStep('code');
+      })
+      .catch((err) => setError(errorMessage(err, 'Could not reach the server.')))
+      .finally(() => {
+        setBusy(false);
+        resetCaptcha();
+      });
+  };
+
+  /** Step 2: sign in with the password from the e-mail. */
+  const signIn = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!human) {
-      setError('Please complete the reCAPTCHA check first.');
-      return;
-    }
+    if (!code.trim()) return setError('Type the password from the e-mail.');
     setBusy(true);
-    // The demo sign-in screen stays: it checks the demo accounts first. Then the same email and password sign in to
-    // the API (accounts from `manage.py seed_dev_admins`), so every panel works on real data.
-    const r = checkCredentials(email, password);
-    if (!r.ok) {
-      setBusy(false);
-      setError(r.error);
-      return;
-    }
-    adminSignIn(r.account.email, password, captchaToken)
-      .then(() => finish(r.account))
-      .catch((err) => {
-        // a refusal from the server (wrong captcha, wrong password, locked) is shown as it is; the setup hint is only for
-        // "the server could not be reached"
-        const refused = err instanceof ApiError;
-        setError(refused ? err.message : `${errorMessage(err, 'Could not reach the server.')} Start the backend and run: manage.py seed_dev_admins`);
-        setHuman(false);
-        setCaptchaToken('');
+    adminVerifyCode(email.trim().toLowerCase(), code.trim())
+      .then((user) => {
+        const s = startAdminSession(user);
+        login(s.role);
+        navigate(homeFor(s));
       })
+      .catch((err) => setError(errorMessage(err, 'Could not reach the server.')))
       .finally(() => setBusy(false));
+  };
+
+  const back = () => {
+    setStep('email');
+    setCode('');
+    setError('');
+    setNotice('');
   };
 
   return (
@@ -112,39 +124,55 @@ export default function AdminLogin() {
       </div>
 
       <div className="al-main">
-        {(
-          <form className="al-card" onSubmit={submit} noValidate>
+        {step === 'email' ? (
+          <form className="al-card" onSubmit={sendCode} noValidate>
             <span className="al-lock">
-              <Lock size={20} />
+              <Mail size={20} />
             </span>
             <h2>Admin sign in</h2>
-            <p className="al-sub">Your role decides which workspace opens.</p>
+            <p className="al-sub">There is no password to remember. We email you a one-time password each time you sign in.</p>
 
             <label className="al-field">
-              <span>Email</span>
+              <span>Admin email</span>
               <div>
                 <Mail size={16} />
-                <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@soajaago.com" />
-              </div>
-            </label>
-            <label className="al-field">
-              <span>Password</span>
-              <div>
-                <Lock size={16} />
-                <input
-                  type={show ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-                <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
-                  {show ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourdomain.org" autoFocus />
               </div>
             </label>
 
-            <ReCaptcha onVerified={(t) => (setHuman(true), setCaptchaToken(t))} onExpired={() => (setHuman(false), setCaptchaToken(''))} />
+            <ReCaptcha key={captchaKey} onVerified={(t) => (setHuman(true), setCaptchaToken(t))} onExpired={() => (setHuman(false), setCaptchaToken(''))} />
+
+            {error && <p className="al-error" role="alert">{error}</p>}
+
+            <button className="al-submit" disabled={busy}>
+              {busy ? <Loader2 size={18} className="al-spin" /> : <>Send me a password <ArrowRight size={17} /></>}
+            </button>
+          </form>
+        ) : (
+          <form className="al-card" onSubmit={signIn} noValidate>
+            <span className="al-lock">
+              <KeyRound size={20} />
+            </span>
+            <h2>Check your email</h2>
+            <p className="al-sub">{notice || `If ${email} belongs to an admin, a one-time password has been sent.`}</p>
+            {import.meta.env.DEV && <p className="al-sub">Development: with no mail server set up, the email is printed in the backend’s terminal.</p>}
+
+            <label className="al-field">
+              <span>One-time password</span>
+              <div>
+                <KeyRound size={16} />
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  autoComplete="one-time-code"
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="K7QM4-XP92D"
+                  autoFocus
+                />
+              </div>
+            </label>
 
             {error && <p className="al-error" role="alert">{error}</p>}
 
@@ -152,23 +180,10 @@ export default function AdminLogin() {
               {busy ? <Loader2 size={18} className="al-spin" /> : <>Sign in <ArrowRight size={17} /></>}
             </button>
 
-            <div className="al-demo">
-              <span>Demo accounts</span>
-              <div>
-                {DEMO.map((d) => (
-                  <button
-                    key={d.email}
-                    type="button"
-                    onClick={() => {
-                      setEmail(d.email);
-                      setPassword(d.password);
-                      setError('');
-                    }}
-                  >
-                    {d.label}
-                  </button>
-                ))}
-              </div>
+            <div style={{ marginTop: 16 }}>
+              <button type="button" onClick={back} style={{ background: 'none', border: 0, textDecoration: 'underline', cursor: 'pointer', color: 'inherit' }}>
+                Need a new password, or a different email? Go back
+              </button>
             </div>
           </form>
         )}

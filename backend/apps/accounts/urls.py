@@ -14,6 +14,13 @@ urlpatterns = [
     path("auth/admin/refresh/", admin_views.AdminRefreshView.as_view(), name="auth-admin-refresh"),
     path("auth/admin/logout/", admin_views.AdminLogoutView.as_view(), name="auth-admin-logout"),
     path("auth/admin/change-password/", admin_views.AdminChangePasswordView.as_view(), name="auth-admin-change-password"),
+    # admin sign-in by an e-mailed one-time password, and moving the sign-in e-mail safely
+    path("auth/admin/code/request/", admin_views.AdminCodeRequestView.as_view(), name="auth-admin-code-request"),
+    path("auth/admin/code/verify/", admin_views.AdminCodeVerifyView.as_view(), name="auth-admin-code-verify"),
+    path("auth/admin/email-change/cancel/", admin_views.AdminEmailChangeCancelLinkView.as_view(), name="auth-admin-email-change-cancel-link"),
+    path("admin/account/email-change/", admin_views.AdminEmailChangeView.as_view(), name="admin-email-change"),
+    path("admin/account/email-change/confirm/", admin_views.AdminEmailChangeConfirmView.as_view(), name="admin-email-change-confirm"),
+    path("admin/account/email-change/cancel/", admin_views.AdminEmailChangeCancelView.as_view(), name="admin-email-change-cancel"),
     # Task 1.7 - local admins (main admin only)
     path("admin/local-admins/", admin_views.LocalAdminListCreateView.as_view(), name="admin-local-admins"),
     path("admin/local-admins/<int:pk>/", admin_views.LocalAdminDetailView.as_view(), name="admin-local-admin"),

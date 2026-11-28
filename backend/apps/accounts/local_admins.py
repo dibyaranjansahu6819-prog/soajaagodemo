@@ -5,6 +5,7 @@ Rules: only accounts with role local_admin are ever touched (never a main admin 
 SOFT-removed account (AdminProfile.removed_at set) behaves as if it did not exist: hidden from the list,
 404 for every action, never re-enabled. The account row and everything pointing at it stay.
 """
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -37,13 +38,14 @@ def get_local_admin(pk: int) -> User:
 
 
 def create_local_admin(actor, *, name: str, email: str, team: str, request=None):
-    """Appoint a local admin. Returns (user, temporary_password); the password is shown once, by the
-    caller, and is stored only as a hash."""
-    password = generate_temporary_password()
+    """Appoint a local admin. Returns (user, temporary_password). With e-mailed one-time passwords (the normal
+    setting) the account has NO password and the second value is None. With ADMIN_PASSWORD_LOGIN_ENABLED a
+    temporary password is made; it is shown once, by the caller, and stored only as a hash."""
+    password = generate_temporary_password() if settings.ADMIN_PASSWORD_LOGIN_ENABLED else None
     try:
         with transaction.atomic():
             user = User.objects.create_user(
-                email, password, role=Role.LOCAL_ADMIN, team=team, must_change_password=True
+                email, password, role=Role.LOCAL_ADMIN, team=team, must_change_password=password is not None
             )
             AdminProfile.objects.create(user=user, name=name, created_by=actor)
             log_action(actor, "local_admin.create", user, request=request, extra={"team": team})

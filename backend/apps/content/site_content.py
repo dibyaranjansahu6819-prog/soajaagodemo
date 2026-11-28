@@ -1,4 +1,5 @@
-"""Editable copy for the About and Why JAAGO pages (aboutContent.ts), stored as one JSON document per section.
+"""Editable copy for the About and Why JAAGO pages (aboutContent.ts) and the "Our live impact" card text, stored as one
+JSON document per section.
 
 Only the keys below exist: an admin cannot invent new ones. Each document is checked before it is saved:
 * the right top-level shape (a list of items, or an object);
@@ -26,6 +27,7 @@ KEYS = {
     "why-principles": list,
     "why-approach": list,
     "why-envision": list,
+    "impact-cards": list,  # the text of the four "Our live impact" cards: [{id, tag, title, subtext}]
 }
 MAX_BYTES = 20_000
 MAX_DEPTH = 5

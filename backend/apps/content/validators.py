@@ -17,6 +17,8 @@ YOUTUBE_PATH_PREFIXES = ("embed", "shorts", "live")
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}  # the real format, read from the file itself (not its name)
+MAX_IMAGE_PIXELS = 25_000_000  # e.g. 5000 x 5000: a small file can still unpack to a huge picture
 
 
 def clean_text(value, multiline=False):
@@ -98,4 +100,12 @@ def parse_display_date(value):
 def validate_image_file(f):
     if f.size > MAX_IMAGE_BYTES:
         raise serializers.ValidationError("Image must be 5 MB or smaller.")
+    # DRF's ImageField has already opened the file with Pillow (so it is a real image) and kept it on `f.image`.
+    image = getattr(f, "image", None)
+    if image is not None:
+        if image.format not in ALLOWED_IMAGE_FORMATS:
+            raise serializers.ValidationError("Use a JPEG, PNG, WebP or GIF image.")
+        width, height = image.size
+        if width * height > MAX_IMAGE_PIXELS:
+            raise serializers.ValidationError("That image is too large in pixels. Use one up to about 5000 x 5000.")
     return f

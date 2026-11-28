@@ -36,7 +36,7 @@ from .admin_deps import IsMainAdmin, log_action
 from .cache_utils import invalidate_public
 from .models import (
     Campaign, Event, GalleryItem, Legend, Mission, PlatformSetting, Pledge, SiteStat,
-    SkillRequest, SOSAlert, SOSResponse, Video,
+    SkillRequest, SOSAlert, SOSResponse, TeamMember, Video,
 )
 
 MAX_ROWS = 100
@@ -334,6 +334,54 @@ class LegendViewSet(AdminCRUDViewSet):
             log_action(request.user, "legend.annual_reset", f"{old}->{new}")
             self.refresh_public()
         return Response({"previousYear": old, "currentYear": new, "archived": archived})
+
+
+class TeamMemberViewSet(AdminCRUDViewSet):
+    """"Meet Our Team" on the About page. New people go to the end of the list; reorder is atomic."""
+    queryset = TeamMember.objects.all()
+    serializer_class = ser.TeamMemberAdminSerializer
+    audit_name = "team"
+    public_endpoints = ("team",)
+
+    def before_write(self, serializer, creating):
+        if creating and "order" not in serializer.validated_data:
+            last = TeamMember.objects.order_by("-order").values_list("order", flat=True).first()
+            serializer.validated_data["order"] = 0 if last is None else last + 1
+
+    @action(detail=False, methods=["post"], url_path="rename-group")
+    def rename_group(self, request):
+        """Body {"fromName": "Core Committee", "to": "Leads"}: everyone in that group moves to the new name. If the new
+        name already exists the two groups merge. Names are matched exactly as saved."""
+        body = ser.TeamGroupRenameSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        old, new = body.validated_data["fromName"], body.validated_data["to"]
+        with transaction.atomic():
+            moved = TeamMember.objects.filter(group=old).update(group=new)
+            if not moved:
+                raise exceptions.ValidationError("There is no group with that name.")
+            log_action(request.user, "team.rename_group", f"team:{old}->{new}")
+            self.refresh_public()
+        return Response({"from": old, "to": new, "moved": moved})
+
+    @action(detail=False, methods=["post"])
+    def reorder(self, request):
+        """Body {"ids": [3, 1, 2]}: must list every team member exactly once. All or nothing."""
+        body = ser.TeamReorderSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        ids = body.validated_data["ids"]
+        with transaction.atomic():
+            people = {p.pk: p for p in TeamMember.objects.select_for_update()}
+            if set(ids) != set(people):
+                raise exceptions.ValidationError("ids must list every team member exactly once.")
+            changed = []
+            for position, pk in enumerate(ids):
+                if people[pk].order != position:
+                    people[pk].order = position
+                    changed.append(people[pk])
+            TeamMember.objects.bulk_update(changed, ["order"])
+            log_action(request.user, "team.reorder", f"team:{len(ids)} people")
+            self.refresh_public()
+        return Response([{"id": pk, "order": i} for i, pk in enumerate(ids)])
 
 
 class VideoViewSet(AdminCRUDViewSet):

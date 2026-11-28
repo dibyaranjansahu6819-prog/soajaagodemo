@@ -297,7 +297,20 @@ class MemberProfileView(APIView):
         profile = _own_profile_or_404(request.user)
         serializer = MemberProfileUpdateSerializer(profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        old_reg_no = profile.reg_no
+        new_reg_no = serializer.validated_data.get("reg_no", old_reg_no)
+        if new_reg_no == old_reg_no:
+            serializer.save()  # the usual case: nothing but the plain save
+        else:  # the identifier used for attendance and trust changed: save and leave a trail together
+            try:
+                with transaction.atomic():
+                    serializer.save()
+                    log_action(
+                        request.user, "member.reg_no_changed", profile, request=request,
+                        extra={"from": old_reg_no, "to": new_reg_no},
+                    )
+            except IntegrityError:
+                raise RegNoAlreadyRegistered() from None  # the unique index caught a simultaneous duplicate
         return Response(MemberProfileSerializer(profile, context={"request": request}).data)
 
 

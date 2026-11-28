@@ -19,7 +19,7 @@ OPEN_READS = {
     "community/posts/<int:pk>/", "community/posts/new/",
     "public/events/", "public/gallery/", "public/growth/", "public/initiatives/", "public/legends/", "public/map-markers/",
     "public/missions/", "public/pillars/", "public/pledges/", "public/site-content/", "public/sos/", "public/stats/",
-    "public/teaching-log/", "public/videos/",
+    "public/teaching-log/", "public/team/", "public/videos/",
     "public/certificates/verify/", "^public/certificates/verify/(?P<code>.+)$",
 }
 # Open routes that accept a write, and why that is safe.
@@ -28,6 +28,9 @@ OPEN_WRITES = {
     "auth/refresh/": "Person 1: refresh cookie plus CSRF token",
     "auth/logout/": "Person 1: refresh cookie plus CSRF token",
     "auth/admin/login/": "Person 1: e-mail, password and captcha; lockout after 5 failures",
+    "auth/admin/code/request/": "admin sign-in: e-mails a one-time password; captcha, per-IP throttle, hourly limit per account, same answer for every e-mail",
+    "auth/admin/code/verify/": "admin sign-in: a one-time password works once, expires, and dies after 5 wrong tries; per-IP throttle",
+    "auth/admin/email-change/cancel/": "the not-me link from the old e-mail: a 256-bit secret token, only its hash is stored; per-IP throttle",
     "auth/admin/refresh/": "Person 1: the admin refresh cookie plus CSRF token",
     "auth/admin/logout/": "Person 1: the admin refresh cookie plus CSRF token",
     "public/track/": "Person 2: counts a view of an allow-listed page only; throttled per IP",
