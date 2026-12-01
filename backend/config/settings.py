@@ -110,7 +110,9 @@ AUTH_USER_MODEL = "accounts.User"  # set before the first migration (Task 1.2)
 
 MIDDLEWARE = [
     "config.middleware.RequestTimingMiddleware",  # first, so it times everything (request + query timing log, plan §4)
-    "apps.content.middleware.PublicNoVaryCookieMiddleware",  # Person 2: keeps /api/v1/public/ cacheable by a CDN; sees responses last
+    "apps.content.middleware.PublicNoVaryCookieMiddleware", 
+    # Person 2: keeps /api/v1/public/ cacheable by a CDN; sees responses last
+    "apps.accounts.doorkey.AdminDoorKeyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # must sit above CommonMiddleware
     "django.middleware.common.CommonMiddleware",
@@ -341,7 +343,7 @@ ADMIN_REFRESH_COOKIE_PATH = env("ADMIN_REFRESH_COOKIE_PATH", "/api/v1/auth/admin
 # A success resets the counter; the main admin can unlock a local admin early.
 ADMIN_LOGIN_MAX_FAILURES = env_int("ADMIN_LOGIN_MAX_FAILURES", 5)
 ADMIN_LOCKOUT_MINUTES = env_int("ADMIN_LOCKOUT_MINUTES", 15)
-
+ADMIN_DOOR_KEY = env("ADMIN_DOOR_KEY")   # empty = off; set only when the admin site runs through a shared secret door (deploy notes)
 # Admin sign-in by an e-mailed one-time password (apps/accounts/admin_otp.py). Admins have NO fixed password:
 # every sign-in e-mails a random password that works once and expires. The old e-mail + password sign-in is
 # kept in the code but switched off; settings_prod refuses to start with it on.

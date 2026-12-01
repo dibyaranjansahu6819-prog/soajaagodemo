@@ -34,8 +34,17 @@ function adminHtml(): Plugin {
 //
 // PRIVATE MODE (Tailscale). Set ADMIN_TAILNET_HOST to this machine's private name (for example
 // my-pc.tail1234.ts.net) and run `tailscale serve --bg 5174`. The browser then talks ONLY to this dev server, which
-// forwards /api to the backend on localhost, so the backend never has to accept the private address. Off by default.
+// forwards /api to the backend, so the backend never has to accept the private address. Off by default.
+//
+// ADMIN_BACKEND_URL: which backend to forward /api to. Defaults to the local backend (http://localhost:8000); set it
+// to a deployed backend's address (for example https://soa-jaago-backend.onrender.com) once that backend exists.
+//
+// ADMIN_DOOR_KEY: if the deployed backend has its own ADMIN_DOOR_KEY set (apps/accounts/doorkey.py), set the same
+// value here. This dev server then attaches it to every forwarded admin request, so the browser itself never has
+// to know it.
 const tailnetHost = process.env.ADMIN_TAILNET_HOST ?? ''
+const backendUrl = (process.env.ADMIN_BACKEND_URL || 'http://localhost:8000').replace(/\/+$/, '')
+const doorKey = process.env.ADMIN_DOOR_KEY ?? ''
 const apiUrl = tailnetHost
   ? '/api/v1'
   : (process.env.VITE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1')
@@ -56,11 +65,14 @@ export default defineConfig({
           allowedHosts: [tailnetHost],
           proxy: {
             '/api': {
-              target: 'http://localhost:8000',
+              target: backendUrl,
               changeOrigin: true,
               // the backend's CSRF check compares the Origin header with its own address: make them match
               configure: (proxy) => {
-                proxy.on('proxyReq', (req) => req.setHeader('origin', 'http://localhost:8000'))
+                proxy.on('proxyReq', (req) => {
+                  req.setHeader('origin', backendUrl)
+                  if (doorKey) req.setHeader('X-Admin-Door-Key', doorKey)
+                })
               },
             },
           },

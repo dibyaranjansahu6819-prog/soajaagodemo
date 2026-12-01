@@ -52,6 +52,11 @@ if len(_qr_key) < 32 or _qr_key == SECRET_KEY or _qr_key.lower().startswith("cha
         "QR_SECRET_KEY must be set to its own long random value of 32 or more characters (not SECRET_KEY, not a placeholder)."
     )
 
+_door_key = env("ADMIN_DOOR_KEY")
+if _door_key and (len(_door_key) < 32 or _door_key == SECRET_KEY or _door_key.lower().startswith("change-me")):
+    raise ImproperlyConfigured(
+        "ADMIN_DOOR_KEY must be empty, or its own long random value of 32 or more characters (not SECRET_KEY, not a placeholder)."
+    )
 # --------------------------------------------------------------------------- HTTPS + cookies
 SECURE_SSL_REDIRECT = True
 # Load-balancer / container probes call the health endpoint over plain HTTP; do not redirect them.
