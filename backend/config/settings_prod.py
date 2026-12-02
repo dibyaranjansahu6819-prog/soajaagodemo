@@ -72,24 +72,32 @@ if env_bool("BEHIND_PROXY", False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --------------------------------------------------------------------------- object storage (S3 / Cloudflare R2)
-STORAGES = {
-    **STORAGES,
-    "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {
-            "bucket_name": env_required("AWS_STORAGE_BUCKET_NAME"),
-            "access_key": env_required("AWS_ACCESS_KEY_ID"),
-            "secret_key": env_required("AWS_SECRET_ACCESS_KEY"),
-            "endpoint_url": env("AWS_S3_ENDPOINT_URL") or None,  # set for Cloudflare R2 / other S3-compatible hosts
-            "region_name": env("AWS_S3_REGION_NAME") or None,
-            "custom_domain": env("AWS_S3_CUSTOM_DOMAIN") or None,  # the CDN hostname in front of the bucket
-            "default_acl": None,
-            "querystring_auth": False,  # public CDN URLs; file names are random (set by the uploading app)
-            "file_overwrite": False,
-            "object_parameters": {"CacheControl": "public, max-age=31536000"},
+if env("AWS_STORAGE_BUCKET_NAME"):
+    STORAGES = {
+        **STORAGES,
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": env_required("AWS_STORAGE_BUCKET_NAME"),
+                "access_key": env_required("AWS_ACCESS_KEY_ID"),
+                "secret_key": env_required("AWS_SECRET_ACCESS_KEY"),
+                "endpoint_url": env("AWS_S3_ENDPOINT_URL") or None,  # set for Cloudflare R2 / other S3-compatible hosts
+                "region_name": env("AWS_S3_REGION_NAME") or None,
+                "custom_domain": env("AWS_S3_CUSTOM_DOMAIN") or None,  # the CDN hostname in front of the bucket
+                "default_acl": None,
+                "querystring_auth": False,  # public CDN URLs; file names are random (set by the uploading app)
+                "file_overwrite": False,
+                "object_parameters": {"CacheControl": "public, max-age=31536000"},
+            },
         },
-    },
-}
+    }
+else:
+    warnings.warn(
+        "AWS_STORAGE_BUCKET_NAME is empty: uploaded files (avatars, photos) are written to local disk, which "
+        "is wiped on every restart or redeploy on most hosts. Set up S3/R2 before relying on uploads.",
+        RuntimeWarning,
+        stacklevel=1,
+    )
 
 # --------------------------------------------------------------------------- Day 2 guards
 if not GOOGLE_CLIENT_ID or GOOGLE_CLIENT_ID.startswith("your-"):
