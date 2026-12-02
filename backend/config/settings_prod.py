@@ -111,7 +111,12 @@ if REFRESH_COOKIE_SAMESITE.lower() not in ("lax", "strict", "none"):
 if ADMIN_PASSWORD_LOGIN_ENABLED:
     raise ImproperlyConfigured("ADMIN_PASSWORD_LOGIN_ENABLED must be off in production: admins sign in with e-mailed one-time passwords.")
 if not EMAIL_HOST:
-    raise ImproperlyConfigured("EMAIL_HOST is required in production: admin one-time passwords are sent by e-mail (see .env.example).")
+    warnings.warn(
+        "EMAIL_HOST is empty: admin one-time passwords cannot be e-mailed, so nobody can sign in to the "
+        "admin portal until it is set. Everything else runs normally.",
+        RuntimeWarning,
+        stacklevel=1,
+    )
 if "@localhost" in DEFAULT_FROM_EMAIL:
     raise ImproperlyConfigured("DEFAULT_FROM_EMAIL must be a real address on your domain (for example SOA JAAGO <no-reply@yourdomain.org>).")
 if not ADMIN_PORTAL_URL.startswith("https://"):
