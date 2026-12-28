@@ -102,9 +102,11 @@ class MemberProfileSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_avatar(self, profile):
-        if not profile.avatar:
+        from config.storage import available_file_url
+
+        url = available_file_url(profile.avatar)
+        if not url:
             return None
-        url = profile.avatar.url
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
 

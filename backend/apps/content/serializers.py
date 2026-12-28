@@ -62,10 +62,13 @@ class ImageOrUrlField(serializers.Field):
         super().__init__(source="*", read_only=True, **kwargs)
 
     def to_representation(self, obj):
+        from config.storage import available_file_url
+
         f = getattr(obj, self.file_attr)
-        if f:
+        url = available_file_url(f)
+        if url:
             request = self.context.get("request")
-            return request.build_absolute_uri(f.url) if request else f.url
+            return request.build_absolute_uri(url) if request else url
         return getattr(obj, self.url_attr)
 
 
@@ -164,10 +167,13 @@ class TeamMemberSerializer(serializers.Serializer):
     photo = serializers.SerializerMethodField()
 
     def get_photo(self, obj):
-        if not obj.photo:
+        from config.storage import available_file_url
+
+        url = available_file_url(obj.photo)
+        if not url:
             return ""
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.photo.url) if request else obj.photo.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class VideoSerializer(serializers.Serializer):

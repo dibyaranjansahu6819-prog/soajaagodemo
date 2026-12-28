@@ -3,6 +3,7 @@ Needs Django:  python manage.py test apps.accounts.tests.test_member_profile_api
 """
 import shutil
 import tempfile
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.cache import cache
@@ -39,6 +40,16 @@ class ProfileAccessTests(TestCase):
         self.assertEqual(body["semester"], 3)
         self.assertIsNone(body["avatar"])
         self.assertNotIn("score", body)  # no points anywhere
+
+    def test_legacy_avatar_does_not_break_profile(self):
+        from apps.media_store.storage import DatabaseStorage
+
+        MemberProfile.objects.filter(pk=self.asha.member_profile.pk).update(avatar="avatars/old.jpg")
+        field = MemberProfile._meta.get_field("avatar")
+        with patch.object(field, "storage", DatabaseStorage()):
+            response = client_for(self.asha).get(PROFILE_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["avatar"])
 
     def test_response_never_contains_user_secrets_or_role_fields(self):
         body = client_for(self.asha).get(PROFILE_URL).json()
