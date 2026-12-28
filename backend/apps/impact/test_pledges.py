@@ -1,8 +1,11 @@
+import io
 from datetime import timedelta
 from unittest import mock
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User, Role, Team
@@ -16,6 +19,12 @@ from .services import MAX_PENDING, record_activity
 CH, PL, SK, OF = ("/api/v1/member/challenges/", "/api/v1/member/pledges/", "/api/v1/member/skill-requests/", "/api/v1/member/skill-offers/")
 QUEUE = "/api/v1/admin/verification/"
 PROOF = "Photo log of seven days without single-use plastic."
+
+
+def _tiny_jpeg() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (10, 20, 30)).save(buf, format="JPEG")
+    return buf.getvalue()
 SKILL_ROWS = [
     ("Coding", "Attendance export script for local admins", "JAAGO Tech Cell", "6–8 hrs", "Remote", "30 Nov"),
     ("Design", "Poster set for the winter clothes drive", "Media team", "3–4 hrs", "Remote", "22 Nov"),
@@ -38,8 +47,11 @@ class Base(ApiTestCase):
     def take(self, client=None, ref="ch1"):
         return (client or self.c).post(PL, {"challengeId": ref}, format="json")
 
-    def proof(self, pk, text=PROOF, client=None):
-        return (client or self.c).post(f"{PL}{pk}/proof/", {"proof": text}, format="json")
+    def proof(self, pk, text=PROOF, client=None, photo=True):
+        data = {"proof": text}
+        if photo is not False:
+            data["photo"] = SimpleUploadedFile("proof.jpg", photo if isinstance(photo, bytes) else _tiny_jpeg(), content_type="image/jpeg")
+        return (client or self.c).post(f"{PL}{pk}/proof/", data, format="multipart")
 
     def decide(self, contribution_id, action="approve"):
         return self.admin.post(f"{QUEUE}{contribution_id}/{action}/")
@@ -129,6 +141,7 @@ class ProofTests(Base):
         self.assertEqual((c.kind, c.source, c.status, c.pillar, c.title, c.member), ("campaign", "pledge", "PENDING", "Environment", "7-day no single-use plastic", self.asha))
         row = self.admin.get(QUEUE).json()["results"][0]
         self.assertEqual((row["type"], row["title"], row["details"], row["submittedBy"]), ("photo", "7-day no single-use plastic", f"Proof: {PROOF}", "Asha Rout"))
+        self.assertTrue(row["proofPhoto"])
 
     def test_verified_is_the_fourth_step_and_it_counts_on_the_profile(self):
         self.proof(self.pledge["id"])
@@ -146,9 +159,19 @@ class ProofTests(Base):
         self.assertEqual(self.c.get("/api/v1/member/impact/").json()["pillarCounts"]["Environment"], 0)
 
     def test_the_proof_is_validated(self):
-        for bad in ("", "   ", "too short", "x" * 301, "<script>alert(1)</script> and more text", "Null\x00 byte in the proof text", None):
+        for bad in ("", "   ", "too short", "x" * 301, "<script>alert(1)</script> and more text", "Null\x00 byte in the proof text"):
             self.assertEqual(self.proof(self.pledge["id"], bad).status_code, 400, bad)
         self.assertEqual(self.proof(self.pledge["id"], "x" * 300).status_code, 200)  # the limit itself is allowed
+
+    def test_a_photo_is_required(self):
+        r = self.proof(self.pledge["id"], photo=False)
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(PledgeEntry.objects.get().proof_photo)
+
+    def test_the_photo_must_be_a_real_image(self):
+        r = self.proof(self.pledge["id"], photo=b"not actually a jpeg")
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Contribution.objects.exists())
 
     def test_only_once(self):
         self.proof(self.pledge["id"])

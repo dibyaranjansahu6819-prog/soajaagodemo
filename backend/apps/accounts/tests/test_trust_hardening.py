@@ -259,6 +259,7 @@ class IsTrustedChecksTheChainTests(TrustBase):
         for i in range(length):
             member = add_member(20 + i)
             self.assertEqual(self.vouch(voucher, member).status_code, 201)
+            self.verify(member)  # clears the bar to vouch for the next link; only self.founder is founding
             members.append(member)
             voucher = member
         return members

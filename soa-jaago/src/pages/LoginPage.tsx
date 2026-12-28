@@ -9,7 +9,8 @@ import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import AuroraBackground from '../components/ui/AuroraBackground';
 import { signInWithGoogle, useSession } from '../member/memberAuth';
 import { errorMessage } from '../lib/api';
-import { useStats } from '../lib/publicData';
+import { useStats, statText, type SiteStats } from '../lib/publicData';
+import { NOT_UPDATED } from '../lib/demoContent';
 import './LoginPage.css';
 
 const WHO = [
@@ -26,8 +27,9 @@ const HERO_PHOTO = '/images/helix/SaveClip.App_621644391_18119353207581621_54277
 export default function LoginPage() {
   const navigate = useNavigate();
   const session = useSession();
-  const { data: stats } = useStats();
-  const n = (v: number) => (v > 0 ? `${v.toLocaleString('en-IN')}+` : '—');
+  const { data: stats, empty: noStats } = useStats();
+  const n = (key: keyof SiteStats, sample = false) =>
+    statText(stats, noStats, key, { sample, fmt: (v) => (v > 0 ? `${v.toLocaleString('en-IN')}+` : '—') });
   const [captchaToken, setCaptchaToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -81,15 +83,15 @@ export default function LoginPage() {
           </figure>
           <dl className="lp-stats">
             <div>
-              <dt>{n(stats.activeVolunteers)}</dt>
+              <dt className={n('activeVolunteers', true) === NOT_UPDATED ? 'is-blank' : undefined}>{n('activeVolunteers', true)}</dt>
               <dd>Active volunteers</dd>
             </div>
             <div>
-              <dt>{n(stats.treesPlanted)}</dt>
+              <dt className={n('treesPlanted') === NOT_UPDATED ? 'is-blank' : undefined}>{n('treesPlanted')}</dt>
               <dd>Trees planted</dd>
             </div>
             <div>
-              <dt>{n(stats.missionsCompleted)}</dt>
+              <dt className={n('missionsCompleted') === NOT_UPDATED ? 'is-blank' : undefined}>{n('missionsCompleted')}</dt>
               <dd>Missions completed</dd>
             </div>
           </dl>
@@ -97,7 +99,7 @@ export default function LoginPage() {
       </aside>
 
       {/* ===== Form panel ===== */}
-      <AuroraBackground className="lp-form" role="main">
+      <AuroraBackground className="lp-form aurora-bg--vivid" role="main">
         <div className="lp-card">
           <Link to="/" className="lp-back">
             <ArrowLeft size={15} /> Back to home

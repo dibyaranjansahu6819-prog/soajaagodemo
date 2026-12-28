@@ -1,7 +1,7 @@
 // Main admin panels, connected to the API (admin/*, verification, moderation, posters, SOS…).
 // Every list is read from the server and every action is a real write; the server audits it. Styling reuses the
 // admin dashboard's classes (md-subview, ad-table, btn …).
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import { RefreshCw, Search, ShieldAlert, Upload } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
@@ -75,13 +75,38 @@ interface MissionRow {
   volunteersTotal: number | null;
 }
 
+interface MissionSquad {
+  missionId: number;
+  claimedCount: number;
+  waitlistedCount: number;
+  members: { name: string; email: string; jaagoId: string; role: string; status: 'CLAIMED' | 'WAITLISTED'; joinedAt: string }[];
+}
+
 export function MissionsPanel({ notify }: { notify: Notify }) {
   const { data, loading, error, reload } = useAdminData(() => aGet('admin/missions/', { pageSize: 100 }));
   const act = useDo(notify, reload);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: '', pillar: 'Education', location: 'Bhubaneswar', startDate: '', endDate: '', volunteersTotal: 50 });
   const [photo, setPhoto] = useState<File | null>(null);
+  const [squad, setSquad] = useState<MissionSquad | null>(null);
+  const [squadLoading, setSquadLoading] = useState<number | null>(null);
   const list = rows<MissionRow>(data);
+
+  const toggleSquad = async (missionId: number) => {
+    if (squad?.missionId === missionId) {
+      setSquad(null);
+      return;
+    }
+    setSquadLoading(missionId);
+    setSquad(null);
+    try {
+      setSquad(await aGet<MissionSquad>(`admin/missions/${missionId}/squad/`));
+    } catch (e) {
+      notify(errorMessage(e));
+    } finally {
+      setSquadLoading(null);
+    }
+  };
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,7 +144,8 @@ export function MissionsPanel({ notify }: { notify: Notify }) {
           </thead>
           <tbody>
             {list.map((m) => (
-              <tr key={m.id}>
+              <Fragment key={m.id}>
+              <tr>
                 <td>
                   <strong>{m.title}</strong>
                 </td>
@@ -134,6 +160,9 @@ export function MissionsPanel({ notify }: { notify: Notify }) {
                   <span className={`badge badge-${m.status === 'Ongoing' ? 'live' : 'completed'}`}>{m.status}</span>
                 </td>
                 <td className="ad-actions">
+                  <button className="btn btn-outline btn-sm" onClick={() => void toggleSquad(m.id)} disabled={squadLoading === m.id}>
+                    {squadLoading === m.id ? 'Loading…' : squad?.missionId === m.id ? 'Hide squad' : 'View squad'}
+                  </button>
                   <button className="btn btn-secondary btn-sm" onClick={() => act(() => aPatch(`admin/missions/${m.id}/`, { status: m.status === 'Ongoing' ? 'Completed' : 'Ongoing' }), 'Status changed.')}>
                     {m.status === 'Ongoing' ? 'Mark completed' : 'Reopen'}
                   </button>
@@ -145,6 +174,32 @@ export function MissionsPanel({ notify }: { notify: Notify }) {
                   </button>
                 </td>
               </tr>
+              {squad?.missionId === m.id && (
+                <tr>
+                  <td colSpan={6}>
+                    <div style={{ padding: '8px 4px' }}>
+                      <strong>Squad: {squad.claimedCount} joined · {squad.waitlistedCount} waitlisted</strong>
+                      {squad.members.length === 0 ? (
+                        <p style={{ color: '#64748b', margin: '8px 0 0' }}>No one has joined this mission yet.</p>
+                      ) : (
+                        <table className="ad-table" style={{ marginTop: 10 }}>
+                          <thead><tr><th>Member</th><th>JAAGO ID</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
+                          <tbody>{squad.members.map((member) => (
+                            <tr key={`${member.email}-${member.status}`}>
+                              <td><strong>{member.name}</strong><p style={{ fontSize: 11, color: '#64748b' }}>{member.email}</p></td>
+                              <td>{member.jaagoId || '—'}</td>
+                              <td>{member.role}</td>
+                              <td>{member.status === 'CLAIMED' ? 'Joined' : 'Waitlisted'}</td>
+                              <td>{fmtDate(member.joinedAt)}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
             {!loading && list.length === 0 && <Empty cols={6} text="No missions yet — create the first one." />}
           </tbody>

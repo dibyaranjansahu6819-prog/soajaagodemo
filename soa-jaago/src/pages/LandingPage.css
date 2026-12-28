@@ -5,7 +5,8 @@
   width: 100%;
   min-height: 100vh;
   background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
-  overflow-x: hidden;
+  /* clip, not hidden: `hidden` makes this a scroll container, which broke the sticky navbar on the home page */
+  overflow-x: clip;
 }
 
 /* Global Fixed GradientWaves Background (Active in all non-hero whitespace across the entire page) */
@@ -43,17 +44,19 @@
 .jaago-animated-word {
   display: inline-block;
   transform-origin: 50% 100%;
-  will-change: transform, opacity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jaago-animated-word {
-    transform: none !important;
-    opacity: 1 !important;
-    will-change: auto;
-  }
 }
 
 /* The wave background is added after the page is idle (lazyClient whenIdle): fade it in */
 .landing-waves-fixed > * { animation: landingWavesIn 0.9s ease-out both; }
 @keyframes landingWavesIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ═══ Scroll calm (lib/scrollCalm.ts): while the hero shrinks or grows back, its always-running CSS loops
+   (aurora drift, live-badge pulse, caret, arrow nudge) and the SOS strip hold still, so the scale gets every frame.
+   They carry on from the same spot when scrolling stops. The hero is its own compositor layer throughout. ═══ */
+.landing-page .hero-section { will-change: transform; }
+html.is-scroll-calm .hero-section *,
+html.is-scroll-calm .hero-section *::before,
+html.is-scroll-calm .hero-section *::after,
+html.is-scroll-calm .jaago-sos-bending-marquee * {
+  animation-play-state: paused !important;
+}

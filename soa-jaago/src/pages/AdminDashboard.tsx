@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Home, Rocket, Calendar, Users, CheckSquare, AlertTriangle, Gift, FileWarning,
-  ClipboardList, Trophy, BarChart3, Settings, UserCog, ShieldCheck, Clapperboard, Megaphone, Images, BookOpen, MapPinned, Hash, UsersRound, X,
+  ClipboardList, Trophy, BarChart3, Settings, UserCog, ShieldCheck, Clapperboard, Megaphone, Images, BookOpen, MapPinned, Hash, UsersRound, X, History,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AdminShell from '../admin/AdminShell';
@@ -13,6 +13,7 @@ import LearningContentManager from '../admin/LearningContentManager';
 import MapManager from '../admin/MapManager';
 import StatsManager from '../admin/StatsManager';
 import TeamManager from '../admin/TeamManager';
+import MilestonesManager from '../admin/MilestonesManager';
 import VideoLibraryManager from '../admin/VideoLibraryManager';
 import TrustManager from '../admin/TrustManager';
 import {
@@ -115,6 +116,7 @@ export default function AdminDashboard() {
         { key: 'videos', label: 'Video library', icon: Clapperboard, hint: 'youtube explore more videos' },
         { key: 'hall-of-fame', label: 'Honour wall', icon: Trophy, hint: 'hall of fame legends' },
         { key: 'team', label: 'Our team', icon: UsersRound, hint: 'meet our team our story about page people designation photo' },
+        { key: 'journey', label: 'Our Journey (timeline)', icon: History, hint: 'milestones our story about page history timeline' },
       ],
     },
     {
@@ -165,6 +167,7 @@ export default function AdminDashboard() {
         {activeKey === 'map' && <MapManager notify={notify} />}
         {activeKey === 'stats' && <StatsManager notify={notify} />}
         {activeKey === 'team' && <TeamManager notify={notify} />}
+        {activeKey === 'journey' && <MilestonesManager notify={notify} />}
         {activeKey === 'learning' && <LearningContentManager notify={notify} />}
         {activeKey === 'gallery' && <GalleryPanel notify={notify} />}
         {activeKey === 'videos' && <VideoLibraryManager />}

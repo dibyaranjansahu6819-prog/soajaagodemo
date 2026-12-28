@@ -107,8 +107,11 @@ def make_code():
 def private_storage():
     """Object storage if the project has configured it; otherwise a folder that is NOT under
     MEDIA_ROOT and never served by URL. Downloads always go through an authenticated view."""
+    from django.core.files.storage import storages
+    if "private" in settings.STORAGES:
+        return storages["private"]
     if not isinstance(default_storage, FileSystemStorage):
-        return default_storage
+        raise RuntimeError("Private storage must be configured for certificates.")
     root = getattr(settings, "CERTIFICATE_STORAGE_ROOT", settings.BASE_DIR / "private_media")
     return FileSystemStorage(location=root)
 

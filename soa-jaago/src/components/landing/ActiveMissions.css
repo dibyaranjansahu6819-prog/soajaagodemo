@@ -82,3 +82,85 @@
 .missions-sec__tilt[data-tilting='true'] .missions-sec__glare { opacity: 1; }
 .missions-sec__tilt .travel-card:hover,
 .missions-sec__tilt .travel-card:focus-within { transform: translateY(-4px); }
+
+/* Staging the focus: the hovered / focused mission grows slightly; the others keep their full look. */
+.missions-sec__grid > * { scale: 1; transition: scale 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.missions-sec__grid > *:hover,
+.missions-sec__grid > *:focus-within { scale: 1.04; z-index: 2; position: relative; }
+.missions-sec__blank { min-height: 100%; }
+
+/* ═══ Heading in the landing pattern (matches Community Spotlight / JAAGO in Action / Hall of Fame) ═══ */
+.missions-sec .missions-sec__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+.missions-sec__head-main { min-width: 0; }
+.missions-sec__eyebrow {
+  display: inline-block;
+  margin-bottom: 9px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #edf2ff var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #2459c7 var(--lm-ink), var(--dk-ink-lift));
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+}
+.missions-sec__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+.missions-sec .missions-sec__head .section-title {
+  margin: 0;
+  color: color-mix(in srgb, #0f172a var(--lm), var(--dk-text));
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.1;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.missions-sec__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #ecfdf5 var(--lm), rgb(16 185 129 / 0.14));
+  color: color-mix(in srgb, #047857 var(--lm-ink), #6ee7b7);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.missions-sec__live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgb(16 185 129 / 0.2);
+}
+.missions-sec .missions-sec__head .section-subtitle {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, #475569 var(--lm-ink), var(--dk-ink-soft, #94a3b8));
+  font-size: 15px;
+  line-height: 1.55;
+}
+.missions-sec .missions-sec__view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 6px 0;
+  color: color-mix(in srgb, #2459c7 var(--lm-ink), var(--dk-ink-lift));
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: gap 0.2s ease;
+}
+.missions-sec .missions-sec__view-all:hover { gap: 12px; }
+@media (max-width: 768px) {
+  .missions-sec .missions-sec__head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .missions-sec__title-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+}

@@ -55,33 +55,16 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 export default function CTAFooter() {
   const { data: stats } = useStats();
   const activeVolunteers = stats.activeVolunteers;
-  // Eased scroll to the top: quick start, gentle landing, ~0.6–1.2 s depending on distance.
+  // Back to top: jump straight there (no long animated scroll that can stutter past the heavy sections).
+  // The hero is already rendered and everything below the fold loads lazily, so the jump is instant.
   const toTop = () => {
-    const start = window.scrollY;
-    if (start <= 0) return;
-    const duration = Math.min(1200, Math.max(600, start / 6));
     const html = document.documentElement;
-    const prevBehavior = html.style.scrollBehavior;
+    const prev = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
-    const t0 = performance.now();
-    const ease = (t: number) => 1 - Math.pow(1 - t, 4);
-    const cancel = () => {
-      done = true;
-    };
-    let done = false;
-    window.addEventListener('wheel', cancel, { once: true, passive: true });
-    window.addEventListener('touchstart', cancel, { once: true, passive: true });
-    const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / duration);
-      if (!done) window.scrollTo(0, Math.round(start * (1 - ease(t))));
-      if (t < 1 && !done) requestAnimationFrame(step);
-      else {
-        html.style.scrollBehavior = prevBehavior;
-        window.removeEventListener('wheel', cancel);
-        window.removeEventListener('touchstart', cancel);
-      }
-    };
-    requestAnimationFrame(step);
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = prev;
+    // hand keyboard focus back to the top of the page
+    document.querySelector<HTMLElement>('.public-navbar-header a')?.focus({ preventScroll: true });
   };
 
   return (
@@ -90,7 +73,7 @@ export default function CTAFooter() {
       <section className="cta-banner">
         <div className="container cta-banner__inner">
           <h2>Join <span>{activeVolunteers > 0 ? `${activeVolunteers.toLocaleString('en-IN')}+` : 'our'}</span> JAAGO volunteers and make a real difference in people's lives.</h2>
-          <GoldButton to="/login" icon={<ArrowRight size={17} />}>Join JAAGO now</GoldButton>
+          <GoldButton to="/login" className="gold-btn--join" icon={<ArrowRight size={17} />}>Join JAAGO now</GoldButton>
         </div>
       </section>
 
@@ -160,7 +143,7 @@ export default function CTAFooter() {
           </div>
 
           <div className="jf-totop-wrap">
-            <GoldButton onClick={toTop} icon={<ArrowUp size={17} />}>
+            <GoldButton onClick={toTop} className="gold-btn--top" icon={<ArrowUp size={17} />}>
               Back to top
             </GoldButton>
           </div>

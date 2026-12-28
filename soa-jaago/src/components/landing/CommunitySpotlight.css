@@ -358,3 +358,6 @@ html.dark .jaago-community-spotlight {
   --jaago-shade: rgba(2, 6, 16, 0.8);
 }
 html.dark .jv-spot-cta { border-top-color: #3b4762; }
+
+/* demo mode: the two empty spotlight slots take the card size */
+.jv-spot-not-updated { min-height: 360px; }

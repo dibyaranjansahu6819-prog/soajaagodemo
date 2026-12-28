@@ -484,6 +484,7 @@ html.dark .impact-map-frame .leaflet-popup-content-wrapper, html.dark .impact-ma
 
 /* Placeholder while the map (Leaflet) loads — same footprint as the map + pillar panel */
 .impact-map-placeholder {
+  position: relative;
   min-height: 520px;
   border: 1px solid color-mix(in srgb, #e4eaf2 var(--lm), var(--dk-line));
   border-radius: 22px;
@@ -491,4 +492,144 @@ html.dark .impact-map-frame .leaflet-popup-content-wrapper, html.dark .impact-ma
 }
 @media (max-width: 900px) {
   .impact-map-placeholder { min-height: 420px; }
+}
+
+/* ═══ v3: Explore by theme — calm premium list (replaces the v2 3D tilt) ═══
+   Each pillar: colour swatch, name, count and a thin bar showing its share of all initiatives.
+   Hover: a soft spotlight in the pillar's colour follows the pointer (--pointer-x/y from ImpactMap)
+   and the row lifts slightly. Active: tinted row, accent bar on the left, glowing swatch. */
+.pillar-panel {
+  position: relative;
+  border: 1px solid color-mix(in srgb, #e6ecf5 var(--lm), var(--dk-line));
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, #eef4ff var(--lm), rgba(37, 99, 235, 0.08)), transparent 60%),
+    color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -24px rgba(15, 23, 42, 0.28);
+}
+.pillar-filters-list { gap: 6px; }
+.pillar-filter {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 11px;
+  row-gap: 7px;
+  min-height: 48px;
+  padding: 10px 12px 11px 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #edf1f7 var(--lm), var(--dk-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  box-shadow: none;
+  transform: none;
+  text-align: left;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+/* pointer spotlight in the pillar's colour */
+.pillar-filter::before {
+  display: block;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(180px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), color-mix(in srgb, var(--pillar-color) 14%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+/* accent bar on the left (grows in when active) */
+.pillar-filter::after {
+  display: block;
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--pillar-color);
+  transform: scaleY(0);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.pillar-filter:hover,
+.pillar-filter:focus-visible,
+.pillar-filter[data-pointer-active='true'] {
+  border-color: color-mix(in srgb, var(--pillar-color) 35%, color-mix(in srgb, #e6ecf5 var(--lm), var(--dk-line)));
+  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--pillar-color) 70%, transparent);
+}
+.pillar-filter:hover::before,
+.pillar-filter[data-pointer-active='true']::before { opacity: 1; }
+.pillar-filter:focus-visible { outline: 2px solid var(--pillar-color); outline-offset: 2px; }
+.pillar-filter.is-active {
+  border-color: color-mix(in srgb, var(--pillar-color) 55%, transparent);
+  background: color-mix(in srgb, var(--pillar-color) 8%, color-mix(in srgb, #ffffff var(--lm), var(--dk-surface)));
+  box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--pillar-color) 80%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--pillar-color) 25%, transparent);
+}
+.pillar-filter.is-active::after { transform: scaleY(1); }
+/* swatch */
+.pillar-filter .pillar-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--pillar-color);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 14%, transparent);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.pillar-filter.is-active .pillar-dot {
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pillar-color) 22%, transparent), 0 0 14px color-mix(in srgb, var(--pillar-color) 70%, transparent);
+}
+.pillar-filters-list .pillar-filter .pillar-filter__label {
+  overflow: hidden;
+  color: color-mix(in srgb, #1e293b var(--lm), var(--dk-text));
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pillar-filter small {
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f1f5f9 var(--lm), var(--dk-well));
+  color: color-mix(in srgb, #475569 var(--lm), var(--dk-text-2));
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.pillar-filter.is-active small { background: var(--pillar-color); color: #fff; }
+/* share of all initiatives */
+.pillar-share {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, #eef2f7 var(--lm), var(--dk-well));
+  overflow: hidden;
+}
+.pillar-share::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--share, 0%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pillar-color) 55%, transparent), var(--pillar-color));
+  transform-origin: left;
+  animation: pillarShareIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes pillarShareIn { from { transform: scaleX(0); } }
+.pillar-panel-footnote p { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .pillar-filter,
+  .pillar-filter::after,
+  .pillar-filter .pillar-dot { transition-duration: 0.01s; }
+  .pillar-share::after { animation: none; }
+  .pillar-filter:hover,
+  .pillar-filter[data-pointer-active='true'] { transform: none; }
 }

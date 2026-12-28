@@ -53,6 +53,9 @@ class Event(TimeStamped):
     action_route = models.CharField(max_length=200, blank=True)
     volunteers_current = models.PositiveIntegerField(null=True, blank=True)
     volunteers_total = models.PositiveIntegerField(null=True, blank=True)
+    # Optional custom registration questions, set by a poster request's local admin and
+    # copied over on approval. Empty list = plain one-click registration, unchanged.
+    reg_fields = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-date", "-start_time"]

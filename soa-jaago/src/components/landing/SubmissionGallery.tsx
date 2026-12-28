@@ -8,7 +8,7 @@ import './SubmissionGallery.css';
 // The 3D dome (~500 elements, pointer + rotation loops) is far below the fold: it is built only
 // when the section nears the viewport. The section, heading and #gallery anchor are always there,
 // and the frame keeps its height, so nothing shifts.
-const DomeGallery = lazyClient(() => import('../ui/DomeGallery'), { whenVisible: true });
+const DomeGallery = lazyClient(() => import('../ui/DomeGallery'), { whenVisible: true, loader: true, placeholderClassName: 'sg-dome-placeholder' });
 
 export default function SubmissionGallery() {
   const { data: GALLERY_ITEMS } = useGallery();
@@ -46,7 +46,9 @@ export default function SubmissionGallery() {
           maxVerticalRotationDeg={8}
           dragSensitivity={20}
           dragDampening={0.8}
-          segments={34}
+          // phones: fewer, larger tiles (about a third of the elements), so the dome spins smoothly on a phone GPU.
+          // DomeGallery renders only in the browser, so window is available whenever this prop is used.
+          segments={typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 20 : 34}
           grayscale={false}
           overlayBlurColor="transparent"
           imageBorderRadius="14px"

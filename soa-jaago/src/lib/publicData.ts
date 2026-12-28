@@ -3,9 +3,12 @@
 // `{ data, loading, error }`; lists default to [] so components render empty states instead of crashing.
 import { publicGet, rowsOf, mediaUrl, type Page } from './api';
 import { useApi, type ApiState } from './useApi';
-import type { EventItem, Mission, SOSAlert, Legend } from '../data/mockData';
+import { GLOBAL_STATS, type EventItem, type Mission, type SOSAlert, type Legend } from '../data/mockData';
 import type { JaagoVideo } from '../data/videoLibrary';
 import type { PillarDef, InitiativeItem } from '../data/initiatives';
+import {
+  SHOW_DEMO_WHEN_EMPTY, DEMO_SOS, NOT_UPDATED, demoMissions, demoGallery, demoLegends, demoPledges, demoPillars, demoInitiatives, demoGrowth,
+} from './demoContent';
 
 export interface ListState<T> {
   data: T[];
@@ -14,8 +17,12 @@ export interface ListState<T> {
   reload: () => void;
 }
 
-function list<T>(s: ApiState<T[] | Page<T>>, map?: (row: T) => T): ListState<T> {
+function list<T>(s: ApiState<T[] | Page<T>>, map?: (row: T) => T, demo?: () => T[]): ListState<T> {
   const rows = rowsOf(s.data);
+  // Empty once loaded (or the API is unreachable): show the sample + "Not Updated" boxes instead of a blank section.
+  if (demo && SHOW_DEMO_WHEN_EMPTY && !s.loading && rows.length === 0) {
+    return { data: demo(), loading: false, error: s.error, reload: s.reload };
+  }
   return { data: map ? rows.map(map) : rows, loading: s.loading, error: s.error, reload: s.reload };
 }
 
@@ -28,10 +35,18 @@ const withAvatar = <T extends { avatar?: string }>(r: T): T => ({ ...r, avatar: 
 export const useEvents = () =>
   list(useApi<Page<EventItem>>('public/events', () => publicGet('public/events/', { pageSize: 100 })), withImage);
 
-export const useMissions = () => list(useApi<Mission[]>('public/missions', () => publicGet('public/missions/')), withImage);
+export const useMissions = () => list(useApi<Mission[]>('public/missions', () => publicGet('public/missions/')), withImage, demoMissions);
 
-export const useSOS = () =>
-  useApi<SOSAlert>('public/sos', () => publicGet('public/sos/'));
+const SHOW_DEMO_SOS = false;
+
+export function useSOS(): ApiState<SOSAlert> & { demo: boolean } {
+  const s = useApi<SOSAlert>('public/sos', () => publicGet('public/sos/'));
+  const live = Boolean(s.data?.active && s.data.message?.trim());
+  // No live SOS: the strip shows its ACTIVITIES version (SOSMarquee.tsx). The sample alert stays available as
+  // DEMO_SOS but is no longer shown, so visitors never see an emergency that isn't real.
+  if (SHOW_DEMO_SOS && SHOW_DEMO_WHEN_EMPTY && !s.loading && !live) return { ...s, data: DEMO_SOS, demo: true };
+  return { ...s, demo: false };
+}
 
 export interface SiteStats {
   peopleReached: number;
@@ -56,9 +71,24 @@ export const EMPTY_STATS: SiteStats = {
   villagesCovered: 0, pledgesTaken: 0,
 };
 
-export function useStats(): { data: SiteStats; loading: boolean } {
+export function useStats(): { data: SiteStats; loading: boolean; empty: boolean } {
   const s = useApi<Record<string, number>>('public/stats', () => publicGet('public/stats/'));
-  return { data: { ...EMPTY_STATS, ...(s.data ?? {}) }, loading: s.loading };
+  const data = { ...EMPTY_STATS, ...(s.data ?? {}) };
+  // No figure saved yet (every number 0): components show one sample figure and "Not Updated" for the rest.
+  const empty = SHOW_DEMO_WHEN_EMPTY && !s.loading && Object.values(data).every((v) => !v);
+  return { data, loading: s.loading, empty };
+}
+
+/**
+ * One figure as display text. With no figures saved yet (`empty`), the figure marked `sample` shows the demo
+ * number and every other one reads "Not Updated", so nothing shows a bare 0.
+ */
+export function statText(
+  st: SiteStats, empty: boolean, key: keyof SiteStats, opts: { sample?: boolean; fmt?: (n: number) => string } = {},
+): string {
+  const fmt = opts.fmt ?? ((n: number) => n.toLocaleString('en-IN'));
+  if (!empty) return fmt(st[key]);
+  return opts.sample ? fmt((GLOBAL_STATS as Record<string, number>)[key as string] ?? 0) : NOT_UPDATED;
 }
 
 export interface GalleryPhoto {
@@ -75,7 +105,7 @@ export interface GalleryPhoto {
 }
 
 export const useGallery = () =>
-  list(useApi<Page<GalleryPhoto>>('public/gallery', () => publicGet('public/gallery/', { pageSize: 100 })), withImage);
+  list(useApi<Page<GalleryPhoto>>('public/gallery', () => publicGet('public/gallery/', { pageSize: 100 })), withImage, demoGallery);
 
 /** A person in "Meet Our Team" (About page). `group` is the group name the admin typed; `photo` is '' when none was uploaded. */
 export interface TeamPerson {
@@ -95,7 +125,7 @@ export interface PublicLegend extends Legend {
   cohort?: string;
 }
 export const useLegends = (year?: string) =>
-  list(useApi<PublicLegend[]>(`public/legends:${year ?? ''}`, () => publicGet('public/legends/', { year })), withAvatar);
+  list(useApi<PublicLegend[]>(`public/legends:${year ?? ''}`, () => publicGet('public/legends/', { year })), withAvatar, demoLegends);
 
 export interface PublicPledge {
   id: string;
@@ -111,10 +141,11 @@ export interface PublicPledge {
   likes: number;
 }
 export const usePledges = (reloadKey = 0) =>
-  list(useApi<PublicPledge[]>(`public/pledges:${reloadKey}`, () => publicGet('public/pledges/')), withAvatar);
+  list(useApi<PublicPledge[]>(`public/pledges:${reloadKey}`, () => publicGet('public/pledges/')), withAvatar, demoPledges);
 
-export const usePillars = () => list(useApi<PillarDef[]>('public/pillars', () => publicGet('public/pillars/')));
-export const useInitiatives = () => list(useApi<InitiativeItem[]>('public/initiatives', () => publicGet('public/initiatives/')));
+export const usePillars = () => list(useApi<PillarDef[]>('public/pillars', () => publicGet('public/pillars/')), undefined, demoPillars);
+export const useInitiatives = () =>
+  list(useApi<InitiativeItem[]>('public/initiatives', () => publicGet('public/initiatives/')), undefined, demoInitiatives);
 
 export interface MapMarker {
   id?: string;
@@ -133,7 +164,7 @@ export interface GrowthPoint {
   activeVolunteers: number;
   missions: number;
 }
-export const useGrowth = () => list(useApi<GrowthPoint[]>('public/growth', () => publicGet('public/growth/')));
+export const useGrowth = () => list(useApi<GrowthPoint[]>('public/growth', () => publicGet('public/growth/')), undefined, demoGrowth);
 
 export interface SiteSection<T = unknown> {
   data: T;

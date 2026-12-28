@@ -37,6 +37,30 @@ history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever 
 
 > ⚠️ Always work in `D:\SA jaago\SOA_JAAGOO\soa-jaago` (run `npm` commands there).
 
+### Install, run and build
+
+Requirements: Node.js 20.9 or newer (Next.js 16) and npm.
+
+```bash
+cd soa-jaago
+npm install
+npm run dev          # member site (Next.js) → http://localhost:5173
+npm run dev:admin    # admin portal (Vite)    → http://localhost:5174
+npm run typecheck    # TypeScript: Next config + the strict src/ config
+npm run lint         # oxlint
+npm run build        # member site → out/ (static HTML for every public page)
+npm start            # serve out/ like Cloudflare Pages → http://localhost:4173
+npm run build:admin  # admin portal → dist-admin/
+```
+
+**Deploy (Cloudflare Pages):**
+
+- Member site: build command `npm run build`, output folder `soa-jaago/out`. It's fully static, with no server runtime; `public/_redirects` is copied into `out/`.
+- Admin portal: deploy `dist-admin` as its own project (§13).
+- If the site later needs request-time rendering (Supabase data, ISR, CSP nonces), remove `output: 'export'` and deploy with a runtime. See `docs/ARCHITECTURE.md`.
+
+The old Vite SPA build is still available as `npm run dev:spa` / `npm run build:spa` (→ `dist/`), for comparison or rollback.
+
 ---
 
 ## 2. Stack
@@ -60,8 +84,7 @@ history — e.g. `git show b35b187:helix-gallery-kit/README.md` — if you ever 
 
 ```
 src/
-├── main.tsx                      ← ThemeProvider (next-themes) → App
-├── App.tsx                       ← router (see §4) + AppProvider
+├── main.tsx · App.tsx            ← legacy Vite SPA entry + react-router routes (npm run dev:spa); the Next routes are in ../app/
 ├── context/AppContext.tsx        ← language, events, demo auth/role state
 ├── data/
 │   ├── mockData.ts               ← members, events, missions, legends, pledges, map markers, stats…
@@ -96,19 +119,23 @@ src/
 
 ## 4. Routes (`App.tsx`)
 
-| Path | Page | Who |
-|---|---|---|
-| `/` , `/donate` | `LandingPage` | public |
-| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public |
-| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/year or area | new member |
-| `/dashboard/*` | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member |
-| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — |
-| `/events`, `/missions`, `/events/:id` | `EventsPage`, `EventDetailPage` | public |
-| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public |
-| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public |
-| `/about` | `AboutPage` — **Our Story** (editorial) | public |
-| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public |
-| `/legends` | `LegendsPage` | public |
+| Path | Page | Who | Rendering |
+|---|---|---|---|
+| `/` , `/donate` | `LandingPage` | public | SSG (`/donate` canonical → `/`) |
+| `/login` | `LoginPage` — **members only** (students · locals · volunteers): human check → Continue with Google | public | client, noindex |
+| `/onboarding` | `OnboardingPage` — first sign-in only: member type, age, profession, mobile, college/branch/semester or area | new member | client, noindex |
+| `/dashboard` (`?tab=learn`, `community`, `impact`, `profile`) | `MemberDashboard` — Home · Learn & Act · Community · My Impact · Profile (member card + QR) | member | client, noindex |
+| `/admin/*`, `/local-admin/*`, `/faculty/*` | redirect to `/` (`public/_redirects`) — admins use the **separate admin portal** (§13); faculty/org dashboard removed | — | — |
+| `/events`, `/missions` | `EventsPage` (`?filter=live`, `upcoming`, `past`) | public | SSG (`/missions` canonical → `/events`) |
+| `/events/:id` | `EventDetailPage` | public | SSG, one page per event (`generateStaticParams`) |
+| `/community` | `CommunityPage` (Jaago Voices) — supports `?post=<id>` deep links | public | SSG |
+| `/gallery` | `GalleryPage` — full Submission Gallery, event-wise | public | SSG |
+| `/about` | `AboutPage` — **Our Story** (editorial) | public | SSG |
+| `/why-jaago` | `WhyJaagoPage` — **Why JAAGO?** (cinematic) | public | SSG |
+| `/legends` · `/videos` | `LegendsPage` · `VideosPage` | public | SSG |
+| `/sitemap.xml` · `/robots.txt` | `app/sitemap.ts` · `app/robots.ts` | — | static |
+
+Responsive behaviour is automatic: `app/layout.tsx` sets the viewport (`width=device-width`) and the CSS media queries do the rest.
 
 **Admin portal routes** (`src/admin/AdminApp.tsx`, port 5174): `/login` → `AdminLogin`; `/admin/*` → `AdminDashboard` (main admin only); `/local-admin/*` → `LocalAdminDashboard` (local admins only). Each is guarded by the admin session.
 
@@ -419,6 +446,87 @@ The admin portal stays light.
 ---
 
 ## Changelog
+
+### 2026-12-11 — sign-in page: restore full-bleed field photo panel
+- `pages/LoginPage.tsx` / `.css`: restored the full-bleed dark field photo left panel (`public/images/helix/SaveClip.App_621644391_18119353207581621_5427761722700010897_n.webp`) with the orange eyebrow pill, white/orange gradient headline, orange-accented Bhagavad Gita motto card, and three translucent stats boxes (`statText()` showing `Not Updated` when empty), paired with the vivid aurora right panel (`aurora-bg--vivid`).
+
+### 2026-12-10 — sign-in page: left panel matches the card
+- `pages/LoginPage.tsx` / `.css`: the left panel no longer uses a full-bleed dark photo with an orange shade. It now uses the sign-in card's light style: pale blue/lavender/peach tints, navy headline with a brand-blue gradient on "lasting change.", a white glass quote card and the field photo in its own rounded 24px card with the three stats as white glass chips on it. Works in dark theme through the `--lm` tokens; on mobile the quote hides and the photo is 260px tall.
+
+### 2026-12-10 — main's frontend polish merged into the backend-connected site, demo stand-ins, motion pass
+- **Merged GitHub `main`'s last three frontend commits** (NavSearch, ImpactMap panel, hero/SOS glow, Why JAAGO reveals, device preview removed) into this backend-connected branch. `app/providers.tsx` keeps the page-view counter and drops the "Demo Mode" banner.
+- **Demo stand-ins for an empty backend** (`src/lib/demoContent.ts`, switch: `SHOW_DEMO_WHEN_EMPTY`): any public list that comes back empty shows one sample item (three photos in the gallery dome) and then white **Not Updated** boxes (`components/ui/NotUpdatedBox`). This covers missions, gallery, legends, pledges and growth. JAAGO in Action keeps its full sample map (six pillars, ten initiatives). Headline figures with nothing saved show one sample number, and the rest read "Not Updated" (`statText()` in `publicData.ts`). With no live SOS, the strip shows a labelled *sample* SOS. Real data replaces all of this automatically; nothing is sent to the server.
+- **Premium navbar:** a floating rounded rectangle (16 px corners) in a blue-white glass finish. The Events view bar now docks under it as a matching glass bar and hides completely.
+- **Shrinking hero** (`LandingPage.tsx`): GSAP ScrollTrigger, scrub 0.5 s, 100 % → 93 % (97 % on phones) with 24 px corners. Only transform and radius animate. `.landing-page` uses `overflow-x: clip` so the navbar stays sticky on the home page.
+- **Smooth hero shrink:** `src/lib/scrollCalm.ts` pauses the live effects (ShaderWaves and ElectricBorder WebGL loops, the hero's CSS loops and the SOS strip) while the reader scrolls through the hero, up or down; they carry on from the same spot ~350 ms after scrolling stops. The hero is its own compositor layer.
+- **Reveals:** `lib/reveal.ts` starts a reveal when the element reaches ~80 % of the screen height; each block rises 28 px and settles from 98.5 % scale with an expo-out ease (opacity 0.7 s, movement 0.95 s), blocks entering together 90 ms apart, heading words 55 ms apart from their own clip; blocks the page never scrolls that far are revealed once the reader reaches the bottom.
+- **Active Missions heading** now follows the landing pattern: "GET INVOLVED" eyebrow chip, 26–38 px title with an "Open for volunteers" chip, subtitle and a bold view-all link.
+- **Gallery photo viewer:** the dome's enlarged view is now a compact card (460 px, 340 px on phones): the photo shown whole on a dark mat, a white caption panel with category, title and a 3-line description, a round close button and a gentle rise-in.
+- **Phones:** `src/lib/mobileSwipe.ts` + `styles/mobileSwipe.css` turn the landing card grids (live impact, six pillars, What is JAAGO, Community Spotlight, Active Missions, honour wall) into native scroll-snap swipe rows below 640 px: one card with the next peeking in, a fast flick goes as far as the flick, dots underneath; a row's cards reveal together. Also on phones: the JAAGO in Action tabs stay as compact tabs (no second hamburger), the map no longer captures one-finger scrolling (pinch or + / − to zoom), mission cards lay out in normal flow (no text over the progress bar), the dome uses 20 columns instead of 34 and the hero aurora a lighter blur.
+- **Sign-in page:** the real field photo is replaced by a flat editorial illustration (`public/images/illustrations/jaago-hands.svg`: cupped hands holding a globe with Odisha pinned, a student reading, a sapling, a blood-donation heart, a volunteer with a donation box and a lit diya), with an "Awaken · Act · Uplift" chip and the three numbers as the card's footer instead of boxes over the picture.
+- **SOS strip without an SOS:** same black band, red tag and sparks, white text and blue link as an alert, tagged ACTIVITIES with what is live / up next (or a standing invitation) and "Join now →". The sample SOS is no longer shown (`SHOW_DEMO_SOS = false` in `lib/publicData.ts`).
+- **Final refinements (2026-12-10).** Performance first: landing and Why JAAGO reveals now run through `lib/reveal.ts` (one IntersectionObserver, a MutationObserver for late content, CSS transitions on opacity/transform in `styles/reveal.css`, so they run on the compositor and cannot stutter while data loads; hiding is instant, classes are removed when done). Why JAAGO's hero words start at once without a blur filter. The landing wave shader is capped at ~1.1 MP and 45 fps on desktop. Slow loads show the JAAGO loading symbol (`components/ui/LazyLoader`; `lazyClient(..., { loader: true })` for the map and dome gallery) and slow page changes a top bar (`RouteProgress`). Buttons squash and stretch on press (`lib/windup.ts`; join buttons keep the wind-up); Join now / Back to top have their own hovers. Demo mode: JAAGO in Action has one sample location, so five pillar cards read Not Updated; Community Spotlight has one sample discussion; the donor box puts a large QR on the left with the four tick tiles beside it. Events' closing band is compact with the landing's gold Join button. Dashboard: the header profile icon and the no-photo profile card take the member's semester-badge colour (`BadgeAvatar`), "Game leaderboard" is now "Activity leaderboard", the daily quiz shows an empty quiz screen when nothing is published, Memory Match uses drawn scenes (`public/images/memory/`), and the Field Library / Skill Bites show one sample (blood donation / first aid) plus Not Updated slots (`member/learningDemo.ts`).
+- **Navbar, split layout** (`components/ui/ExpandingNavBar`, adapted from a shadcn "bottom-nav-bar" without Tailwind; the classes are plain CSS): the JAAGO logo stands on its own at the left (a glass chip appears once you scroll), the links are an icon pill in the middle (the current page and any hovered link open their label with a spring; search sits after a divider), and Events stands on its own at the right beside language, theme and Login. Phones keep the drawer. The SOS strip's text is a fixed 24 px on desktop (20 px on tablets).
+- **Hero background** (`components/ui/HeroAurora`): a soft aurora mesh of three large, very blurred blobs (pale blue, lavender, a hint of warm peach) drifting over 20–30 s. It is pure CSS, and only transform animates. The floor gallery's edges now fade with a mask, so the seam lines are gone.
+- **Snapping charts** (`src/lib/snapCore.ts`, `snap.tsx`, `src/styles/snap.css`): growth chart, impact-map share bars, dashboard meters / semester goal and the game leaderboard grow on ease-out-back (0.6 s, 50 ms stagger). Their numbers count up in step (`SnapNumber`).
+- **Wind-up on main actions** (`src/lib/windup.ts`): Join now / Register / Claim spot / Join waitlist / Explore the drive (or `data-windup`) press in to 0.97, then release through 1.03. Enter and Space do the same; the click itself is never delayed.
+- **Focus staging:** the hovered or focused live-impact card (and mission card) grows slightly; the others are not faded.
+- **Reveals** on the landing page are slower and smoother (1.5 s blocks, 1.2 s word rise). **Back to top** jumps straight up.
+- **Events page:** cards that arrive from the API after the first render now reveal (they used to stay invisible).
+- **Aurora lights** (vivid variant of `AuroraBackground`) behind sign-in and the "How are you joining?" onboarding step.
+- The new motion follows the landing page's existing decision and is not gated by `prefers-reduced-motion`.
+
+### 2026-11-23
+- Removed the temporary dev-only device preview tab.
+- **Why JAAGO:**
+  - The hero text no longer flashes before animating in (it starts hidden; CSS fallback after 2.5 s).
+  - Scroll triggers re-measure after photos and fonts load, so reveals fire at the right place whether you open the page directly or from the navbar.
+  - Scroll-linked effects (parallax, word light-up, steps line) are smoothed.
+
+### 2026-11-20
+- **Next.js:** the member site moved from a Vite SPA to Next.js 16 App Router with a static export.
+  - Public pages are pre-rendered HTML with per-page titles, descriptions, Open Graph tags, a sitemap and robots.txt.
+  - The dashboard, login and onboarding are client-only.
+  - The admin portal stays on Vite.
+  - Details: `docs/ARCHITECTURE.md` and `docs/MIGRATION_REPORT.md`.
+- **Performance:**
+  - Per-route code splitting (the old single 1 MB bundle is gone).
+  - Self-hosted fonts via next/font; the unused Bodoni Moda was dropped.
+  - Leaflet loads only near the map.
+  - The hero image is prioritised and below-the-fold images are lazy.
+  - Measurements: `docs/PERFORMANCE_REPORT.md`.
+- **Mobile:** fixed sideways scrolling on Jaago Voices, dashboard Home, the dashboard header on tablets, Events, Our Story and the navbar at 320–768 px. Also:
+  - 44 px touch targets;
+  - an accessible phone menu (`aria-expanded`, Escape, focus return);
+  - the demo badge no longer covers the bottom tab bar.
+  - Details: `docs/RESPONSIVE_AUDIT.md`.
+- **Dev-only device preview switcher:** added for testing, then removed on 2026-11-23 (use the browser's own device toolbar, F12 → Ctrl+Shift+M).
+- **Why JAAGO:** reveals play calmer under reduced motion (they still play, per §11).
+- **Home page start-up:**
+  - Parallel shader compile for ShaderWaves and ElectricBorder; lighter WebGL on phones.
+  - The wave background, hero photo wall and dome gallery load after idle or when near.
+  - Mobile Lighthouse TBT went from 3.9 s to about 0.5 s.
+
+### 2026-11-18
+- **Jaago Voices:**
+  - JAAGO Spaces removed (§7.4b).
+  - All dialogs now render on `<body>`, centred with equal space above and below.
+- **Member dashboard:**
+  - Letter-swap navbar; the same effect in Get involved and on the landing navbar.
+  - Welcome card tilts.
+  - The mandala is a light-orange Magic Bento card with its heading outside.
+  - Mission cards show a photo, the title and one button, and enlarge on hover with the full briefing.
+  - My Impact figures are plain text, and rewards are framed certificates.
+- **Events page:** live and upcoming sample dates are now relative to today.
+- **Landing:** the original pill navbar is back (no letter swap there).
+- **Disclaimer:** it shows every time a member opens Community in the dashboard, with unticked boxes.
+- **Admin portal:**
+  - New **Trust & vouch chain** screen; **Voices report queue** renamed and explained.
+  - The members table shows semester badges, events and Voices access, with no points.
+  - Attendance scans record verified activities instead of points.
+  - The honour wall drops the score rule.
+  - Toasts replace browser alerts.
+- **JAAGO score removal finished:** no score, points or score leaderboard is left on the member site or in the admin portal (§12.1, §13.1). Game points exist only inside the Learn & Act game leaderboard (§12.3).
 
 ### 2026-11-17
 - **Jaago Voices:**

@@ -73,6 +73,13 @@ def queue_json(c: Contribution) -> dict:
         "submittedBy": c.member.name, "memberId": c.member.jaago_id, "submittedOn": c.created_at.isoformat(),
         "date": c.occurred_on.isoformat(), "hours": float(c.hours), "pillar": c.pillar or None, "status": c.status,
     }
+    if c.source == S.PLEDGE:
+        e = getattr(c, "pledge_entry", None)
+        if e is not None and e.proof_photo:
+            try:
+                out["proofPhoto"] = e.proof_photo.url
+            except ValueError:
+                pass
     if c.status != ST.PENDING:
         out["reviewedOn"] = c.verified_at.isoformat() if c.verified_at else None
         out["reviewNote"] = c.review_note

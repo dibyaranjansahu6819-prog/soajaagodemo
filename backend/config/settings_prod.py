@@ -52,6 +52,11 @@ if len(_qr_key) < 32 or _qr_key == SECRET_KEY or _qr_key.lower().startswith("cha
         "QR_SECRET_KEY must be set to its own long random value of 32 or more characters (not SECRET_KEY, not a placeholder)."
     )
 
+_door_key = env("ADMIN_DOOR_KEY")
+if _door_key and (len(_door_key) < 32 or _door_key == SECRET_KEY or _door_key.lower().startswith("change-me")):
+    raise ImproperlyConfigured(
+        "ADMIN_DOOR_KEY must be empty, or its own long random value of 32 or more characters (not SECRET_KEY, not a placeholder)."
+    )
 # --------------------------------------------------------------------------- HTTPS + cookies
 SECURE_SSL_REDIRECT = True
 # Load-balancer / container probes call the health endpoint over plain HTTP; do not redirect them.
@@ -83,6 +88,25 @@ STORAGES = {
             "file_overwrite": False,
             "object_parameters": {"CacheControl": "public, max-age=31536000"},
         },
+    },
+}
+
+_private_bucket = env_required("AWS_PRIVATE_STORAGE_BUCKET_NAME")
+if _private_bucket == env_required("AWS_STORAGE_BUCKET_NAME"):
+    raise ImproperlyConfigured("Private uploads require a separate private storage bucket.")
+STORAGES["private"] = {
+    "BACKEND": "storages.backends.s3.S3Storage",
+    "OPTIONS": {
+        "bucket_name": _private_bucket,
+        "access_key": env_required("AWS_ACCESS_KEY_ID"),
+        "secret_key": env_required("AWS_SECRET_ACCESS_KEY"),
+        "endpoint_url": env("AWS_S3_ENDPOINT_URL") or None,
+        "region_name": env("AWS_S3_REGION_NAME") or None,
+        "custom_domain": None,
+        "default_acl": None,
+        "querystring_auth": True,
+        "querystring_expire": 300,
+        "file_overwrite": False,
     },
 }
 

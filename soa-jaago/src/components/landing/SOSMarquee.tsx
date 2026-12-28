@@ -11,8 +11,8 @@ import './SOSMarquee.css';
 /**
  * The bending ribbon below the navbar.
  *  • SOS active → red emergency alert (admin → JAAGO SOS Control).
- *  • No SOS (most weeks) → the same ribbon stays alive as a calm "JAAGO NOW" ticker
- *    with what is live / coming up, so the strip never disappears or goes stale.
+ *  • No SOS (most weeks) → the same ribbon in the same colours, tagged "ACTIVITIES": what is live / coming up
+ *    (or a standing invitation) and "Join now", so the strip never disappears or goes stale.
  */
 export default function SOSMarquee() {
   const { data: events } = useEvents();
@@ -57,34 +57,38 @@ export default function SOSMarquee() {
       </>
     );
   } else {
+    // No SOS: the very same strip (black band, red tag and sparks, white text, blue link), announcing activities
+    // instead of an emergency: what is live or coming up, or a standing invitation, and "Join now".
     const live = events.filter((e) => e.status === 'LIVE');
     const next = events.filter((e) => e.status === 'UPCOMING').slice(0, 3);
     const items = [
-      ...live.map((e) => ({ id: e.id, kind: 'Live now', text: `${e.title} · ${e.venue}` })),
-      ...next.map((e) => ({ id: e.id, kind: 'Up next', text: `${e.title} · ${e.date}` })),
+      ...live.map((e) => ({ id: e.id, text: `Live now: ${e.title} · ${e.venue}` })),
+      ...next.map((e) => ({ id: e.id, text: `Up next: ${e.title} · ${e.date}` })),
     ];
-    label = items.length ? `JAAGO now: ${items.map((i) => `${i.kind} — ${i.text}`).join('; ')}. Open events.` : 'Awaken. Act. Uplift. Join a JAAGO mission.';
-    textLength = items.reduce((n, i) => n + i.text.length + 12, 24);
+    const title = 'Volunteer with JAAGO: blood drives, teaching and clean-ups across Bhubaneswar';
+    label = items.length
+      ? `JAAGO activities: ${items.map((i) => i.text).join('; ')}. Join now.`
+      : `JAAGO activities: ${title}. Join now.`;
+    textLength = items.length ? items.reduce((n, i) => n + i.text.length + 6, 24) : title.length + 24;
     announcement = (
       <>
-        <span className="jaago-sos-bending-marquee__tag">JAAGO NOW</span>
-        <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✦</span>
+        <span className="jaago-sos-bending-marquee__tag">ACTIVITIES</span>
+        <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
         {items.length ? (
           items.map((i) => (
             <Fragment key={i.id}>
-              <span className="jaago-sos-bending-marquee__kind">{i.kind}</span>
               <span className="jaago-sos-bending-marquee__phrase">{i.text}</span>
-              <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✦</span>
+              <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
             </Fragment>
           ))
         ) : (
           <>
-            <span className="jaago-sos-bending-marquee__phrase">Awaken. Act. Uplift.</span>
-            <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✦</span>
+            <span className="jaago-sos-bending-marquee__phrase">{title}</span>
+            <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
           </>
         )}
-        <span className="jaago-sos-bending-marquee__action">{items.length ? 'See all events →' : 'Join a mission →'}</span>
-        <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✦</span>
+        <span className="jaago-sos-bending-marquee__action">Join now →</span>
+        <span className="jaago-sos-bending-marquee__spark" aria-hidden="true">✳</span>
       </>
     );
   }
@@ -93,7 +97,7 @@ export default function SOSMarquee() {
   const marqueeStyle = { '--jaago-sos-duration': `${durationSec}s` } as CSSProperties;
 
   return (
-    <Link to="/events" onClick={respond} className={`jaago-sos-bending-marquee${isSOS ? '' : ' is-calm'}`} aria-label={label}>
+    <Link to="/events" onClick={respond} className={`jaago-sos-bending-marquee${isSOS ? '' : ' is-activities'}`} aria-label={label}>
       <svg className="jaago-sos-bending-marquee__ribbon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {/* Flat, steady centre; left and right ends slope in opposite directions. */}
         <path d="M 0 0 L 36 15 L 64 15 L 100 0 L 100 100 L 64 85 L 36 85 L 0 100 Z" fill="currentColor" />

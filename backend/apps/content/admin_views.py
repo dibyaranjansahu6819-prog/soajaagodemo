@@ -38,6 +38,7 @@ from .models import (
     Campaign, Event, GalleryItem, Legend, Mission, PlatformSetting, Pledge, SiteStat,
     SkillRequest, SOSAlert, SOSResponse, TeamMember, Video,
 )
+from apps.registrations.models import SquadClaim
 
 MAX_ROWS = 100
 
@@ -219,10 +220,45 @@ class EventViewSet(AdminCRUDViewSet):
 
 
 class MissionViewSet(AdminCRUDViewSet):
-    queryset = Mission.objects.all()
+    @staticmethod
+    def mission_queryset():
+        from django.db.models import Count, OuterRef, Subquery, Value, IntegerField
+        from django.db.models.functions import Coalesce
+
+        claims = SquadClaim.objects.filter(mission_id=OuterRef("pk"), status=SquadClaim.Status.CLAIMED)
+        counts = claims.order_by().values("mission_id").annotate(total=Count("pk")).values("total")
+        return Mission.objects.annotate(claimed_count=Coalesce(Subquery(counts), Value(0), output_field=IntegerField()))
+
+    def get_queryset(self):
+        return self.mission_queryset()
     serializer_class = ser.MissionAdminSerializer
     audit_name = "mission"
     public_endpoints = ("missions",)
+
+    @action(detail=True, methods=["get"], url_path="squad")
+    def squad(self, request, pk=None):
+        mission = self.get_object()
+        claims = SquadClaim.objects.filter(
+            mission=mission,
+            status__in=[SquadClaim.Status.CLAIMED, SquadClaim.Status.WAITLISTED],
+        ).select_related("member", "member__member_profile").order_by("status", "created_at", "id")
+        members = []
+        for claim in claims:
+            profile = getattr(claim.member, "member_profile", None)
+            members.append({
+                "name": profile.name if profile else claim.member.email,
+                "email": claim.member.email,
+                "jaagoId": profile.jaago_id if profile else "",
+                "role": claim.role,
+                "status": claim.status,
+                "joinedAt": claim.created_at,
+            })
+        return Response({
+            "missionId": mission.pk,
+            "claimedCount": sum(row["status"] == SquadClaim.Status.CLAIMED for row in members),
+            "waitlistedCount": sum(row["status"] == SquadClaim.Status.WAITLISTED for row in members),
+            "members": members,
+        })
 
 
 class SOSViewSet(AdminCRUDViewSet):

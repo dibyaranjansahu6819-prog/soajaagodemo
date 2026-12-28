@@ -5,6 +5,7 @@ import { useLearning } from '../learningStore';
 import { errorMessage } from '../../lib/api';
 import type { MemberProfile } from '../memberAuth';
 import MagicBento from '../../components/ui/MagicBento';
+import { SnapNumber } from '../../lib/snap';
 
 const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const ago = (ms: number) => {
@@ -23,7 +24,7 @@ const shortName = (n: string) => {
 };
 
 /**
- * Game leaderboard — a podium of the top 3 and where you stand, in the layout of Trophy's
+ * Activity leaderboard (was "Game leaderboard") — a podium of the top 3 and where you stand, in the layout of Trophy's
  * LeaderboardCard (title, date window, podium + rankings, run selector), built in plain CSS.
  * It shows the last fetched ranking; "Update" fetches a fresh one.
  */
@@ -56,7 +57,7 @@ export default function GameLeaderboard({ profile: _profile }: { profile: Member
             <Trophy size={18} />
           </span>
           <div>
-            <h2 id="gl-title">Game leaderboard</h2>
+            <h2 id="gl-title">Activity leaderboard</h2>
             <p>{error || 'Loading the ranking…'}</p>
           </div>
           {error && (
@@ -88,7 +89,7 @@ export default function GameLeaderboard({ profile: _profile }: { profile: Member
           <Trophy size={18} />
         </span>
         <div>
-          <h2 id="gl-title">Game leaderboard</h2>
+          <h2 id="gl-title">Activity leaderboard</h2>
           <p>
             {fmt(snap.fromDate)} – {fmt(snap.toDate)} · last fetched {new Date(snap.fetchedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} ({ago(Math.max(0, openedAt - snap.fetchedAt))})
           </p>
@@ -112,7 +113,7 @@ export default function GameLeaderboard({ profile: _profile }: { profile: Member
               <img src={r.avatar} alt="" loading="lazy" />
             </span>
             <strong>{r.isMe ? 'You' : shortName(r.userName)}</strong>
-            <small>{r.value} pts</small>
+            <small><SnapNumber value={r.value} delayMs={(r.rank - 1) * 50} /> pts</small>
             <span className="gl-step__block">{r.rank}</span>
           </div>
         ))}
@@ -127,7 +128,7 @@ export default function GameLeaderboard({ profile: _profile }: { profile: Member
               <strong>{r.isMe ? `${r.userName} (you)` : r.userName}</strong>
               <small>{r.byline}</small>
             </div>
-            <b>{r.value} pts</b>
+            <b><SnapNumber value={r.value} /> pts</b>
           </li>
         ))}
       </ol>

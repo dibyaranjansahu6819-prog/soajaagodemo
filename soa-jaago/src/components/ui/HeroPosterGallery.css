@@ -218,3 +218,11 @@ html.dark .hero-perspective-side-fades {
 /* Added after the page is idle (lazyClient whenIdle): fade in rather than pop */
 .hero-perspective-viewport { animation: heroWallIn 0.9s ease-out both; }
 @keyframes heroWallIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Edges: fade the corridor out with a transparency mask instead of painting an off-white overlay, so the left and
+   right bounds dissolve into whatever is behind the hero (no visible seam or line in either theme). */
+.hero-perspective-viewport {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 18%, #000 82%, rgba(0, 0, 0, 0.35) 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 18%, #000 82%, rgba(0, 0, 0, 0.35) 93%, transparent 100%);
+}
+.hero-perspective-side-fades { display: none; }

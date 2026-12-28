@@ -1,0 +1,80 @@
+/* HeroAurora: soft aurora mesh behind the hero (see HeroAurora.tsx). Only transform animates. */
+.hero-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  animation: heroAuroraIn 1.8s ease-out both;
+}
+.hero-aurora__blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+/* pale brand blue, upper right behind the poster stack */
+.hero-aurora__blob--blue {
+  width: 52vw;
+  height: 46vw;
+  max-width: 820px;
+  max-height: 720px;
+  top: -18%;
+  right: -8%;
+  background: radial-gradient(closest-side, rgba(147, 197, 253, 0.55), rgba(191, 219, 254, 0.25) 60%, transparent);
+  animation-name: heroAuroraBlue;
+  animation-duration: 26s;
+}
+/* lavender, drifting through the middle */
+.hero-aurora__blob--lavender {
+  width: 44vw;
+  height: 40vw;
+  max-width: 700px;
+  max-height: 620px;
+  top: 18%;
+  left: 28%;
+  background: radial-gradient(closest-side, rgba(196, 181, 253, 0.42), rgba(221, 214, 254, 0.2) 60%, transparent);
+  animation-name: heroAuroraLavender;
+  animation-duration: 30s;
+}
+/* a hint of warm peach, low behind the headline */
+.hero-aurora__blob--peach {
+  width: 40vw;
+  height: 34vw;
+  max-width: 640px;
+  max-height: 540px;
+  top: 6%;
+  left: -10%;
+  background: radial-gradient(closest-side, rgba(254, 215, 170, 0.45), rgba(255, 237, 213, 0.18) 60%, transparent);
+  animation-name: heroAuroraPeach;
+  animation-duration: 22s;
+}
+@keyframes heroAuroraBlue {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-9vw, 7vh, 0) scale(1.12); }
+}
+@keyframes heroAuroraLavender {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(10vw, -8vh, 0) scale(0.92); }
+}
+@keyframes heroAuroraPeach {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(8vw, 9vh, 0) scale(1.1); }
+}
+@keyframes heroAuroraIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* night theme: the same mesh, dimmer, so the navy stays deep */
+html.dark .hero-aurora { opacity: 0.45; }
+@media (max-width: 640px) {
+  /* phones: a lighter blur is just as soft at this size and much cheaper to draw */
+  .hero-aurora__blob { filter: blur(44px); }
+  .hero-aurora__blob--blue { width: 90vw; height: 80vw; }
+  .hero-aurora__blob--lavender { width: 80vw; height: 70vw; left: 10%; }
+  .hero-aurora__blob--peach { width: 75vw; height: 65vw; }
+}

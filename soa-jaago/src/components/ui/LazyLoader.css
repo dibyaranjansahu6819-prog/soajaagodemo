@@ -1,0 +1,33 @@
+.jaago-loader {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: jaagoLoaderIn 0.4s ease-out 0.35s forwards;
+  pointer-events: none;
+}
+.jaago-loader.is-inline { position: relative; inset: auto; margin: 0; }
+.jaago-loader__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(37, 99, 235, 0.14);
+  border-top-color: #2563eb;
+  border-right-color: #f97316;
+  animation: jaagoLoaderSpin 0.9s linear infinite;
+}
+.jaago-loader__logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 7px;
+  animation: jaagoLoaderBreath 1.4s ease-in-out infinite;
+}
+.jaago-loader__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes jaagoLoaderIn { to { opacity: 1; } }
+@keyframes jaagoLoaderSpin { to { transform: rotate(360deg); } }
+@keyframes jaagoLoaderBreath { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.06); } }

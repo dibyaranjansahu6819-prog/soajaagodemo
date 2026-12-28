@@ -1,3 +1,4 @@
+import { isScrollCalm, onScrollCalmChange } from "../../lib/scrollCalm"
 import { useEffect, useRef } from 'react';
 import { JAAGO_WAVE_COLORS } from './waveColors';
 
@@ -488,9 +489,16 @@ export default function ShaderWaves({
       // (upscaled by the browser) looks the same and costs a fraction of the GPU/CPU per frame.
       // They also animate at 30 fps there instead of 60.
       const compact = window.matchMedia("(max-width: 900px), (pointer: coarse)").matches
-      const pixelBudget = compact ? 600_000 : 2_000_000
-      const minFrameMs = compact ? 1000 / 30 - 2 : 0
+      // Desktop: the waves are soft gradients, so ~1.1 MP upscaled is indistinguishable from full resolution, and
+      // 45 fps is plenty for a slow drift. Both leave the GPU and main thread free, so scrolling stays smooth.
+      const pixelBudget = compact ? 600_000 : 1_100_000
+      const minFrameMs = compact ? 1000 / 30 - 2 : 1000 / 45 - 2
       let lastDraw = -Infinity
+      let pausedMs = 0
+      let calmSince = 0
+      const stopCalmWatch = onScrollCalmChange((calm) => {
+        if (!calm) requestRender()
+      })
 
       const resizeCanvas = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -592,6 +600,16 @@ export default function ShaderWaves({
       function render(now: number) {
         raf = 0
         if (disposed || !visible || !inView) return
+        // paused while the hero shrinks (lib/scrollCalm.ts); the clock stops too, so the waves resume where they were
+        if (isScrollCalm()) {
+          if (!calmSince) calmSince = now
+          return
+        }
+        if (calmSince) {
+          pausedMs += now - calmSince
+          calmSince = 0
+          lastNow = null
+        }
         if (now - lastDraw < minFrameMs) {
           requestRender()
           return
@@ -610,7 +628,7 @@ export default function ShaderWaves({
           uni.scene,
           width,
           height,
-          ((now - start) / 1000) * UNIFORMS.timeScale,
+          ((now - start - pausedMs) / 1000) * UNIFORMS.timeScale,
           UNIFORMS.colorCount,
         )
         gl.uniform4f(
@@ -641,6 +659,7 @@ export default function ShaderWaves({
         cancelAnimationFrame(raf)
         resizeObserver.disconnect()
         intersectionObserver.disconnect()
+        stopCalmWatch()
         document.removeEventListener("visibilitychange", onVisibilityChange)
         window.removeEventListener("resize", updateLayout)
         if (UNIFORMS.cursorEnabled) {

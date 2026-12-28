@@ -1,0 +1,73 @@
+/* Mobile swipe rows (lib/mobileSwipe.ts). Native scroll-snap: follows the finger 1:1, a fast flick goes fast and far,
+   and it settles on the nearest card. Full-bleed row: one card centred with a sliver of the next on each side. */
+@media (max-width: 640px) {
+  .m-swipe {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    grid-template-columns: none !important;
+    grid-auto-rows: auto !important;
+    align-items: stretch;
+    gap: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-inline: calc(50% - 50vw) !important;
+    padding: 10px 9vw 16px !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 9vw;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+    perspective: none !important;
+  }
+  .m-swipe::-webkit-scrollbar { display: none; }
+  .m-swipe > * {
+    flex: 0 0 82vw !important;
+    width: 82vw !important;
+    max-width: none !important;
+    min-width: 0;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    scroll-snap-align: center;
+    scroll-snap-stop: normal;
+    /* no hover lift or tilt while swiping on touch */
+    scale: 1 !important;
+    transform: none;
+    /* the desktop 3D tilt layers (translateZ children) are flattened in a scrolling row */
+    transform-style: flat !important;
+  }
+  .m-swipe > * [class*='__frame'],
+  .m-swipe > * [class*='__meta'] { transform: none !important; }
+  /* reveals inside a row: fade only, so nothing slides against the swipe */
+  .m-swipe > .rv { transform: none !important; }
+
+  /* a row inside a framed panel (the honour wall) stays inside the panel, with the next card peeking in */
+  .hof-honour-wall .m-swipe {
+    margin-inline: 0 !important;
+    padding-inline: 4px !important;
+    scroll-padding-inline: 4px;
+  }
+  .hof-honour-wall .m-swipe > * { flex-basis: 86% !important; width: 86% !important; }
+
+  .m-swipe-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 2px 0 6px;
+  }
+  .m-swipe-dots[hidden] { display: none; }
+  .m-swipe-dots > button {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.35);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+  }
+  .m-swipe-dots > button.is-active { width: 20px; background: #2563eb; }
+  html.dark .m-swipe-dots > button { background: rgba(148, 163, 184, 0.35); }
+  html.dark .m-swipe-dots > button.is-active { background: #60a5fa; }
+}

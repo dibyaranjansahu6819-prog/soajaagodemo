@@ -34,6 +34,7 @@ export interface DomeGalleryProps {
   enlargeTransitionMs?: number;
   segments?: number;
   dragDampening?: number;
+  /** @deprecated the viewer is now a compact card sized by CSS; kept so existing callers still type-check */
   openedImageWidth?: string;
   openedImageHeight?: string;
   imageBorderRadius?: string;
@@ -93,8 +94,6 @@ export default function DomeGallery({
   enlargeTransitionMs = 300,
   segments = 35,
   dragDampening = 0.8,
-  openedImageWidth = '400px',
-  openedImageHeight = '400px',
   imageBorderRadius = '30px',
   openedImageBorderRadius = '30px',
   grayscale = true,
@@ -441,13 +440,16 @@ export default function DomeGallery({
       {selected && (
         <div className="viewer" role="dialog" aria-modal="true" aria-label={selected.title || selected.alt}>
           <button className="scrim" type="button" aria-label="Close enlarged image" onClick={() => setSelected(null)} />
-          <div className="frame" style={{ width: openedImageWidth, height: openedImageHeight }}>
+          {/* a compact photo card: the picture (shown whole) above a white caption panel */}
+          <div className="frame dome-viewer-card">
             <div className="enlarge">
-              <img loading="lazy" decoding="async" src={selected.src} alt={selected.alt} />
-              <button type="button" className="dome-viewer-close" onClick={() => setSelected(null)} aria-label="Close">
-                ×
+              <div className="dome-viewer-media">
+                <img decoding="async" src={selected.src} alt={selected.alt} />
+              </div>
+              <button type="button" className="dome-viewer-close" onClick={() => setSelected(null)} aria-label="Close" data-no-squash>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
               </button>
-              {(selected.title || selected.description) && (
+              {(selected.title || selected.description || selected.category) && (
                 <div className="dome-viewer-caption">
                   {selected.category && <span className="dome-viewer-category">{selected.category}</span>}
                   {selected.title && <strong>{selected.title}</strong>}

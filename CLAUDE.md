@@ -74,7 +74,7 @@ Per feature the files follow one shape: `models.py` → rules in a service modul
 
 ## Trust and the disclaimer (Person 1 owns the records)
 
-`TrustRecord` and `DisclaimerAcceptance` are append-only and belong to Person 1 (`accounts/trust.py`, `disclaimer.py`); vouching, the founding seed and the disclaimer endpoints are theirs (`member/vouch/`, `admin/trust/founding/`, `member/trust/`, `member/disclaimer/`). Voices reads them. A main admin's choice is trusted at once; a vouched member is *pending* until 2 QR-verified activities (Person 3's rule, worked out live). Revocation is Person 3's, kept in `community.TrustRevocation` beside the records (revoked members cannot post, reply or vouch; it does not cascade). Open decision: under Person 1's rule a trust record is enough to vouch, so a *pending* member can vouch for others.
+`TrustRecord` and `DisclaimerAcceptance` are append-only and belong to Person 1 (`accounts/trust.py`, `disclaimer.py`); vouching, the founding seed and the disclaimer endpoints are theirs (`member/vouch/`, `admin/trust/founding/`, `member/trust/`, `member/disclaimer/`). Voices reads them. A main admin's choice is trusted at once; a vouched member is *pending* until 2 QR-verified activities (Person 3's rule, worked out live). Revocation is Person 3's, kept in `community.TrustRevocation` beside the records (revoked members cannot post, reply or vouch; it does not cascade). `vouch()` requires the voucher to pass `community.trust.is_trusted()` (founding, or 2 QR-verified activities), so a *pending* member cannot vouch for others — resolved; it used to only check that the voucher had any trust record at all.
 
 ## Migrations: current policy (temporary)
 

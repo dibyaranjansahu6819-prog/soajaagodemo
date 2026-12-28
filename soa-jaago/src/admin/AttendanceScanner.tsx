@@ -161,21 +161,34 @@ export default function AttendanceScanner({ eventName, eventId, capacity, onChan
         </div>
         {camMsg && <p className="ap-muted">{camMsg}</p>}
 
-        <form className="ap-manual" onSubmit={manual} style={{ flexWrap: 'wrap' }}>
-          <Keyboard size={16} />
-          <input value={manualId} onChange={(e) => setManualId(e.target.value)} placeholder="JAAGO ID, e.g. JG-2026-4821" aria-label="JAAGO ID" />
-          {override ? (
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. phone battery died" aria-label="Reason for manual check-in" />
-          ) : (
-            <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="6-digit code on the card" aria-label="Code on the member's card" style={{ maxWidth: 190 }} />
-          )}
-          <button className="btn btn-primary" disabled={!manualId.trim() || (override ? reason.trim().length < 3 : code.replace(/\D/g, '').length !== 6)}>
-            Check in
-          </button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setOverride((o) => !o)}>
-            {override ? 'Use the card code instead' : 'Phone dead? Manual override'}
-          </button>
-        </form>
+        <div className={`ap-manual-block ${!camOn ? 'is-emphasized' : ''}`}>
+          <h4>
+            <Keyboard size={16} /> {camOn ? 'Or type it in' : 'Camera not working? Type it in instead'}
+          </h4>
+          <form className="ap-manual" onSubmit={manual}>
+            <label>
+              <span>JAAGO ID</span>
+              <input value={manualId} onChange={(e) => setManualId(e.target.value)} placeholder="e.g. JG-2026-4821" aria-label="JAAGO ID" />
+            </label>
+            {override ? (
+              <label>
+                <span>Reason</span>
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. phone battery died" aria-label="Reason for manual check-in" />
+              </label>
+            ) : (
+              <label>
+                <span>Code on the card</span>
+                <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="6-digit code" aria-label="Code on the member's card" />
+              </label>
+            )}
+            <button className="btn btn-primary" disabled={!manualId.trim() || (override ? reason.trim().length < 3 : code.replace(/\D/g, '').length !== 6)}>
+              Check in
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setOverride((o) => !o)}>
+              {override ? 'Use the card code instead' : 'Phone dead? Manual override'}
+            </button>
+          </form>
+        </div>
 
         {last && (
           <div className={`ap-result ${last.ok ? 'is-ok' : 'is-bad'}`} role="status">

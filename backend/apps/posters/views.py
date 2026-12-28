@@ -187,6 +187,7 @@ class PosterApproveView(PosterDecisionView):
             title=poster.headline, description=poster.description, status=Event.Status.UPCOMING,
             image=poster.image.name, date=poster.date, start_time=poster.time, venue=poster.venue,
             contact=poster.contact, category="Event", action_label=poster.button_label,
+            reg_fields=poster.reg_fields,
         )
         poster.status = PosterRequest.Status.APPROVED
 

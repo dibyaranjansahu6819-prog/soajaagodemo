@@ -1,3 +1,4 @@
+import { isScrollCalm, onScrollCalmChange } from '../../lib/scrollCalm';
 import React, { useEffect, useRef, useState } from 'react';
 import './ElectricBorder.css';
 
@@ -633,6 +634,11 @@ export default function ElectricBorder({
       };
 
       const frame = (now: number) => {
+        // paused while the hero shrinks (lib/scrollCalm.ts); the calm listener below wakes it again
+        if (isScrollCalm()) {
+          raf = 0;
+          return;
+        }
         raf = 0;
         if (lost) return;
         const s = settingsRef.current;
@@ -719,6 +725,9 @@ export default function ElectricBorder({
         resize();
         wake();
       };
+      const stopCalmWatch = onScrollCalmChange((calm) => {
+        if (!calm) wake();
+      });
 
       const locate = (event: PointerEvent) => {
         const rect = container.getBoundingClientRect();
@@ -790,6 +799,7 @@ export default function ElectricBorder({
 
       return () => {
         cancelAnimationFrame(raf);
+        stopCalmWatch();
         wakeRef.current = null;
         resizeObserver.disconnect();
         intersection.disconnect();

@@ -156,6 +156,8 @@ def request_code(email: str, request=None) -> None:
         return
     code = _issue(user)
     log_action(None, "auth.admin_code_sent", user, request=request)  # never the code
+    if settings.DEBUG and settings.ADMIN_PRINT_LOGIN_CODES:
+        print(f"[admin sign-in] One-time code: {pretty_code(code)}", flush=True)
     if not _mail_code(user, code):
         log_action(None, "auth.admin_code_email_failed", user, request=request)
 

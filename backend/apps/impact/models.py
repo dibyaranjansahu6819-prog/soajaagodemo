@@ -4,9 +4,13 @@ There is NO JAAGO score and no points any more. A member's profile shows what wa
 verified: events attended (QR-scanned by the organiser), hours, donations, skill work.
 Clients can never write `status`, `verified_by` or `source`; only server code does.
 """
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+
+from config.storage import proof_storage
 
 
 class Pillar(models.TextChoices):
@@ -133,6 +137,11 @@ class Donation(models.Model):
 
 # ============================================================================ pledge challenges and skill offers (3.11)
 
+def pledge_proof_photo_upload_path(instance, filename):
+    """A random name under media/pledge_proofs/, never the member's own filename."""
+    return f"pledge_proofs/{uuid.uuid4().hex}.jpg"
+
+
 class PledgeEntry(models.Model):
     """A member took a pledge challenge: "do it on your own time and send simple proof" (Learn & Act, Pledges).
 
@@ -147,6 +156,7 @@ class PledgeEntry(models.Model):
     taken_at = models.DateTimeField(auto_now_add=True)
     due_at = models.DateTimeField()
     proof_text = models.CharField(max_length=300, blank=True)
+    proof_photo = models.ImageField(upload_to=pledge_proof_photo_upload_path, storage=proof_storage, blank=True, max_length=255)
     proof_sent_at = models.DateTimeField(null=True, blank=True)
     contribution = models.OneToOneField(Contribution, null=True, blank=True, on_delete=models.SET_NULL, related_name="pledge_entry")
 

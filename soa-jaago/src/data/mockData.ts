@@ -38,6 +38,14 @@ export interface Member {
   pillarScores: Record<string, number>;
 }
 
+/** One custom registration question a local admin added on "New poster update". */
+export interface RegField {
+  label: string;
+  type: 'text' | 'number' | 'choice' | 'email' | 'phone';
+  required: boolean;
+  choices?: string[];
+}
+
 export interface EventItem {
   id: string;
   title: string;
@@ -53,6 +61,8 @@ export interface EventItem {
   actionLabel: string;
   actionRoute: string;
   volunteers?: { current: number; total: number };
+  /** Custom registration questions; empty/absent means plain one-click registration. */
+  regFields?: RegField[];
 }
 
 export interface Mission {

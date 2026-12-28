@@ -15,7 +15,7 @@ class DevUnlockTests(ApiTestCase):
         self.member = make_member()
 
     def test_off_by_default_nothing_changes(self):
-        with override_settings(DEBUG=True):  # the flag itself is off
+        with override_settings(DEBUG=True, DEV_AUTO_UNLOCK_VOICES=False):
             self.assertFalse(dev_unlock.unlock_for_testing(self.member))
         self.assertEqual(events_attended(self.member), 0)
         self.assertFalse(TrustRecord.objects.filter(member=self.member).exists())

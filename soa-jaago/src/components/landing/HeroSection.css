@@ -382,3 +382,27 @@ html.dark .hero-section {
 }
 /* the curiosity line's white halo is for light posters — on night navy use a soft dark halo */
 html.dark .hero-curiosity { text-shadow: 0 1px 2px rgba(2, 6, 16, 0.9), 0 0 14px rgba(2, 6, 16, 0.85); }
+
+/* Soft bluish glow fading up from the bottom of the hero (both looks), matching the SOS band's neon */
+.hero-section::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(59, 130, 246, 0.16), rgba(99, 102, 241, 0.06) 50%, transparent);
+}
+html.dark .hero-section::after {
+  background: linear-gradient(to top, rgba(96, 165, 250, 0.16), rgba(129, 140, 248, 0.06) 50%, transparent);
+}
+
+/* Shrinking hero (LandingPage.tsx): scale from the upper middle so the gap opens evenly at the sides and
+   bottom; the soft shadow appears only once the corners round. */
+.hero-section {
+  transform-origin: 50% 30%;
+  backface-visibility: hidden;
+  box-shadow: 0 30px 60px -40px rgba(30, 64, 175, 0.45);
+}

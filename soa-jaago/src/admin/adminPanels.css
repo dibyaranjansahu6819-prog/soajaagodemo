@@ -46,8 +46,14 @@
 .ap-viewfinder .bl { bottom: 18%; left: 26%; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
 .ap-viewfinder .br { bottom: 18%; right: 26%; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
 .ap-muted { margin: 0; font-size: 12.5px; color: #64748b; }
-.ap-manual { display: flex; align-items: center; gap: 10px; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 4px 4px 4px 12px; color: #94a3b8; }
-.ap-manual input { flex: 1; border: 0 !important; box-shadow: none !important; padding: 8px 0 !important; min-width: 0; }
+.ap-manual-block { border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; background: #f8fafc; }
+.ap-manual-block h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: #334155; }
+.ap-manual-block.is-emphasized { border-color: #f59e0b; background: #fffbeb; }
+.ap-manual-block.is-emphasized h4 { color: #b45309; }
+.ap-manual { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.ap-manual label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: #64748b; flex: 1 1 160px; min-width: 140px; }
+.ap-manual input { border: 1.5px solid #e2e8f0 !important; border-radius: 9px; padding: 9px 10px !important; font-size: 14px; background: #fff; }
+.ap-manual-block.is-emphasized input { border-color: #fcd34d !important; }
 .ap-result { display: flex; align-items: center; gap: 8px; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; }
 .ap-result.is-ok { background: #ecfdf5; color: #047857; }
 .ap-result.is-bad { background: #fef2f2; color: #b91c1c; }
@@ -85,3 +91,12 @@
 .tm-chain li:not(:last-child)::after { content: '→'; margin-left: 6px; color: #94a3b8; }
 .tm-chain li.is-root { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
 @media (max-width: 1000px) { .ap-grid { grid-template-columns: 1fr; } .ap-stats { grid-template-columns: 1fr; } }
+
+/* ═══ Our Journey (timeline) ═══ */
+.mm-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mm-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #edf0f5; border-radius: 12px; }
+.mm-row-top { display: flex; align-items: center; gap: 8px; }
+.mm-num { min-width: 20px; color: #64748b; }
+.mm-year { max-width: 120px; flex: 0 0 auto; }
+.mm-title { flex: 1; min-width: 0; }
+.mm-text { width: 100%; resize: vertical; font: inherit; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; }

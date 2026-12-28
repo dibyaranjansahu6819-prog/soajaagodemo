@@ -21,9 +21,12 @@ RUN useradd --create-home --uid 10001 app \
     && chown -R app:app /app
 
 COPY --chown=app:app . .
+RUN chmod +x docker-entrypoint.sh
 
 USER app
 EXPOSE 8000
 
 # Production servers set DJANGO_SETTINGS_MODULE=config.settings_prod (wsgi.py's default).
-CMD ["gunicorn", "config.wsgi:application", "-c", "gunicorn.conf.py"]
+# The entrypoint runs migrations (and ensures the main admin exists) on every start, for hosts
+# that give no shell to run them by hand (for example Render's free plan).
+CMD ["./docker-entrypoint.sh"]

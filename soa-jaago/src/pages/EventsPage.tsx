@@ -12,6 +12,7 @@ import SlideButton from '../components/ui/SlideButton';
 import { applyTilt, resetTilt } from '../lib/tilt';
 import { useEvents } from '../lib/publicData';
 import type { EventItem } from '../data/mockData';
+import GoldButton from '../components/ui/GoldButton';
 import './EventsPage.css';
 
 // three.js is heavy — load the 3D logo separately so the page renders first
@@ -145,8 +146,20 @@ function useReveal(dep: unknown) {
         }),
       { rootMargin: '0px 0px -8% 0px' }
     );
-    root.querySelectorAll('.ev5-reveal:not(.is-in)').forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const watch = () => root.querySelectorAll('.ev5-reveal:not(.is-in)').forEach((el) => io.observe(el));
+    watch();
+    // events arrive from the API after the first render: observe cards that appear later too (otherwise they
+    // stayed invisible), re-scanning at most once per frame
+    let queued = 0;
+    const mo = new MutationObserver(() => {
+      if (!queued) queued = requestAnimationFrame(() => { queued = 0; watch(); });
+    });
+    mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+      cancelAnimationFrame(queued);
+    };
   }, [dep]);
   return ref;
 }
@@ -365,7 +378,7 @@ export default function EventsPage() {
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      const stuck = (toolbarRef.current?.getBoundingClientRect().top ?? 999) <= 70;
+      const stuck = (toolbarRef.current?.getBoundingClientRect().top ?? 999) <= 84; // docked under the floating navbar
       if (!stuck || y < last - 4) setBarHidden(false);
       else if (y > last + 4) setBarHidden(true);
       last = y;
@@ -669,9 +682,8 @@ export default function EventsPage() {
             <h2>Never miss the next one.</h2>
             <p>Members get reminders before events they register for, and their hours are verified by QR at the venue.</p>
           </div>
-          <Link to="/login" className="ev5-cta__btn">
-            <span>Join JAAGO</span> <ArrowRight size={17} />
-          </Link>
+          {/* the same gold "Join JAAGO now" button as the landing page footer */}
+          <GoldButton to="/login" className="gold-btn--join" icon={<ArrowRight size={17} />}>Join JAAGO now</GoldButton>
         </section>
       </main>
     </div>

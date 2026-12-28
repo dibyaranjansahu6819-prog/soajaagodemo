@@ -90,6 +90,7 @@ class EventSerializer(serializers.Serializer):
     actionLabel = serializers.CharField(source="action_label", read_only=True)
     actionRoute = serializers.CharField(source="action_route", read_only=True)
     volunteers = serializers.SerializerMethodField()
+    regFields = serializers.JSONField(source="reg_fields", read_only=True)
 
     def get_volunteers(self, obj):
         return volunteers(obj.volunteers_current, obj.volunteers_total)

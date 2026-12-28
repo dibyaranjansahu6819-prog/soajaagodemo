@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Camera, Image, Settings, Upload, History, X, Home, ListChecks, CalendarDays, ScanLine, ArrowRight, Clock, MapPin, ImageUp, BookOpen,
+  Camera, Image, Settings, Upload, History, X, Home, ListChecks, CalendarDays, ScanLine, ArrowRight, Clock, MapPin, ImageUp, BookOpen, Plus, Trash2,
 } from 'lucide-react';
 import AdminShell, { AdminCard } from '../admin/AdminShell';
 import type { NavGroup, AdminNotice } from '../admin/AdminShell';
@@ -33,6 +33,14 @@ interface ApprovalRequest {
   eventVenue?: string;
   eventDate?: string;
   rejectReason?: string;
+}
+
+/** One custom registration question being drafted for the "New poster update" form. */
+interface RegFieldDraft {
+  label: string;
+  type: 'text' | 'number' | 'choice' | 'email' | 'phone';
+  required: boolean;
+  choices: string; // comma-separated, only used when type === 'choice'
 }
 
 interface PosterRow {
@@ -84,6 +92,7 @@ export default function LocalAdminDashboard() {
   const [venue, setVenue] = useState('');
   const [contact, setContact] = useState('');
   const [cta, setCta] = useState('Register');
+  const [regFields, setRegFields] = useState<RegFieldDraft[]>([]);
   const [sentMsg, setSentMsg] = useState('');
   // short confirmation for the learning-content editor
   const [toast, setToast] = useState('');
@@ -106,6 +115,11 @@ export default function LocalAdminDashboard() {
     setFile({ name: f.name, url: URL.createObjectURL(f), blob: f });
   };
 
+  const addRegField = () => setRegFields((fs) => [...fs, { label: '', type: 'text', required: false, choices: '' }]);
+  const removeRegField = (i: number) => setRegFields((fs) => fs.filter((_, idx) => idx !== i));
+  const updateRegField = (i: number, patch: Partial<RegFieldDraft>) =>
+    setRegFields((fs) => fs.map((f, idx) => (idx === i ? { ...f, ...patch } : f)));
+
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !file) {
@@ -124,6 +138,15 @@ export default function LocalAdminDashboard() {
       if (venue.trim()) form.append('venue', venue.trim());
       if (contact.trim()) form.append('contact', contact.trim());
       form.append('buttonLabel', cta);
+      const cleanedFields = regFields
+        .filter((f) => f.label.trim())
+        .map((f) => ({
+          label: f.label.trim(),
+          type: f.type,
+          required: f.required,
+          ...(f.type === 'choice' ? { choices: f.choices.split(',').map((c) => c.trim()).filter(Boolean) } : {}),
+        }));
+      if (cleanedFields.length) form.append('regFields', JSON.stringify(cleanedFields));
       await adminApi('posters/', { method: 'POST', body: form, raw: true });
       setSentMsg(`“${title.trim()}” was sent to the main admin. It goes live on the hero once approved.`);
       setTitle('');
@@ -133,6 +156,7 @@ export default function LocalAdminDashboard() {
       setDate('');
       setTime('');
       setFile(null);
+      setRegFields([]);
       posters.reload();
     } catch (err) {
       setFileErr(errorMessage(err, 'Could not send the poster.'));
@@ -441,6 +465,51 @@ export default function LocalAdminDashboard() {
                 <input className="la-input" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="e.g. SUM Hospital, Bhubaneswar" />
                 <label>Contact (shown on the event page)</label>
                 <input className="la-input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Name · phone" />
+              </div>
+
+              <div className="la-regfields">
+                <div className="la-regfields__head">
+                  <label>Extra registration questions (optional)</label>
+                  <button type="button" className="as-btn as-btn--ghost" onClick={addRegField}>
+                    <Plus size={14} /> Add question
+                  </button>
+                </div>
+                <p className="la-req-meta">
+                  Every event already asks for full name, email and phone number — that part is automatic. Add
+                  anything else you need here; a member sees it as a short form when they register.
+                </p>
+                {regFields.map((f, i) => (
+                  <div className="la-regfield-row" key={i}>
+                    <input
+                      className="la-input"
+                      value={f.label}
+                      onChange={(e) => updateRegField(i, { label: e.target.value })}
+                      placeholder="e.g. T-shirt size"
+                    />
+                    <select className="la-input" value={f.type} onChange={(e) => updateRegField(i, { type: e.target.value as RegFieldDraft['type'] })}>
+                      <option value="text">Text</option>
+                      <option value="number">Number</option>
+                      <option value="choice">Choice</option>
+                      <option value="email">Email</option>
+                      <option value="phone">Phone</option>
+                    </select>
+                    {f.type === 'choice' && (
+                      <input
+                        className="la-input"
+                        value={f.choices}
+                        onChange={(e) => updateRegField(i, { choices: e.target.value })}
+                        placeholder="Options, comma separated"
+                      />
+                    )}
+                    <label className="la-regfield-required">
+                      <input type="checkbox" checked={f.required} onChange={(e) => updateRegField(i, { required: e.target.checked })} />
+                      Required
+                    </label>
+                    <button type="button" className="la-x" onClick={() => removeRegField(i)} aria-label="Remove question">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
               </div>
 
               <button type="submit" className="as-btn" disabled={sending} style={{ width: '100%', marginTop: 14, padding: '12px 14px' }}>

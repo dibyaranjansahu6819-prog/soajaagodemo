@@ -16,6 +16,9 @@ import CompactOurImpact from '../components/landing/CompactOurImpact';
 import CTAFooter from '../components/landing/CTAFooter';
 import ScrollTrail from '../components/landing/ScrollTrail';
 import { lazyClient } from '../lib/clientOnly';
+import { installReveal } from '../lib/reveal';
+import { installMobileSwipe } from '../lib/mobileSwipe';
+import { endScrollCalm, pulseScrollCalm } from '../lib/scrollCalm';
 import { JAAGO_WAVE_COLORS, JAAGO_WAVE_COLORS_NIGHT } from '../components/ui/waveColors';
 import { useTheme } from '../lib/theme';
 import './LandingPage.css';
@@ -41,74 +44,9 @@ const LANDING_BACKGROUND = 'shaderWaves' as 'shaderWaves' | 'oceanic' | 'waves';
 export default function LandingPage() {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) return;
-
-    const ctx = gsap.context(() => {
-      const headingSelector =
-        '.jaago-section-heading h2, .jaago-community-title-row h2, .missions-sec .section-title, .hof-title, .sg-driftwall__heading h2, .neo-impact-title, .compact-impact-title, .pd-pledge__title, .pd-donate__heading, [data-word-slide]';
-
-      const root = containerRef.current || document;
-      const headings = root.querySelectorAll(headingSelector);
-
-      headings.forEach((heading) => {
-        if (heading.querySelector('.jaago-animated-word')) return;
-
-        const originalText = heading.textContent?.trim() || '';
-        if (!originalText) return;
-
-        // Split words and wrap in overflow-hidden containers for the word slide effect
-        const words = originalText.split(/\s+/);
-        heading.setAttribute('aria-label', originalText);
-        // Build the spans as DOM nodes (text via textContent) so heading text is never parsed as HTML
-        heading.replaceChildren(
-          ...words.flatMap((word, i) => {
-            const wrap = document.createElement('span');
-            wrap.className = 'jaago-word-wrap';
-            wrap.setAttribute('aria-hidden', 'true');
-            const inner = document.createElement('span');
-            inner.className = 'jaago-animated-word';
-            inner.textContent = word;
-            wrap.appendChild(inner);
-            return i ? [document.createTextNode(' '), wrap] : [wrap];
-          })
-        );
-
-        const wordSpans = heading.querySelectorAll('.jaago-animated-word');
-
-        gsap.fromTo(
-          wordSpans,
-          {
-            yPercent: 110,
-            rotation: 4,
-            opacity: 0
-          },
-          {
-            yPercent: 0,
-            rotation: 0,
-            opacity: 1,
-            duration: 0.8,
-            stagger: 0.07,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: heading,
-              start: 'top 85%',
-              once: true
-            }
-          }
-        );
-      });
-    }, containerRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
   // Fade Up on Scroll — every landing section except the Submission Gallery and the CTA/footer.
-  // Each block fades in and rises 40px over 2s when its top reaches 80% of the viewport.
-  // Cards sharing a row are staggered left → right.
+  // Blocks fade in and rise 44px (1.5s, slow and smooth) as they reach 88% of the viewport; blocks arriving together
+  // are revealed one after another in page order (0.13s apart).
   // Not gated by prefers-reduced-motion (by product decision). Active Missions cards keep the
   // elastic wobble entrance when motion is allowed, so they get this fade-up only when the wobble is skipped.
   useEffect(() => {
@@ -144,31 +82,96 @@ export default function LandingPage() {
     ];
     if (reduceMotion) selectors.push('.missions-sec__card');
 
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>(selectors.join(', '), root).forEach((el) => {
-        const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
-        const delay = Math.max(0, siblings.indexOf(el)) * 0.15;
-        gsap.from(el, {
-          opacity: 0,
-          y: 40,
-          duration: 2,
-          delay,
-          ease: 'power3.out',
-          clearProps: 'opacity,transform',
-          scrollTrigger: { trigger: el, start: 'top 80%', once: true }
-        });
-      });
-    }, root);
+    // Reveals run as CSS transitions on the compositor (lib/reveal.ts), so they stay smooth while data and images
+    // load. Blocks that enter together go in page order, 110 ms apart; content that mounts later is picked up too.
+    // phones: each grid of cards becomes a swipe row (one card + a peek of the next, dots below). Installed before the
+    // reveals so a row's cards are revealed together.
+    const stopSwipe = installMobileSwipe(
+      root,
+      '.live-impact-grid, .jaago-impact-section .magic-bento, .wij-grid, .jaago-community-grid, .missions-sec__grid, .hof-honour-grid',
+    );
+    const stopReveal = installReveal(root, {
+      blocks: selectors.join(', '),
+      words:
+        '.jaago-section-heading h2, .jaago-community-title-row h2, .missions-sec .section-title, .hof-title, .sg-driftwall__heading h2, .neo-impact-title, .compact-impact-title, .pd-pledge__title, .pd-donate__heading, [data-word-slide]',
+    });
 
     // Images / map tiles shift layout after load — recompute trigger positions
-    const refresh = () => ScrollTrigger.refresh();
+    let refreshTimer = 0;
+    const refresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+    };
     window.addEventListener('load', refresh);
     const t = setTimeout(refresh, 1200);
+    // lazy sections (map, dome gallery) and late images change the page height: re-measure, debounced
+    let lastHeight = root.offsetHeight;
+    const ro = new ResizeObserver(() => {
+      const h = root.offsetHeight;
+      if (Math.abs(h - lastHeight) > 4) {
+        lastHeight = h;
+        refresh();
+      }
+    });
+    ro.observe(root);
 
     return () => {
       window.removeEventListener('load', refresh);
       clearTimeout(t);
-      ctx.revert();
+      window.clearTimeout(refreshTimer);
+      ro.disconnect();
+      stopReveal();
+      stopSwipe();
+    };
+  }, []);
+
+  // Shrinking hero: over the first stretch of scrolling the whole hero eases down to ~93 % (97 % on phones) with
+  // 24 px corners, so the blue section behind it shows around the edges and the white → blue hand-off reads as
+  // one motion. Only transform and border-radius change (no layout shift); scrub 0.5 s keeps it glued to the scroll.
+  useEffect(() => {
+    const hero = containerRef.current?.querySelector<HTMLElement>('.hero-section');
+    // like the reveals above, not gated by prefers-reduced-motion (product decision): it is a slow, scroll-linked scale
+    if (!hero) return;
+    const mm = gsap.matchMedia();
+    mm.add({ phone: '(max-width: 640px)', wide: '(min-width: 641px)' }, (c) => {
+      const phone = Boolean(c.conditions?.phone);
+      gsap.fromTo(
+        hero,
+        { scale: 1, borderRadius: 0 },
+        {
+          scale: phone ? 0.97 : 0.93,
+          borderRadius: phone ? 18 : 24,
+          ease: 'none',
+          force3D: true,
+          scrollTrigger: {
+            trigger: hero,
+            start: 0,
+            // finished when ~60 % of the hero has scrolled away
+            end: () => hero.offsetTop + hero.offsetHeight * 0.6,
+            scrub: 0.5,
+            invalidateOnRefresh: true,
+            // while the hero is shrinking or growing back, pause the live effects so every frame goes to the scale
+            onUpdate: () => pulseScrollCalm(),
+          },
+        },
+      );
+    });
+    // also straight from the scroll event, so the effects are already paused on the very first frame of a scroll
+    // (the trigger's own update runs a frame later)
+    let heroEnd = hero.offsetTop + hero.offsetHeight * 0.6;
+    const measure = () => {
+      heroEnd = hero.offsetTop + hero.offsetHeight * 0.6;
+    };
+    const onScroll = () => {
+      if (window.scrollY < heroEnd + 60) pulseScrollCalm();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+      mm.revert();
+      endScrollCalm();
     };
   }, []);
 
