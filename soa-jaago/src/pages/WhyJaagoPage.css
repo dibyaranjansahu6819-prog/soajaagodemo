@@ -509,3 +509,21 @@
   .wj-step { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 16px; text-align: left; }
   .wj-step__dot { grid-row: span 2; margin: 0; }
 }
+
+/* Hero words start hidden: the page is pre-rendered, so without this they would paint, vanish and
+   animate back in. GSAP reveals them one by one (inline styles win over this rule). If scripts never
+   run, the fallback animation shows everything after 3.2s. */
+.wj-hero__word { display: inline-block; }
+.wj-hero__word,
+.wj-hero__sub,
+.wj-hero__cue { opacity: 0; animation: wjHeroFallback 0.6s ease-out 1.8s forwards; }
+@keyframes wjHeroFallback { to { opacity: 1; } }
+/* the accent gradient lives on the animated word itself (text-clipped backgrounds don't reach
+   into a child that animates on its own layer) */
+.wj-hero__line--accent .wj-hero__word {
+  background: linear-gradient(90deg, #fdba74, var(--wj-accent) 45%, #fb7185);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}

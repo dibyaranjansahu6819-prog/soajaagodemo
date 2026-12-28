@@ -4,19 +4,22 @@ import {
   timeAgo,
   THEME_COLORS,
   KIND_STYLES,
+  DISCUSSIONS,
   type Discussion,
 } from '../../data/communityData';
 import { MessageSquare, Share2, Flame, CircleCheck } from 'lucide-react';
 import { voices } from '../../member/voices';
 import { useSession } from '../../member/memberAuth';
 import { KIND_ICONS, THEME_ICONS } from '../community/voiceIcons';
+import NotUpdatedBox from '../ui/NotUpdatedBox';
+import { SHOW_DEMO_WHEN_EMPTY } from '../../lib/demoContent';
 import './CommunitySpotlight.css';
 
 /**
  * Community Spotlight — top 3 trending Jaago Voices discussions (last 7 days, by upvotes).
  * Cards are ideas / discussions, not user bios. Clicking opens the thread in /community.
  */
-function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
+function DiscussionCard({ post, rank, demo = false }: { post: Discussion; rank: number; demo?: boolean }) {
   const navigate = useNavigate();
   const session = useSession();
   const [upvoted, setUpvoted] = useState(false);
@@ -27,11 +30,13 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
   const kind = KIND_STYLES[post.kind];
   const KindIcon = KIND_ICONS[post.kind];
   const ThemeIcon = THEME_ICONS[post.theme];
-  const threadUrl = `/community?post=${post.id}`;
+  // the sample card has no real thread: it opens Jaago Voices itself
+  const threadUrl = demo ? '/community' : `/community?post=${post.id}`;
 
   // voting is for signed-in members; the server returns the real score
   const toggleUpvote = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (demo) return navigate('/community');
     if (session.status !== 'in') return navigate('/login');
     const next = !upvoted;
     setUpvoted(next);
@@ -45,6 +50,7 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
 
   const share = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (demo) return navigate('/community');
     const url = window.location.origin + threadUrl;
     try {
       if (navigator.share) {
@@ -136,9 +142,17 @@ function DiscussionCard({ post, rank }: { post: Discussion; rank: number }) {
 
 export default function CommunitySpotlight() {
   const [posts, setPosts] = useState<Discussion[]>([]);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    voices.highlights().then((h) => setPosts(h.spotlight)).catch(() => undefined);
+    voices
+      .highlights()
+      .then((h) => setPosts(h.spotlight))
+      .catch(() => undefined)
+      .finally(() => setLoaded(true));
   }, []);
+  // nothing trending yet: one sample discussion, then two "Not Updated" boxes (lib/demoContent.ts)
+  const demo = SHOW_DEMO_WHEN_EMPTY && loaded && posts.length === 0;
+  const sample: Discussion = { ...DISCUSSIONS[0], id: 'demo-discussion-1', org: `${DISCUSSIONS[0].org} · sample` };
 
   return (
     <section className="jaago-community-spotlight" id="community" aria-labelledby="community-spotlight-heading">
@@ -158,11 +172,18 @@ export default function CommunitySpotlight() {
           </Link>
         </header>
 
-        {posts.length === 0 && <p className="jaago-community-empty">No discussions this week yet — start one in Jaago Voices.</p>}
+        {loaded && posts.length === 0 && !demo && <p className="jaago-community-empty">No discussions this week yet — start one in Jaago Voices.</p>}
         <div className="jaago-community-grid">
           {posts.map((p, i) => (
             <DiscussionCard key={p.id} post={p} rank={i + 1} />
           ))}
+          {demo && (
+            <>
+              <DiscussionCard post={sample} rank={1} demo />
+              <NotUpdatedBox className="jv-spot-not-updated" hint="Trending Jaago Voices discussions appear here." />
+              <NotUpdatedBox className="jv-spot-not-updated" hint="Trending Jaago Voices discussions appear here." />
+            </>
+          )}
         </div>
       </div>
     </section>

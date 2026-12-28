@@ -6,12 +6,14 @@ import PillarMandala from './PillarMandala';
 import MagicBento from '../../components/ui/MagicBento';
 import RevealText from './RevealText';
 import CountUp from './CountUp';
+import { SnapNumber } from '../../lib/snap';
 import { completionPercent } from '../memberAuth';
 import { MEMBER_LABEL, SectionHead, greeting, useStored } from './shared';
 import { FieldPass, LiveWire } from './HomeField';
 import type { DashCtx, OppView } from './shared';
 import OpportunitiesTab from './OpportunitiesTab';
 import { useEvents } from '../../lib/publicData';
+import { useEventRegister } from './useEventRegister';
 
 export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: OppView; setView: (v: OppView) => void }) {
   const { profile, stats, activities, go } = ctx;
@@ -28,9 +30,11 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
   const upcoming = activities.filter((a) => a.status === 'upcoming').slice(0, 4);
   const { data: allEvents } = useEvents();
   const readyEvents = allEvents.filter((e) => e.status !== 'COMPLETED');
+  const { register, modal } = useEventRegister(ctx.hub);
 
   return (
     <div className="mdp-home">
+      {modal}
       {/* Personalised welcome banner — header.png cover */}
       <section className="mdp-welcome" data-tilt-max="2.5">
         <div className="mdp-welcome__cover" aria-hidden="true">
@@ -81,7 +85,7 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
               <span>
                 {stats.missions} of {g.goal} events for semester {t.semester}
               </span>
-              <b>{g.pct}%</b>
+              <b><SnapNumber value={g.pct} />%</b>
             </div>
             <div className="mdx-meter mdp-scorecard__meter" aria-label={`Semester ${t.semester} event goal ${g.pct}%`}>
               <span style={{ width: `${g.pct}%` }} />
@@ -170,10 +174,11 @@ export default function HomeTab({ ctx, view, setView }: { ctx: DashCtx; view: Op
               )}
             </div>
             <EyesButton
-              onClick={async () => {
+              onClick={() => {
                 if (!next) return ctx.go('opportunities', 'mine');
-                const status = await ctx.hub.registerEvent(next.id);
-                if (status) ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re in!', `${next.title} — it’s now in your upcoming commitments.`);
+                register(next, (status) => {
+                  if (status) ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re in!', `${next.title} — it’s now in your upcoming commitments.`);
+                });
               }}
             >
               {next ? 'Yes, I’m in' : 'See my commitments'}

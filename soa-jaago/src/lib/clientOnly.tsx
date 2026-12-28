@@ -7,6 +7,7 @@
 //    the placeholder is within ~600px of the viewport (below-the-fold maps, 3D, galleries).
 // Works the same in the Next.js build and the Vite admin build (plain React.lazy + Suspense).
 import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import LazyLoader from '../components/ui/LazyLoader';
 
 const noopSubscribe = () => () => {};
 /** false on the server and during hydration, true once mounted in the browser */
@@ -19,6 +20,8 @@ interface Options {
   whenIdle?: boolean;
   /** placeholder shown until the widget is ready; size it like the widget to avoid layout shift */
   fallback?: ReactNode;
+  /** show the JAAGO loading symbol in the placeholder (it appears only if loading takes a moment) */
+  loader?: boolean;
   /** class/style for the default placeholder box */
   placeholderClassName?: string;
   placeholderStyle?: CSSProperties;
@@ -26,7 +29,12 @@ interface Options {
 
 export function lazyClient<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, opts: Options = {}) {
   const Lazy = lazy(load);
-  const placeholder = () => opts.fallback ?? <div className={opts.placeholderClassName} style={opts.placeholderStyle} aria-hidden="true" />;
+  const placeholder = () =>
+    opts.fallback ?? (
+      <div className={opts.placeholderClassName} style={opts.placeholderStyle} aria-hidden={opts.loader ? undefined : true}>
+        {opts.loader && <LazyLoader />}
+      </div>
+    );
 
   function ClientOnly(props: P) {
     const mounted = useMounted();
@@ -70,7 +78,9 @@ export function lazyClient<P extends object>(load: () => Promise<{ default: Comp
       return opts.fallback ? (
         <div ref={boxRef}>{opts.fallback}</div>
       ) : (
-        <div ref={boxRef} className={opts.placeholderClassName} style={opts.placeholderStyle} aria-hidden="true" />
+        <div ref={boxRef} className={opts.placeholderClassName} style={opts.placeholderStyle} aria-hidden={opts.loader ? undefined : true}>
+          {opts.loader && <LazyLoader />}
+        </div>
       );
     }
     return (

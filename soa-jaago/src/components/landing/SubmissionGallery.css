@@ -161,3 +161,6 @@ html.dark .sg-dome__frame .sphere-root .item__image:hover:not(:disabled) {
   box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.55), 0 0 22px -4px rgba(59, 130, 246, 0.45);
 }
 html.dark .sg-dome__frame .sphere-root .dome-zoom-hint { background: rgba(19, 28, 47, 0.9); border: 1px solid #273551; }
+
+/* DomeGallery placeholder: keeps a height while the 3D gallery loads, with the JAAGO loading symbol */
+.sg-dome-placeholder { position: relative; height: 100%; }

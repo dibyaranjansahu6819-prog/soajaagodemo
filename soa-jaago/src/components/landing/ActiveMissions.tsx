@@ -5,6 +5,8 @@ import { useMissions } from '../../lib/publicData';
 import { TravelCard } from '../ui/card-7';
 import useWobbleCardEnter from '../../hooks/useWobbleCardEnter';
 import { applyTilt, resetTilt } from '../../lib/tilt';
+import NotUpdatedBox from '../ui/NotUpdatedBox';
+import { isPlaceholder } from '../../lib/demoContent';
 import './ActiveMissions.css';
 
 const PILLAR_STYLE: Record<string, { color: string; icon: LucideIcon }> = {
@@ -22,19 +24,27 @@ export default function ActiveMissions() {
   return (
     <section className="missions-sec" ref={wobbleRef} id="missions">
       <div className="container">
-        <div className="section-header">
-          <div>
-            <h2 className="section-title" data-word-slide>Active Missions</h2>
+        {/* same heading pattern as the other landing sections: eyebrow chip, big title + live chip, view-all link */}
+        <header className="section-header missions-sec__head">
+          <div className="missions-sec__head-main">
+            <span className="missions-sec__eyebrow">GET INVOLVED</span>
+            <div className="missions-sec__title-row">
+              <h2 className="section-title" data-word-slide>Active Missions</h2>
+              <span className="missions-sec__live">
+                <i aria-hidden="true" /> Open for volunteers
+              </span>
+            </div>
             <p className="section-subtitle">Be the change. Hover a mission to see how close it is to its goal.</p>
           </div>
-          <Link to="/events" className="section-link">
-            View all missions →
+          <Link to="/events" className="section-link missions-sec__view-all">
+            View all missions <span aria-hidden="true">→</span>
           </Link>
-        </div>
+        </header>
 
         <div className="missions-sec__grid">
           {!loading && missions.length === 0 && <p className="section-subtitle">No missions yet — check back soon.</p>}
           {missions.map((m) => {
+            if (isPlaceholder(m)) return <NotUpdatedBox key={m.id} className="missions-sec__blank" hint="A new mission appears here once it is published." />;
             const style = PILLAR_STYLE[m.pillar] ?? { color: '#2563eb', icon: Users };
             const Icon = style.icon;
             const vol = m.volunteers ?? { current: 0, total: 0 };

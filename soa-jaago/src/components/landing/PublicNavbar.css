@@ -98,10 +98,6 @@
 }
 
 /* Search Wrapper & Popover */
-.search-wrapper {
-  position: relative;
-}
-
 .navbar-icon-btn {
   width: 38px;
   height: 38px;
@@ -121,35 +117,6 @@
   color: color-mix(in srgb, #2563eb var(--lm-ink), var(--dk-ink-lift));
   border-color: rgba(37, 99, 235, 0.3);
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
-}
-
-.search-dropdown-popover {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: 290px;
-  background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
-  border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.9) var(--lm), rgb(var(--dk-line-rgb) / 0.9));
-  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.15);
-  border-radius: 12px;
-  padding: 8px;
-  z-index: 100;
-  animation: navbarFadeIn 0.2s ease-out;
-}
-
-.search-input {
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
-  font-size: 13px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.search-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 /* Events Button & Menu */
@@ -609,3 +576,125 @@ html.dark .public-navbar-header::after {
 html.dark .navbar-brand-logo { border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 4px 14px -4px rgba(37, 99, 235, 0.45); }
 html.dark .navbar-icon-btn { background: rgba(255, 255, 255, 0.04); border-color: rgba(148, 163, 184, 0.16); }
 html.dark .lang-switcher-pill { background: rgba(255, 255, 255, 0.04); border-color: rgba(148, 163, 184, 0.16); }
+
+/* ============================================================
+   PREMIUM FLOATING BAR (2026-12-10)
+   The header itself becomes an invisible sticky rail; the bar inside is a rounded rectangle
+   (16 px corners) in a blue-white glass finish with a hairline highlight, so the navigation
+   reads as one premium object that matches the cards below.
+   ============================================================ */
+.public-navbar-header {
+  padding: 10px 16px 0;
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none; /* only the bar (and an open drawer) take clicks, not the gap around it */
+}
+.public-navbar-header .public-navbar-container,
+.public-navbar-header .mobile-drawer-backdrop { pointer-events: auto; }
+
+.public-navbar-container {
+  position: relative;
+  height: 64px;
+  padding: 0 18px 0 14px;
+  border-radius: 16px;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(120deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 246, 255, 0.92) 48%, rgba(226, 237, 255, 0.9) 100%);
+  border: 1px solid rgba(186, 208, 250, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(147, 180, 245, 0.25),
+    0 10px 30px -14px rgba(30, 64, 175, 0.28),
+    0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+/* a slim blue accent line along the bottom edge, brightest in the middle */
+.public-navbar-container::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -1px;
+  height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.55), rgba(14, 165, 233, 0.55), transparent);
+  pointer-events: none;
+}
+html.dark .public-navbar-container {
+  background:
+    linear-gradient(180deg, rgba(148, 182, 255, 0.07), rgba(148, 182, 255, 0) 55%),
+    linear-gradient(120deg, rgba(15, 23, 42, 0.9) 0%, rgba(17, 30, 58, 0.88) 55%, rgba(23, 40, 80, 0.86) 100%);
+  border-color: rgba(96, 135, 220, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(148, 182, 255, 0.12),
+    0 12px 32px -14px rgba(0, 0, 0, 0.7);
+}
+@media (max-width: 640px) {
+  .public-navbar-header { padding: 8px 10px 0; }
+  .public-navbar-container { height: 58px; border-radius: 14px; padding: 0 10px; }
+}
+
+/* ============================================================
+   SPLIT LAYOUT (2026-12-10 c)
+   No single bar any more: the JAAGO logo stands on its own at the left, the links live in the expanding icon bar
+   (components/ui/ExpandingNavBar) in the middle, and Events stands on its own at the right, next to the language,
+   theme and Login controls. The header is only an invisible sticky rail.
+   ============================================================ */
+.public-navbar-header.is-split { padding: 10px 16px 0; }
+.public-navbar-header.is-split .public-navbar-container {
+  height: 66px;
+  max-width: 1440px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.public-navbar-header.is-split .public-navbar-container::after { display: none; }
+.public-navbar-header.is-split .navbar-center-pill { flex: 1 1 auto; justify-content: center; }
+.public-navbar-header.is-split .navbar-center-pill .xnav { pointer-events: auto; }
+
+/* free-standing logo: no box; once the page scrolls under it, a soft glass chip keeps it readable */
+.public-navbar-header.is-split .navbar-brand {
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.public-navbar-header.is-split .navbar-brand:hover .navbar-brand-logo { transform: rotate(-6deg) scale(1.06); }
+.public-navbar-header.is-split .navbar-brand-logo { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.public-navbar-header.is-split.is-scrolled .navbar-brand {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: #e3e9f6;
+  box-shadow: 0 10px 26px -16px rgba(30, 64, 175, 0.3);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html.dark .public-navbar-header.is-split.is-scrolled .navbar-brand { background: rgba(15, 23, 42, 0.86); border-color: #1f2a44; }
+
+/* right-hand controls sit on their own white pill so they read over any page; Events stands out first */
+.public-navbar-header.is-split .navbar-right-controls { gap: 10px; }
+.public-navbar-header.is-split .events-trigger-btn { height: 44px; padding: 0 18px; }
+.public-navbar-header.is-split .events-trigger-btn:hover { transform: translateY(-1px); }
+.public-navbar-header.is-split .navbar-login-btn { height: 44px; }
+.public-navbar-header.is-split .lang-switcher-pill { background: #ffffff; border: 1px solid #e3e9f6; box-shadow: 0 8px 20px -14px rgba(30, 64, 175, 0.3); }
+html.dark .public-navbar-header.is-split .lang-switcher-pill { background: #0f172a; border-color: #1f2a44; }
+.public-navbar-header.is-split .navbar-hamburger-btn { background: #ffffff; border: 1px solid #e3e9f6; }
+html.dark .public-navbar-header.is-split .navbar-hamburger-btn { background: #0f172a; border-color: #1f2a44; }
+
+@media (max-width: 1240px) {
+  .public-navbar-header.is-split .navbar-brand-text { display: none; } /* logo mark only, so the icon bar keeps room */
+}
+@media (max-width: 1024px) {
+  .public-navbar-header.is-split .navbar-brand-text { display: flex; }
+}
+@media (max-width: 640px) {
+  .public-navbar-header.is-split { padding: 8px 10px 0; }
+  .public-navbar-header.is-split .public-navbar-container { height: 58px; padding: 0; }
+}

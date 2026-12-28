@@ -311,3 +311,23 @@
     margin: 0 auto;
   }
 }
+
+/* Completed drives read as a past memory, not blocked out: a lighter shade (about 35% black at the
+   foot instead of 82%) plus a soft warm, sepia-like wash multiplied over the photo. */
+.fstack__card[data-status='completed'] .fstack__shade {
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.35) 0%, rgba(2, 6, 23, 0.12) 42%, transparent 65%);
+}
+.fstack__card[data-status='completed'] .fstack__shade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(176, 112, 58, 0.42), rgba(214, 160, 96, 0.22));
+  mix-blend-mode: multiply;
+}
+.fstack__card[data-status='completed'] img {
+  filter: sepia(0.18) saturate(0.95);
+}
+/* lighter shade → keep the white title readable with a soft warm shadow */
+.fstack__card[data-status='completed'] .fstack__info { text-shadow: 0 1px 2px rgba(40, 20, 8, 0.55), 0 2px 14px rgba(40, 20, 8, 0.45); }
+/* keep the warm multiply tint blending with this card's photo only */
+.fstack__card[data-status='completed'] { isolation: isolate; }

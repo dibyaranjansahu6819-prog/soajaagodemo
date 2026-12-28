@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import NotUpdatedBox from '../../components/ui/NotUpdatedBox';
+import { SHOW_DEMO_WHEN_EMPTY, isPlaceholder } from '../../lib/demoContent';
+import { DEMO_SKILL_BITES } from '../learningDemo';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ListChecks, CircleCheck, Circle, Target, HandHeart, MapPin, Clock, Users, ArrowLeft, Info, Delete, Check, Send,
-  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Target as TargetIcon, HeartPulse, GraduationCap, Sprout, ShieldCheck, House, Sparkles, ArrowRight, BookMarked, Flame, Brain, ChevronLeft, ChevronRight,
+  Puzzle, Calculator, Lightbulb, Timer, RotateCcw, Eye, Target as TargetIcon, HeartPulse, GraduationCap, Sprout, ShieldCheck, House, Sparkles, ArrowRight, BookMarked, Flame, Brain, ChevronLeft, ChevronRight, Camera, X,
 } from 'lucide-react';
 import MemoryMatrix from './MemoryMatrix';
 import OwlCoach from '../../components/ui/OwlCoach';
@@ -16,6 +19,7 @@ import { CAUSE_SPOTLIGHT } from '../memberImpact';
 import { useLearning, loadLearning } from '../learningStore';
 import { useTodayLearning, useSkillBites, useManuals, usePaths } from '../learningContent';
 import { useEvents } from '../../lib/publicData';
+import { useEventRegister } from './useEventRegister';
 import { awardGame } from '../gameBoard';
 import GameLeaderboard from './GameLeaderboard';
 import { useStored } from './shared';
@@ -198,7 +202,7 @@ export default function LearnTab({ ctx }: { ctx: DashCtx }) {
         </div>
       </section>
 
-      {/* Game leaderboard: top 3 and your place, refreshed with Update */}
+      {/* Activity leaderboard: top 3 and your place, refreshed with Update */}
       <GameLeaderboard profile={ctx.profile} />
     </div>
   );
@@ -214,7 +218,29 @@ function QuizCard({ onDone }: { onDone: () => void }) {
   const q = DAILY_QUIZ[i];
 
   const [answered, setAnswered] = useState(0); // the owl ruffles each time you answer
-  if (!q) return <p className="mdx-muted">{quizLoading ? 'Loading today’s quiz…' : 'There is no quiz today — check back tomorrow.'}</p>;
+  if (!q && quizLoading) return <p className="mdx-muted">Loading today’s quiz…</p>;
+  // No quiz published today: keep the whole quiz screen (coach, progress, question and answer slots) so the layout
+  // is visible, with every slot empty until the JAAGO team adds questions.
+  if (!q)
+    return (
+      <div className="mdp-quiz is-empty">
+        <OwlCoach height={230} nudge={0} say="Hoo! Today’s questions aren’t up yet." label="Quiz coach" />
+        <div className="mdx-quiz__progress" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((k) => (
+            <span key={k} />
+          ))}
+        </div>
+        <p className="mdx-quiz__q mdp-quiz__empty-q">Not Updated</p>
+        <div className="mdx-quiz__opts" aria-label="No answers yet">
+          {[0, 1, 2, 3].map((k) => (
+            <button key={k} type="button" disabled className="is-empty-slot">
+              —
+            </button>
+          ))}
+        </div>
+        <p className="mdx-muted mdp-quiz__empty-note">Today’s quiz appears here once the JAAGO team publishes it.</p>
+      </div>
+    );
   const pick = (idx: number) => {
     if (picked !== null) return;
     setPicked(idx);
@@ -594,7 +620,10 @@ const PILLAR_LOOK: Record<string, { icon: LucideIcon; color: string }> = {
 const lookOf = (pillar: string) => PILLAR_LOOK[pillar] ?? { icon: Lightbulb, color: '#7c3aed' };
 
 function SkillBites({ onLearn }: { onLearn: () => void }) {
-  const { data: SKILL_BITES } = useSkillBites();
+  const { data: liveBites, loading: bitesLoading } = useSkillBites();
+  // nothing published yet: one sample (first aid) and "Not Updated" cards (member/learningDemo.ts)
+  const SKILL_BITES = !bitesLoading && !liveBites.length && SHOW_DEMO_WHEN_EMPTY ? DEMO_SKILL_BITES : liveBites;
+  const realCount = SKILL_BITES.filter((x) => !isPlaceholder(x)).length;
   const [pick, setPick] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
@@ -619,11 +648,13 @@ function SkillBites({ onLearn }: { onLearn: () => void }) {
           </h3>
           <p>Pick a card, read three short steps, answer one quick check.</p>
           <span className="lx-hero__pill">
-            <CircleCheck size={14} /> {read.length}/{SKILL_BITES.length} learned
+            <CircleCheck size={14} /> {read.length}/{realCount} learned
           </span>
         </header>
         <div className="sb2-grid">
           {SKILL_BITES.map((x, i) => {
+            if (isPlaceholder(x))
+              return <NotUpdatedBox key={x.id} className="sb2-not-updated" hint="A new 3-minute skill appears here once it is published." />;
             const L = lookOf(x.pillar);
             const done = read.includes(x.id);
             return (
@@ -666,7 +697,7 @@ function SkillBites({ onLearn }: { onLearn: () => void }) {
       onLearn();
     }
   };
-  const nextBite = SKILL_BITES.find((x) => !read.includes(x.id) && x.id !== b.id);
+  const nextBite = SKILL_BITES.find((x) => !isPlaceholder(x) && !read.includes(x.id) && x.id !== b.id);
 
   return (
     <div className="sb2" style={{ ['--tint' as string]: L.color }}>
@@ -791,13 +822,19 @@ function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
   const [view, setView] = useState<'pledges' | 'commitments'>('pledges');
   const [proofFor, setProofFor] = useState<number | null>(null);
   const [proof, setProof] = useState('');
+  const [proofPhoto, setProofPhoto] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const proofPhotoUrl = useMemo(() => (proofPhoto ? URL.createObjectURL(proofPhoto) : null), [proofPhoto]);
+  useEffect(() => () => { if (proofPhotoUrl) URL.revokeObjectURL(proofPhotoUrl); }, [proofPhotoUrl]);
   const { hub } = ctx;
   const { data: allEvents } = useEvents();
   const events = allEvents.filter((e) => e.status !== 'COMPLETED');
   const mine = hub.pledges.length + ctx.activities.filter((a) => a.kind === 'event').length;
+  const { register, modal } = useEventRegister(hub);
 
   return (
     <div className="ta2">
+      {modal}
       <header className="lx-hero" style={{ ['--tint' as string]: '#16a34a' }}>
         <span className="lx-hero__orb is-a" aria-hidden="true" />
         <span className="lx-hero__orb is-b" aria-hidden="true" />
@@ -862,18 +899,53 @@ function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
                   ) : entry.status === 'doing' ? (
                     proofFor === entry.id ? (
                       <div className="ta2-proof">
-                        <textarea rows={2} maxLength={600} value={proof} placeholder={c.proof} onChange={(e) => setProof(e.target.value)} aria-label="Your proof" />
+                        <label className="ta2-proof__field">
+                          <span>Description</span>
+                          <textarea rows={2} maxLength={600} value={proof} placeholder={c.proof} onChange={(e) => setProof(e.target.value)} aria-label="Describe what you did" disabled={sending} />
+                        </label>
+                        <div className="ta2-proof__field">
+                          <span>Photo proof</span>
+                          {proofPhoto && proofPhotoUrl ? (
+                            <span className="ta2-proof__photo">
+                              <img src={proofPhotoUrl} alt="Selected proof" />
+                              <button type="button" className="ta2-proof__remove" onClick={() => setProofPhoto(null)} disabled={sending} aria-label="Remove photo">
+                                <X size={13} />
+                              </button>
+                            </span>
+                          ) : (
+                            <label className="mdx-btn ta2-proof__pick">
+                              <Camera size={15} /> Choose a photo
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                hidden
+                                disabled={sending}
+                                onChange={(e) => {
+                                  setProofPhoto(e.target.files?.[0] ?? null);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
                         <button
                           className="mdx-btn"
-                          disabled={proof.trim().length < 5}
+                          disabled={sending || proof.trim().length < 5 || !proofPhoto}
                           onClick={async () => {
-                            await hub.sendPledgeProof(entry.id, proof.trim());
-                            setProof('');
-                            setProofFor(null);
-                            onAct();
+                            if (!proofPhoto) return;
+                            setSending(true);
+                            try {
+                              await hub.sendPledgeProof(entry.id, proof.trim(), proofPhoto);
+                              setProof('');
+                              setProofPhoto(null);
+                              setProofFor(null);
+                              onAct();
+                            } finally {
+                              setSending(false);
+                            }
                           }}
                         >
-                          <Send size={15} /> Send
+                          <Send size={15} /> {sending ? 'Sending…' : 'Send'}
                         </button>
                       </div>
                     ) : (
@@ -919,11 +991,12 @@ function TakeAction({ ctx, onAct }: { ctx: DashCtx; onAct: () => void }) {
                     onClick={async () => {
                       if (act) await hub.cancelEvent(e.id);
                       else {
-                        const status = await hub.registerEvent(e.id);
-                        if (status) {
-                          ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'Commitment added', 'It now shows on your Home.');
-                          onAct();
-                        }
+                        register(e, (status) => {
+                          if (status) {
+                            ctx.notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'Commitment added', 'It now shows on your Home.');
+                            onAct();
+                          }
+                        });
                       }
                     }}
                   >

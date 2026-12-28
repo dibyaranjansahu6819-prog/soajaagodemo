@@ -51,6 +51,7 @@ export interface PledgeEntry {
   dueAt: string;
   daysLeft: number;
   proof: string | null;
+  proofPhoto: string | null;
   proofSentAt: string | null;
 }
 
@@ -89,7 +90,7 @@ export interface MemberHub {
   challenges: ChallengeItem[];
   pledges: PledgeEntry[];
   reload: () => Promise<void>;
-  registerEvent: (id: string | number) => Promise<CommitmentRow['status'] | null>;
+  registerEvent: (id: string | number, answers?: Record<string, string>) => Promise<CommitmentRow['status'] | null>;
   cancelEvent: (id: string | number) => Promise<void>;
   claimMission: (id: string | number, role: FieldRole) => Promise<CommitmentRow['status'] | null>;
   leaveMission: (id: string | number) => Promise<void>;
@@ -97,7 +98,7 @@ export interface MemberHub {
   donate: (d: DonationInput) => Promise<void>;
   offerSkill: (requestId: string) => Promise<void>;
   takePledge: (challengeId: string) => Promise<void>;
-  sendPledgeProof: (pledgeId: number, proof: string) => Promise<void>;
+  sendPledgeProof: (pledgeId: number, proof: string, photo: File) => Promise<void>;
   logHours: (d: { title: string; kind: 'mission' | 'skill'; pillar?: string; hours: number; date: string }) => Promise<void>;
 }
 
@@ -183,8 +184,11 @@ export function useMemberHub(notify: (title: string, body?: string) => void, ena
     ...state,
     activities,
     reload: load,
-    registerEvent: async (id) => {
-      const r = await act(() => apiPost<{ status: CommitmentRow['status'] }>(`events/${id}/register/`), 'Could not register');
+    registerEvent: async (id, answers) => {
+      const r = await act(
+        () => apiPost<{ status: CommitmentRow['status'] }>(`events/${id}/register/`, answers ? { answers } : undefined),
+        'Could not register',
+      );
       return r?.status ?? null;
     },
     cancelEvent: async (id) => {
@@ -212,8 +216,11 @@ export function useMemberHub(notify: (title: string, body?: string) => void, ena
       const r = await act(() => apiPost('member/pledges/', { challengeId }), 'Could not take the pledge');
       if (r) notify('Pledge taken', 'Send your proof before the deadline.');
     },
-    sendPledgeProof: async (pledgeId, proof) => {
-      const r = await act(() => apiPost(`member/pledges/${pledgeId}/proof/`, { proof }), 'Could not send the proof');
+    sendPledgeProof: async (pledgeId, proof, photo) => {
+      const form = new FormData();
+      form.append('proof', proof);
+      form.append('photo', photo);
+      const r = await act(() => apiPost(`member/pledges/${pledgeId}/proof/`, form, { raw: true }), 'Could not send the proof');
       if (r) notify('Proof sent', 'A coordinator will verify it.');
     },
     logHours: async (d) => {

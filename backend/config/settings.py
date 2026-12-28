@@ -353,6 +353,7 @@ ADMIN_PASSWORD_LOGIN_ENABLED = env_bool("ADMIN_PASSWORD_LOGIN_ENABLED", False)
 MAIN_ADMIN_EMAIL = env("MAIN_ADMIN_EMAIL").strip().lower()
 MAIN_ADMIN_NAME = env("MAIN_ADMIN_NAME", "Main admin")
 ADMIN_CODE_MINUTES = env_int("ADMIN_CODE_MINUTES", 10)  # a one-time password lives this long
+ADMIN_PRINT_LOGIN_CODES = env_bool("ADMIN_PRINT_LOGIN_CODES", False)  # local debugging only; gated by DEBUG below
 ADMIN_CODE_MAX_TRIES = env_int("ADMIN_CODE_MAX_TRIES", 5)  # wrong guesses before that password is cancelled
 ADMIN_CODE_REQUESTS_PER_HOUR = env_int("ADMIN_CODE_REQUESTS_PER_HOUR", 5)  # per account: stops flooding an inbox
 ADMIN_EMAIL_CHANGE_HOURS = env_int("ADMIN_EMAIL_CHANGE_HOURS", 24)  # waiting time before a new sign-in e-mail takes over

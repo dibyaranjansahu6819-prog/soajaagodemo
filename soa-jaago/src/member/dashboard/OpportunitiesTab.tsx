@@ -17,6 +17,7 @@ import type { DonationKey, ActivityStatus } from '../memberImpact';
 import { PageHead, SectionHead, STATUS_LABEL, fmtDate } from './shared';
 import type { DashCtx, OppView } from './shared';
 import { requestCertificate } from '../certificates';
+import { useEventRegister } from './useEventRegister';
 
 const VIEWS: { key: OppView; label: string; icon: LucideIcon }[] = [
   { key: 'volunteer', label: 'Volunteer & Events', icon: HandHeart },
@@ -96,9 +97,11 @@ function VolunteerView({ ctx }: { ctx: DashCtx }) {
   const { data: missions, loading: missionsLoading, reload: reloadMissions } = useMissions();
   const { data: dispatch } = useEventDispatch();
   const events = allEvents.filter((e) => e.status !== 'COMPLETED');
+  const { register, modal } = useEventRegister(hub);
 
   return (
     <>
+      {modal}
       <SectionHead title="On-ground missions" sub="Pick your field role and claim a spot — your squad is mobilizing." />
       {!missionsLoading && missions.length === 0 && <p className="mdx-muted">No missions are open right now — check back soon.</p>}
       <div className="sq-grid">
@@ -140,8 +143,9 @@ function VolunteerView({ ctx }: { ctx: DashCtx }) {
               await hub.cancelEvent(e.id);
               notify('Registration cancelled', e.title);
             } else {
-              const status = await hub.registerEvent(e.id);
-              if (status) notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re on the list', e.title);
+              register(e, (status) => {
+                if (status) notify(status === 'WAITLISTED' ? 'You’re on the waitlist' : 'You’re on the list', e.title);
+              });
             }
           }}
         />

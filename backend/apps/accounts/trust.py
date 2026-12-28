@@ -178,11 +178,16 @@ def vouch(voucher, jaago_id, reg_no, note, request=None) -> TrustRecord:
     if not is_trusted(voucher):
         raise PermissionDenied("Only trusted members can vouch for others.")
     # Person 3: a member whose Voices access was removed cannot vouch either (kept in apps.community, beside these
-    # append-only records). Imported here to avoid a circular import between the two apps.
-    from apps.community.trust import user_is_revoked
+    # append-only records), and a member who was themselves vouched for (not a founding member) must clear the
+    # same 2-verified-activity bar Voices posting uses before they can extend trust to someone else. Imported
+    # here to avoid a circular import between the two apps.
+    from apps.community.rules import MIN_OFFLINE_ACTIVITIES
+    from apps.community.trust import is_trusted as voices_trusted, user_is_revoked
 
     if user_is_revoked(voucher):
         raise PermissionDenied("Your Voices access was removed, so you cannot vouch for others.")
+    if not voices_trusted(voucher.member_profile):
+        raise PermissionDenied(f"You can vouch for others once you have {MIN_OFFLINE_ACTIVITIES} QR-verified activities.")
     with transaction.atomic():
         target = (
             MemberProfile.objects.select_related("user")

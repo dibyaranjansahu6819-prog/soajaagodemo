@@ -13,6 +13,9 @@ import ElectricBorder from '../ui/ElectricBorder';
 // It is added once the browser is idle after load, so it doesn't lengthen hydration or compete with
 // the hero text and the slider's front photo (the LCP image); it fades in (HeroPosterGallery.css).
 const HeroPosterGallery = lazyClient(() => import('../ui/HeroPosterGallery'), { whenIdle: true });
+
+// soft aurora mesh behind the hero (pure CSS, no script work)
+import HeroAurora from '../ui/HeroAurora';
 import './HeroSection.css';
 
 gsap.registerPlugin(TextPlugin);
@@ -275,6 +278,7 @@ export default function HeroSection() {
   return (
     <section className="hero-section">
       {/* Bottom Infinite Poster Gallery Background (Scoped strictly to bottom 30-35% of Hero) */}
+      <HeroAurora />
       <HeroPosterGallery />
 
       <div className="hero-inner">
@@ -340,7 +344,6 @@ export default function HeroSection() {
             <div className="hero-event-details-card">
               <div className="hero-event-header">
                 <span className="hero-event-category">{event.category}</span>
-                <span className="hero-event-time">Synced with active poster</span>
               </div>
 
               <h3 className="hero-event-title">{event.title}</h3>

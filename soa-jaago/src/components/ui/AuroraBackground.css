@@ -44,3 +44,53 @@ html.dark .aurora-bg .aurora-bg__lights { opacity: 0.32; }
   from { background-position: 50% 50%, 50% 50%; }
   to { background-position: 350% 50%, 350% 50%; }
 }
+
+/* ── Vivid variant (sign-in and "who are you" onboarding) ──
+   The aurora streaks spread over the whole panel, plus three soft colour lights (JAAGO blue, indigo and a
+   diya-saffron glow) that drift slowly behind the card. Only transform/opacity animate (GPU), and the lights
+   hold still for reduced motion. */
+.aurora-bg--vivid { isolation: isolate; overflow: hidden; }
+.aurora-bg--vivid > :not(.aurora-bg__clip) { position: relative; z-index: 1; }
+.aurora-bg--vivid .aurora-bg__lights { opacity: 0.9; }
+.aurora-bg--vivid .aurora-bg__lights.has-mask {
+  -webkit-mask-image: radial-gradient(ellipse 120% 90% at 60% 0%, black 25%, transparent 85%);
+  mask-image: radial-gradient(ellipse 120% 90% at 60% 0%, black 25%, transparent 85%);
+}
+.aurora-bg--vivid .aurora-bg__clip::before,
+.aurora-bg--vivid .aurora-bg__clip::after {
+  content: '';
+  position: absolute;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.75;
+  will-change: transform;
+}
+.aurora-bg--vivid .aurora-bg__clip::before {
+  top: -30vmax;
+  left: -18vmax;
+  background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.55), rgba(99, 102, 241, 0.25) 45%, transparent 70%);
+  animation: auroraDriftA 22s ease-in-out infinite alternate;
+}
+.aurora-bg--vivid .aurora-bg__clip::after {
+  bottom: -34vmax;
+  right: -20vmax;
+  background: radial-gradient(circle at 50% 50%, rgba(251, 146, 60, 0.42), rgba(236, 72, 153, 0.16) 45%, transparent 70%);
+  animation: auroraDriftB 26s ease-in-out infinite alternate;
+}
+@keyframes auroraDriftA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(14vmax, 10vmax, 0) scale(1.15); }
+}
+@keyframes auroraDriftB {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-12vmax, -9vmax, 0) scale(0.92); }
+}
+html.dark .aurora-bg--vivid .aurora-bg__clip::before,
+html.dark .aurora-bg--vivid .aurora-bg__clip::after { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) {
+  .aurora-bg--vivid .aurora-bg__clip::before,
+  .aurora-bg--vivid .aurora-bg__clip::after,
+  .aurora-bg--vivid .aurora-bg__lights::after { animation: none; }
+}

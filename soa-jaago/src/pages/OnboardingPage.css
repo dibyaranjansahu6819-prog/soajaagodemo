@@ -258,3 +258,12 @@
 @media (max-width: 600px) {
   .ob-types { grid-template-columns: 1fr; }
 }
+
+/* Aurora lights behind the "How are you joining?" step (AuroraBackground, vivid variant): a soft white base so the
+   lights read, and a frosted card so the text stays crisp over them. */
+.onboarding-page.aurora-bg { background: color-mix(in srgb, #f7f9fe var(--lm), var(--dk-surface)); }
+.onboarding-page.aurora-bg > .onboarding-card {
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.86) var(--lm), rgb(var(--dk-surface-rgb) / 0.86));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}

@@ -119,6 +119,8 @@ class EventAdminSerializer(AdminModelSerializer):
 
 
 class MissionAdminSerializer(AdminModelSerializer):
+    volunteers_current = serializers.SerializerMethodField(method_name="get_volunteers_current")
+
     class Meta:
         model = Mission
         fields = (
@@ -130,9 +132,16 @@ class MissionAdminSerializer(AdminModelSerializer):
         extra_kwargs = {
             "image": IMAGE,
             "image_url": MEDIA_URL,
-            "volunteers_current": COUNT,
             "volunteers_total": COUNT,
         }
+
+    def get_volunteers_current(self, obj):
+        # Report the actual active squad size; the legacy model field is not updated by mission signups.
+        if hasattr(obj, "claimed_count"):
+            return obj.claimed_count
+        from apps.registrations.models import SquadClaim
+
+        return SquadClaim.objects.filter(mission=obj, status=SquadClaim.Status.CLAIMED).count()
 
     def validate(self, attrs):
         start, end = pick(self, attrs, "start_date"), pick(self, attrs, "end_date")

@@ -1,0 +1,42 @@
+/* Scroll reveals (lib/reveal.ts). Compositor-only (opacity + transform), so they stay smooth while the page works.
+   Hiding is instant (no transition on the hidden state); only the reveal itself animates.
+
+   The motion: a short rise (28 px) that settles from 98.5 % scale with an expo-out ease, so it starts quickly and
+   lands softly; opacity finishes a little before the movement so the block is readable while it settles.
+   Blocks that enter together follow each other 90 ms apart; heading words rise from their own clip 55 ms apart. */
+.rv {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.985);
+}
+.rv.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.25, 0.8, 0.25, 1) var(--rv-delay, 0ms),
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--rv-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+/* headings: each word rises out of its own clip */
+.rv-words .jaago-animated-word {
+  opacity: 0;
+  transform: translate3d(0, 100%, 0);
+}
+.rv-words.is-revealed .jaago-animated-word {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.55s cubic-bezier(0.25, 0.8, 0.25, 1) calc(var(--rv-delay, 0ms) + var(--wi, 0) * 55ms),
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--rv-delay, 0ms) + var(--wi, 0) * 55ms);
+}
+
+/* phones: a little less travel, same feel */
+@media (max-width: 640px) {
+  .rv { transform: translate3d(0, 20px, 0) scale(0.99); }
+}
+
+/* reduced motion: the same reveal, with less travel */
+@media (prefers-reduced-motion: reduce) {
+  .rv { transform: translate3d(0, 12px, 0); }
+  .rv-words .jaago-animated-word { transform: translate3d(0, 40%, 0); }
+}

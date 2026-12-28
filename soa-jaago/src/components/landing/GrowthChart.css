@@ -17,23 +17,24 @@
 .gc-axis { fill: #94a3b8; font-size: 11px; font-family: inherit; }
 .gc-guide { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 
-.gc-area { opacity: 0; transition: opacity 1s ease 0.6s; }
+.gc-area { opacity: 0; transition: opacity 0.45s ease 0.25s; }
 .gc.is-play .gc-area { opacity: 1; }
 .gc-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .gc-line.is-active { stroke: #3b82f6; }
 .gc-line.is-total { stroke: #1f2937; stroke-width: 1.8; }
-.gc.is-play .gc-line { animation: gcDraw 1.6s cubic-bezier(0.45, 0, 0.2, 1) forwards; }
-.gc.is-play .gc-line.is-active { animation-delay: 0.12s; }
+/* snap: the lines draw fast and decelerate hard; the dots pop with a small overshoot 50 ms apart */
+.gc.is-play .gc-line { animation: gcDraw 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.gc.is-play .gc-line.is-active { animation-delay: 0.05s; }
 @keyframes gcDraw { to { stroke-dashoffset: 0; } }
 
 .gc-dot { stroke: color-mix(in srgb, #fff var(--lm), var(--dk-line)); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; transition: r 0.2s ease; }
 .gc-dot.is-active { fill: #3b82f6; }
 .gc-dot.is-total { fill: #1f2937; }
-.gc.is-play .gc-dot { animation: gcPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+.gc.is-play .gc-dot { animation: gcPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes gcPop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
 
 .gc-pulse { fill: none; stroke: #3b82f6; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.gc.is-play .gc-pulse { animation: gcPulse 1.8s ease-out 1.8s infinite; }
+.gc.is-play .gc-pulse { animation: gcPulse 1.8s ease-out 0.9s infinite; }
 @keyframes gcPulse { 0% { opacity: 0.9; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.6); } }
 
 .gc-tip { position: absolute; top: 4px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 3px; min-width: 132px; padding: 9px 11px; border-radius: 10px; background: #0f172a; color: #fff; font-size: 12px; box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.7); pointer-events: none; z-index: 2; }
@@ -58,9 +59,9 @@
 
 /* chips enter like the recording: slide in from the right */
 .gc-chips button { opacity: 0; transform: translateX(14px); }
-.gc.is-play .gc-chips button { animation: gcChip 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.gc.is-play .gc-chips button:nth-child(2) { animation-delay: 0.12s; }
-.gc.is-play .gc-chips button:nth-child(3) { animation-delay: 0.24s; }
+.gc.is-play .gc-chips button { animation: gcChip 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.gc.is-play .gc-chips button:nth-child(2) { animation-delay: 0.05s; }
+.gc.is-play .gc-chips button:nth-child(3) { animation-delay: 0.1s; }
 @keyframes gcChip { to { opacity: 1; transform: none; } }
 
 @media (max-width: 760px) {

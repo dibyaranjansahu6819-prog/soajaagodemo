@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SnapNumber } from '../../lib/snap';
 import './GrowthChart.css';
 
 export interface GrowthPoint {
@@ -86,10 +87,10 @@ export default function GrowthChart({ data }: { data: GrowthPoint[] }) {
       <div className="gc-top">
         <ul className="gc-legend">
           <li className="is-active">
-            <i /> Active volunteers <b>{last.activeVolunteers}</b>
+            <i /> Active volunteers <b><SnapNumber value={last.activeVolunteers} /></b>
           </li>
           <li className="is-total">
-            <i /> Total members <b>{last.totalMembers}</b>
+            <i /> Total members <b><SnapNumber value={last.totalMembers} /></b>
           </li>
           <li className="gc-live">
             <span /> Live
@@ -137,10 +138,10 @@ export default function GrowthChart({ data }: { data: GrowthPoint[] }) {
             {hover !== null && <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.t} y2={geo.base} className="gc-guide" />}
 
             {geo.total.map((p, i) => (
-              <circle key={`t${i}`} cx={p.x} cy={p.y} r={hover === i ? 5 : 3.5} className="gc-dot is-total" style={{ animationDelay: `${0.25 + i * 0.22}s` }} />
+              <circle key={`t${i}`} cx={p.x} cy={p.y} r={hover === i ? 5 : 3.5} className="gc-dot is-total" style={{ animationDelay: `${0.1 + i * 0.05}s` }} />
             ))}
             {geo.active.map((p, i) => (
-              <circle key={`a${i}`} cx={p.x} cy={p.y} r={hover === i ? 5 : 3.5} className="gc-dot is-active" style={{ animationDelay: `${0.35 + i * 0.22}s` }} />
+              <circle key={`a${i}`} cx={p.x} cy={p.y} r={hover === i ? 5 : 3.5} className="gc-dot is-active" style={{ animationDelay: `${0.14 + i * 0.05}s` }} />
             ))}
 
             {/* live pulse on the latest point */}
@@ -166,19 +167,19 @@ export default function GrowthChart({ data }: { data: GrowthPoint[] }) {
         <div className="gc-chips" role="tablist" aria-label="Growth summary">
           <button type="button" role="tab" aria-selected={chip === 'total'} className={chip === 'total' ? 'is-on' : ''} onClick={() => setChip('total')}>
             <span>
-              <i className="dot is-green" /> {last.totalMembers}
+              <i className="dot is-green" /> <SnapNumber value={last.totalMembers} delayMs={0} />
             </span>
             <small>Total members · +{growth(first.totalMembers, last.totalMembers)}%</small>
           </button>
           <button type="button" role="tab" aria-selected={chip === 'active'} className={chip === 'active' ? 'is-on' : ''} onClick={() => setChip('active')}>
             <span>
-              <i className="dot is-blue" /> {last.activeVolunteers}
+              <i className="dot is-blue" /> <SnapNumber value={last.activeVolunteers} delayMs={50} />
             </span>
             <small>Active volunteers · +{growth(first.activeVolunteers, last.activeVolunteers)}%</small>
           </button>
           <button type="button" role="tab" aria-selected={chip === 'missions'} className={chip === 'missions' ? 'is-on' : ''} onClick={() => setChip('missions')}>
             <span>
-              <i className="dot is-orange" /> {last.missions}
+              <i className="dot is-orange" /> <SnapNumber value={last.missions} delayMs={100} />
             </span>
             <small>Missions completed</small>
           </button>

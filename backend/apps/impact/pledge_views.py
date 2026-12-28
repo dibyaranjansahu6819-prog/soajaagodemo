@@ -1,5 +1,6 @@
 """Pledge challenge and skill offer endpoints (task 3.11). Members only; every query is scoped to the member."""
 from rest_framework import serializers
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 from config.api.plain import PlainAPIView as APIView
@@ -66,16 +67,20 @@ class PledgesView(MemberWriteView):
 
 class ProofIn(serializers.Serializer):
     proof = serializers.CharField(max_length=600, trim_whitespace=False)  # the service checks the length after trimming
+    photo = serializers.FileField(max_length=255)
 
 
 class PledgeProofView(MemberWriteView):
-    """POST member/pledges/<id>/proof/ {"proof": "..."} : send proof before the deadline; a coordinator verifies it."""
+    """POST member/pledges/<id>/proof/ (multipart: "proof" text + "photo" file) : send proof before the
+    deadline; a coordinator verifies it."""
+
+    parser_classes = [MultiPartParser]
 
     def post(self, request, pk):
         s = ProofIn(data=request.data)
         s.is_valid(raise_exception=True)
         try:
-            entry = send_proof(self.me, pk, s.validated_data["proof"])
+            entry = send_proof(self.me, pk, s.validated_data["proof"], s.validated_data["photo"].read())
         except PledgeError as e:
             return fail(e)
         return Response(pledge_json(entry))

@@ -1,0 +1,94 @@
+/* Registration-answers popup (EventAnswersModal.tsx) */
+.eam-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 16px;
+  padding-top: 8vh;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.eam-card {
+  width: min(100%, 420px);
+  max-height: 84vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #101a30;
+  color: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.eam-card h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.eam-hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.eam-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.eam-field span em {
+  color: #f87171;
+  margin-left: 4px;
+  font-style: normal;
+}
+
+.eam-field input,
+.eam-field select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+}
+
+.eam-error {
+  margin: 0;
+  font-size: 13px;
+  color: #f87171;
+}
+
+.eam-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.eam-btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #f59e0b;
+  color: #101a30;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eam-btn--ghost {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.eam-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

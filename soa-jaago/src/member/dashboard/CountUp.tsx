@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { SNAP_MS, easeOutBack } from '../../lib/snapCore';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** A number that counts up from 0 the first time it scrolls into view. */
-export default function CountUp({ value, ms = 1100 }: { value: number; ms?: number }) {
+export default function CountUp({ value, ms = SNAP_MS }: { value: number; ms?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(reduced() ? value : 0);
   const started = useRef(false);
@@ -20,8 +21,8 @@ export default function CountUp({ value, ms = 1100 }: { value: number; ms?: numb
       const t0 = performance.now();
       const step = (now: number) => {
         const p = Math.min(1, (now - t0) / ms);
-        const e = 1 - Math.pow(1 - p, 3);
-        setShown(Math.round(from + (value - from) * e));
+        const e = easeOutBack(p); // same snap curve as the meters (src/lib/snap.tsx)
+        setShown(Math.max(0, Math.round(from + (value - from) * e)));
         if (p < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);

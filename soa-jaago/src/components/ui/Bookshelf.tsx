@@ -34,13 +34,18 @@ export default function Bookshelf({
   /** shown under the title of the open book (e.g. an "Open guide" button) */
   children?: ReactNode;
 }) {
+  if (!books.length) {
+    return <div className="bs" role="region" aria-label={label}>No books available yet.</div>;
+  }
+
   const max = books.length - 1;
-  const book = books[active];
-  const centre = active * (SPINE + GAP) + OPEN / 2;
+  const selected = Math.max(0, Math.min(active, max));
+  const book = books[selected]!;
+  const centre = selected * (SPINE + GAP) + OPEN / 2;
   const go = (i: number) => onChange(Math.min(max, Math.max(0, i)));
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const to: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: max };
+    const to: Record<string, number> = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: max };
     if (to[e.key] === undefined) return;
     e.preventDefault();
     go(to[e.key]);
@@ -52,7 +57,7 @@ export default function Bookshelf({
         <div className="bs-shelf" aria-hidden="true" />
         <div className="bs-row" style={{ gap: GAP, transform: `translateX(${-centre}px)` }}>
           {books.map((b, i) => {
-            const open = i === active;
+            const open = i === selected;
             return (
               <button
                 key={b.id}
@@ -98,13 +103,13 @@ export default function Bookshelf({
       </div>
 
       <div className="bs-nav">
-        <button type="button" aria-label="Previous book" onClick={() => go(active - 1)} disabled={active === 0}>
+        <button type="button" aria-label="Previous book" onClick={() => go(selected - 1)} disabled={selected === 0}>
           ←
         </button>
         <span>
-          {String(active + 1).padStart(2, '0')} / {String(books.length).padStart(2, '0')}
+          {String(selected + 1).padStart(2, '0')} / {String(books.length).padStart(2, '0')}
         </span>
-        <button type="button" aria-label="Next book" onClick={() => go(active + 1)} disabled={active === max}>
+        <button type="button" aria-label="Next book" onClick={() => go(selected + 1)} disabled={selected === max}>
           →
         </button>
       </div>

@@ -2,15 +2,16 @@
 // Client-side providers shared by every route: theme (next-themes), app state, the
 // scroll-to-top-on-navigation behaviour from the old SPA and the page-view counter.
 import { useEffect, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { ThemeProvider } from 'next-themes';
 import { AppProvider } from '../src/context/AppContext';
 import { apiPost } from '../src/lib/api';
-
-// Development-only device preview (never part of the production bundle: the condition is a
-// build-time constant, so the import is removed from production builds).
-const DevicePreview = process.env.NODE_ENV === 'development' ? dynamic(() => import('../src/dev/DevicePreview'), { ssr: false }) : null;
+import { installSnap } from '../src/lib/snapCore';
+import { installWindUp } from '../src/lib/windup';
+import '../src/styles/snap.css';
+import '../src/styles/reveal.css';
+import '../src/styles/mobileSwipe.css';
+import RouteProgress from '../src/components/ui/RouteProgress';
 
 /** Pages the backend counts (apps/content/tracking.py); the counter stores a per-page, per-day number only. */
 const TRACKED: Record<string, string> = {
@@ -36,6 +37,11 @@ function RouteEffects() {
     const route = TRACKED[(pathname ?? '/').replace(/\/+$/, '') || '/'];
     if (route) void apiPost('public/track/', { route }, { anonymous: true }).catch(() => undefined);
   }, [pathname]);
+  // site-wide motion helpers, installed once: snapping charts and the wind-up on "join" buttons
+  useEffect(() => {
+    installSnap();
+    installWindUp();
+  }, []);
   return null;
 }
 
@@ -53,8 +59,8 @@ export default function Providers({ children }: { children: ReactNode }) {
     >
       <AppProvider>
         <RouteEffects />
+        <RouteProgress />
         {children}
-        {DevicePreview && <DevicePreview />}
       </AppProvider>
     </ThemeProvider>
   );

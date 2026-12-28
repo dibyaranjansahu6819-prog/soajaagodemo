@@ -21,6 +21,9 @@ from apps.accounts.models import (
 from apps.accounts.throttles import VouchRateThrottle
 from apps.audit.models import AuditLog
 
+from apps.accounts.testing import make_event
+from apps.impact.services import record_activity
+
 from .helpers import FAST_HASHER, client_for, make_admin, make_member
 
 VOUCH = "/api/v1/member/vouch/"
@@ -63,6 +66,13 @@ class TrustBase(TestCase):
         body = {"jaagoId": jid(target), "regNo": reg(target), "note": "I know them from the cleanup drive."}
         body.update(overrides)
         return client_for(voucher).post(VOUCH, body, format="json")
+
+    def verify(self, member, n=2):
+        """n QR-verified check-ins at n different events, so a vouched (non-founding) member clears the
+        bar to vouch for someone else in turn (apps.community.rules.MIN_OFFLINE_ACTIVITIES)."""
+        for i in range(n):
+            ev = make_event(title=f"Drive {member.pk}-{i}")
+            record_activity(member.member_profile, "event", source="qr", event=ev, verified_by=self.main)
 
 
 # ===================================================================== founding members
@@ -283,6 +293,14 @@ class VouchTests(TrustBase):
         self.assertEqual(other, 429)  # the same member stays limited
         self.assertEqual(untrusted, [403] * 5)  # an untrusted member is refused before the throttle counts
 
+    def test_a_pending_vouched_member_cannot_vouch_until_verified(self):
+        self.vouch(self.founder, self.newcomer)  # newcomer is now vouched for, but has 0 verified activities
+        response = self.vouch(self.newcomer, self.stranger)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(TrustRecord.objects.filter(member=self.stranger.member_profile).exists())
+        self.verify(self.newcomer)
+        self.assertEqual(self.vouch(self.newcomer, self.stranger).status_code, 201)
+
     def test_the_vouch_rolls_back_if_the_audit_write_fails(self):
         with mock.patch("apps.accounts.trust.log_action", side_effect=RuntimeError("audit down")):
             with self.assertRaises(RuntimeError):
@@ -293,11 +311,13 @@ class VouchTests(TrustBase):
 # ===================================================================== the chain
 class ChainTests(TrustBase):
     def build_chain(self, length):
-        """founder -> m20 -> m21 -> ... returns the members in order."""
+        """founder -> m20 -> m21 -> ... returns the members in order. Each link but the last clears the
+        2-verified-activity bar before vouching for the next, since only self.founder is founding."""
         members, voucher = [], self.founder
         for i in range(length):
             member = add_member(20 + i)
             self.assertEqual(self.vouch(voucher, member).status_code, 201)
+            self.verify(member)
             members.append(member)
             voucher = member
         return members

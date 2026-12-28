@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
 
 // SOA JAAGO admin portal — a separate app on its own port.
@@ -42,20 +42,21 @@ function adminHtml(): Plugin {
 // ADMIN_DOOR_KEY: if the deployed backend has its own ADMIN_DOOR_KEY set (apps/accounts/doorkey.py), set the same
 // value here. This dev server then attaches it to every forwarded admin request, so the browser itself never has
 // to know it.
+const env = { ...loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', process.cwd(), ''), ...process.env }
 const tailnetHost = process.env.ADMIN_TAILNET_HOST ?? ''
 const backendUrl = (process.env.ADMIN_BACKEND_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const doorKey = process.env.ADMIN_DOOR_KEY ?? ''
 const apiUrl = tailnetHost
   ? '/api/v1'
-  : (process.env.VITE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1')
+  : (env.VITE_API_URL || env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1')
 
 export default defineConfig({
   plugins: [react(), adminHtml()],
   define: {
     'process.env.NEXT_PUBLIC_API_URL': JSON.stringify(apiUrl),
     'process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID': JSON.stringify(''),
-    'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(process.env.VITE_TURNSTILE_SITE_KEY ?? ''),
-    'process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY': JSON.stringify(process.env.VITE_RECAPTCHA_SITE_KEY ?? ''),
+    'process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(env.VITE_TURNSTILE_SITE_KEY || env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ''),
+    'process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY': JSON.stringify(env.VITE_RECAPTCHA_SITE_KEY || env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''),
   },
   server: {
     port: 5174,

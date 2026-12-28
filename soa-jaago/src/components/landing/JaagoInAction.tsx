@@ -6,7 +6,8 @@ import { lazyClient } from '../../lib/clientOnly';
 import MagicBento, { MagicBentoCard } from '../ui/MagicBento';
 import { GraduationCap, Sprout, HeartPulse, House, HandHeart, Palette, Users, Target, Trees, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { usePillars, useInitiatives, useGrowth, useStats } from '../../lib/publicData';
+import { usePillars, useInitiatives, useGrowth, useStats, statText, type SiteStats } from '../../lib/publicData';
+import { isDemo, NOT_UPDATED } from '../../lib/demoContent';
 import GrowthChart from './GrowthChart';
 import './JaagoInAction.css';
 
@@ -15,6 +16,7 @@ import './JaagoInAction.css';
 const ImpactMap = lazyClient(() => import('../ui/ImpactMap'), {
   whenVisible: true,
   placeholderClassName: 'impact-map-placeholder',
+  loader: true,
 });
 
 const navItems: PillNavItem[] = [
@@ -51,10 +53,15 @@ export default function JaagoInAction() {
   const { data: pillars } = usePillars();
   const { data: initiatives } = useInitiatives();
   const { data: VOLUNTEER_GROWTH } = useGrowth();
-  const { data: GLOBAL_STATS } = useStats();
+  const { data: GLOBAL_STATS, empty: noStats } = useStats();
+  const stat = (key: keyof SiteStats, sample = false) => statText(GLOBAL_STATS, noStats, key, { sample });
   const { resolvedTheme } = useTheme();
   const [activeView, setActiveView] = useState<'impact-map' | 'our-growth' | 'impact-overview'>('impact-map');
   const [activePillar, setActivePillar] = useState('all');
+  // Backend still empty: the map holds one sample location. Its pillar card shows the sample; the other five
+  // pillar cards read "Not Updated" until real initiatives are published.
+  const demoMode = initiatives.length > 0 && initiatives.every((i) => isDemo(i));
+  const pillarEmpty = (id: string) => demoMode && !initiatives.some((i) => i.pillar === id);
 
   const handleTabClick = (_item: PillNavItem, index: number, event?: React.MouseEvent) => {
     event?.preventDefault();
@@ -91,7 +98,7 @@ export default function JaagoInAction() {
           layout="split"
           surface="glass"
           size="md"
-          collapse="auto"
+          collapse="never"
           theme={resolvedTheme === 'dark' ? 'jaago-night' : 'light'}
           ariaLabel="Impact section navigation"
           className="jaago-impact-tabs"
@@ -141,10 +148,11 @@ export default function JaagoInAction() {
                         ? 'Learning opens doors'
                         : 'Health for everyone'
                     }
-                    metric={`${count} verified location${count === 1 ? '' : 's'}`}
-                    description={pillarDescriptions[pillar.id]}
+                    metric={pillarEmpty(pillar.id) ? NOT_UPDATED : `${count} ${demoMode ? 'sample' : 'verified'} location${count === 1 ? '' : 's'}`}
+                    description={pillarEmpty(pillar.id) ? 'Locations for this pillar appear here once the JAAGO team publishes them.' : pillarDescriptions[pillar.id]}
                     icon={pillarIcon(pillar.id)}
                     accent={pillar.color}
+                    className={pillarEmpty(pillar.id) ? 'is-not-updated' : ''}
                     onClick={() => handlePillarCardClick(pillar.id)}
                   />
                 );
@@ -178,15 +186,15 @@ export default function JaagoInAction() {
             <MagicBentoCard
               eyebrow="Volunteers"
               title="Active student network"
-              metric={`${GLOBAL_STATS.activeVolunteers} active members`}
-              description={`${GLOBAL_STATS.totalMembers} total registered across ITER, SUM, and partner colleges.`}
+              metric={noStats ? `${stat('activeVolunteers', true)} active members (sample)` : `${GLOBAL_STATS.activeVolunteers} active members`}
+              description={`${stat('totalMembers', true)} total registered across ITER, SUM, and partner colleges.`}
               icon={<Users size={20} strokeWidth={2.2} />}
               accent="#2864C5"
             />
             <MagicBentoCard
               eyebrow="Action"
               title="Missions accomplished"
-              metric={`${GLOBAL_STATS.missionsCompleted} verified missions`}
+              metric={noStats ? stat('missionsCompleted') : `${GLOBAL_STATS.missionsCompleted} verified missions`}
               description="Full compliance with faculty and university social responsibility guidelines."
               icon={<Target size={20} strokeWidth={2.2} />}
               accent="#E77A22"
@@ -194,7 +202,7 @@ export default function JaagoInAction() {
             <MagicBentoCard
               eyebrow="Reach"
               title="People touched"
-              metric={`${GLOBAL_STATS.peopleReached.toLocaleString()}+ beneficiaries`}
+              metric={noStats ? stat('peopleReached') : `${GLOBAL_STATS.peopleReached.toLocaleString()}+ beneficiaries`}
               description="Direct impact in health camps, school tutoring, and emergency relief."
               icon={<HandHeart size={20} strokeWidth={2.2} />}
               accent="#0D9DAE"
@@ -202,7 +210,7 @@ export default function JaagoInAction() {
             <MagicBentoCard
               eyebrow="Environment"
               title="Trees planted"
-              metric={`${GLOBAL_STATS.treesPlanted.toLocaleString()} saplings`}
+              metric={noStats ? stat('treesPlanted') : `${GLOBAL_STATS.treesPlanted.toLocaleString()} saplings`}
               description="Urban mini-forest restoration around Lingraj belt and Chandaka fringe."
               icon={<Trees size={20} strokeWidth={2.2} />}
               accent="#20A66A"
@@ -242,10 +250,15 @@ export default function JaagoInAction() {
                 key={pillar.id}
                 eyebrow={pillar.label}
                 title={pillarDescriptions[pillar.id]}
-                metric="Explore initiatives"
-                description="Select this card to view verified project coordinates and drives on the map."
+                metric={pillarEmpty(pillar.id) ? NOT_UPDATED : 'Explore initiatives'}
+                description={
+                  pillarEmpty(pillar.id)
+                    ? 'Initiatives for this pillar appear here once the JAAGO team publishes them.'
+                    : 'Select this card to view verified project coordinates and drives on the map.'
+                }
                 icon={pillarIcon(pillar.id)}
                 accent={pillar.color}
+                className={pillarEmpty(pillar.id) ? 'is-not-updated' : ''}
                 onClick={() => handlePillarCardClick(pillar.id)}
               />
             ))}

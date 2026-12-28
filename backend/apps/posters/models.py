@@ -16,6 +16,9 @@ class PosterRequest(models.Model):
     venue = models.CharField(max_length=200, blank=True, default="")
     contact = models.CharField(max_length=50, blank=True, default="")
     button_label = models.CharField(max_length=30, default="Register")
+    # Optional custom registration questions ([{label, type, required, choices?}, ...]).
+    # Empty list = plain one-click registration, unchanged. Copied onto the Event on approval.
+    reg_fields = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="poster_requests")
     created_at = models.DateTimeField(auto_now_add=True)

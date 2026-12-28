@@ -5,6 +5,8 @@
 // There is no JAAGO score: contributions are recorded once verified (QR attendance, checked donations, approved skill work).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import BadgeAvatar from '../member/dashboard/BadgeAvatar';
+import { badgeFor } from '../member/memberImpact';
 import { ArrowLeft, Home, BookOpenCheck, Users, BarChart3, LogOut, X, CircleCheck } from 'lucide-react';
 import { signOut, useSession } from '../member/memberAuth';
 import { useMemberHub } from '../member/memberHub';
@@ -161,6 +163,8 @@ export default function MemberDashboard() {
     notify,
   };
 
+  const badge = badgeFor(profile).current;
+
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
@@ -189,8 +193,19 @@ export default function MemberDashboard() {
           </div>
           <div className="mdx-me">
             <SunMoonThemeToggle size={36} />
-            <button className={`mdx-avatar${tab === 'profile' ? ' is-on' : ''}`} onClick={() => setTab('profile')} aria-label="Open profile" title="My profile">
-              <img src={profile.avatar} alt="" />
+            {/* profile icon in the colour of the member's current semester badge */}
+            <button
+              className={`mdx-avatar mdx-avatar--badge${tab === 'profile' ? ' is-on' : ''}`}
+              onClick={() => setTab('profile')}
+              aria-label={`Open profile (${badge.name} badge)`}
+              title={`My profile · ${badge.name} badge`}
+              style={{ '--badge': badge.color } as React.CSSProperties}
+            >
+              {profile.avatar && !profile.avatar.endsWith('jaago-logo.png') ? (
+                <img src={profile.avatar} alt="" />
+              ) : (
+                <BadgeAvatar color={badge.color} />
+              )}
             </button>
             <button className="mdx-signout" onClick={handleSignOut} aria-label="Sign out" title="Sign out">
               <LogOut size={16} />

@@ -46,11 +46,13 @@ export interface MMLevel {
 
 export const MM_DECOYS = ['Win a free iPhone — tap now!', 'Forward this to 10 people for luck', 'Share this to win ₹5000'];
 
-const T1 = '/images/drift-wall/SaveClip.App_565713121_18102866878625533_5090506917215687184_n.jpg';
-const T2 = '/images/drift-wall/SaveClip.App_645416303_18087626972274664_7667710352112585339_n.jpg';
-const T3 = '/images/drift-wall/SaveClip.App_621644391_18119353207581621_5427761722700010897_n.jpg';
-const T4 = '/images/drift-wall/SaveClip.App_650219460_17982201596969381_6908179592158609978_n.jpg';
-/** Hidden photo revealed as cards are matched, by visual tier. */
+// Illustrated scenes drawn for the game (public/images/memory/*.svg), not real people's photos:
+// dawn over a village, tree planting, a class under a tree, a city of lit diyas.
+const T1 = '/images/memory/scene-1-dawn.svg';
+const T2 = '/images/memory/scene-2-planting.svg';
+const T3 = '/images/memory/scene-3-learning.svg';
+const T4 = '/images/memory/scene-4-lights.svg';
+/** Hidden picture revealed as cards are matched, by visual tier. */
 export const MM_PHOTOS: Record<1 | 2 | 3 | 4, string> = { 1: T1, 2: T2, 3: T3, 4: T4 };
 
 export const MM_LEVELS: MMLevel[] = [

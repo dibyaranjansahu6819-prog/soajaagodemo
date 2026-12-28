@@ -1,0 +1,23 @@
+.route-progress { position: fixed; inset: 0 0 auto 0; z-index: 3000; pointer-events: none; }
+.route-progress__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #2563eb, #0ea5e9 60%, #f97316);
+  transform-origin: left center;
+  animation: routeProgressRun 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+}
+.route-progress__badge {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.35);
+}
+html.dark .route-progress__badge { background: rgba(15, 23, 42, 0.92); }
+@keyframes routeProgressRun { from { transform: scaleX(0.05); } to { transform: scaleX(0.92); } }

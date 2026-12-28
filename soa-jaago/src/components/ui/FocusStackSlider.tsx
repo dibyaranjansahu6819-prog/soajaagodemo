@@ -124,6 +124,7 @@ export default function FocusStackSlider({
               type="button"
               className="fstack__card"
               data-state={state}
+              data-status={s.status?.toLowerCase()}
               tabIndex={pos === 0 ? 0 : -1}
               aria-hidden={Math.abs(pos) > 1}
               aria-label={pos === 0 ? `${s.title} (current)` : `Show ${s.title}`}

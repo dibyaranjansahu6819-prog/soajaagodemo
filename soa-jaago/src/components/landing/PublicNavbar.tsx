@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, Calendar, Menu, X, LogIn } from 'lucide-react';
+import { Calendar, Menu, X, LogIn, Home, Users, BookOpen, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useEvents } from '../../lib/publicData';
-import PillNav from '../ui/PillNav';
+import ExpandingNavBar from '../ui/ExpandingNavBar';
+import NavSearch from './NavSearch';
 import SunMoonThemeToggle from '../ui/SunMoonThemeToggle';
-import { useTheme } from '../../lib/theme';
-import type { PillNavItem } from '../ui/PillNav';
+import type { ExpandingNavItem } from '../ui/ExpandingNavBar';
 import './PublicNavbar.css';
 
 const LANGS: { code: 'en' | 'hi' | 'or'; label: string }[] = [
@@ -15,11 +15,11 @@ const LANGS: { code: 'en' | 'hi' | 'or'; label: string }[] = [
   { code: 'or', label: 'ଓଡ଼ିଆ' },
 ];
 
-const NAV_ITEMS: PillNavItem[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Community', href: '/community' },
-  { label: 'Our Story', href: '/about' },
-  { label: 'Why JAAGO?', href: '/why-jaago' },
+const NAV_ITEMS: ExpandingNavItem[] = [
+  { label: 'Home', href: '/', icon: Home },
+  { label: 'Community', href: '/community', icon: Users },
+  { label: 'Our Story', href: '/about', icon: BookOpen },
+  { label: 'Why JAAGO?', href: '/why-jaago', icon: Sparkles },
 ];
 
 export default function PublicNavbar() {
@@ -27,8 +27,6 @@ export default function PublicNavbar() {
   const { data: events } = useEvents();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
   // Mobile drawer: Escape closes it and focus goes back to the menu button.
@@ -47,10 +45,27 @@ export default function PublicNavbar() {
   const liveCount = events.filter(e => e.status === 'LIVE').length;
   const totalBadge = upcomingCount + liveCount;
 
-  const { resolvedTheme } = useTheme();
+  // Once the page scrolls under the header, the free-standing logo gets a soft glass chip so it stays readable.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 8);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
 
   return (
-    <header className="public-navbar-header">
+    <header className={`public-navbar-header is-split${scrolled ? ' is-scrolled' : ''}`}>
       <div className="public-navbar-container">
         {/* Brand / Logo */}
         <Link to="/" className="navbar-brand">
@@ -68,49 +83,13 @@ export default function PublicNavbar() {
           </div>
         </Link>
 
-        {/* Central Pill Navigation */}
+        {/* Main links: the expanding icon bar (search sits inside it, after a divider) */}
         <div className="navbar-center-pill">
-          <PillNav
-            items={NAV_ITEMS}
-            activeHref={location.pathname}
-            linkComponent={Link}
-            theme={resolvedTheme === 'dark' ? 'jaago-night' : 'jaago-white'}
-            itemStyle="pill"
-            hoverEffect="fill"
-            indicator="pill"
-            layout="joined"
-            surface="glass"
-            size="md"
-            collapse="never"
-          />
+          <ExpandingNavBar items={NAV_ITEMS} activeHref={location.pathname} linkComponent={Link} trailing={<NavSearch />} />
         </div>
 
         {/* Right Section: Search, Events, Language, Login */}
         <div className="navbar-right-controls">
-          {/* Search Trigger */}
-          <div className="search-wrapper">
-            <button
-              className="navbar-icon-btn"
-              onClick={() => setSearchOpen(!searchOpen)}
-              aria-label="Search"
-              title="Search"
-            >
-              <Search size={17} />
-            </button>
-            {searchOpen && (
-              <div className="search-dropdown-popover">
-                <input
-                  type="text"
-                  placeholder="Search missions, events, members..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  autoFocus
-                  className="search-input"
-                />
-              </div>
-            )}
-          </div>
-
           {/* Events — a single button to /events (with the shine) */}
           <div className="events-menu-wrapper">
             <Link to="/events" className={`events-trigger-btn${location.pathname.startsWith('/events') ? ' open' : ''}`}>

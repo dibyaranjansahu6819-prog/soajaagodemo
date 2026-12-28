@@ -1,0 +1,51 @@
+/* Snapping charts (src/lib/snap.tsx). Bars wait at zero until their container gets .is-snapped, then grow on an
+   ease-out-back curve (0.6 s, tiny overshoot), 50 ms apart. Only `scale` animates (compositor-only, no layout).
+   html.snap-ready is set by installSnap() — without JavaScript, or with reduced motion, bars are simply drawn. */
+:root {
+  --snap-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --snap-ms: 0.6s;
+  --snap-step: 50ms;
+}
+
+/* ── dashboard meters: semester event goal, progress meters ── */
+.snap-ready .mdx-meter > span {
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--snap-ms) var(--snap-ease) calc(var(--snap-i, 0) * var(--snap-step)), width 0.6s var(--snap-ease);
+}
+.snap-ready .mdx-meter.is-snapped > span { scale: 1 1; }
+
+/* ── impact-map pillar share bars ── */
+.snap-ready .pillar-filters-list .pillar-share::after {
+  animation: none;
+  scale: 0 1;
+  transition: scale var(--snap-ms) var(--snap-ease) calc(var(--snap-i, 0) * var(--snap-step));
+}
+.snap-ready .pillar-filters-list.is-snapped .pillar-share::after { scale: 1 1; }
+
+/* ── game leaderboard: podium blocks rise, rows slide in ── */
+.snap-ready .gl-podium .gl-step__block {
+  transform-origin: center bottom;
+  scale: 1 0;
+  transition: scale var(--snap-ms) var(--snap-ease) calc(var(--snap-i, 0) * var(--snap-step));
+}
+.snap-ready .gl-podium.is-snapped .gl-step__block { scale: 1 1; }
+.snap-ready .gl-list > li {
+  transform-origin: left center;
+  opacity: 0;
+  scale: 0.6 1;
+  transition:
+    scale var(--snap-ms) var(--snap-ease) calc(var(--snap-i, 0) * var(--snap-step)),
+    opacity 0.25s ease calc(var(--snap-i, 0) * var(--snap-step));
+}
+.snap-ready .gl-list.is-snapped > li { opacity: 1; scale: 1 1; }
+
+/* ── anything else opted in with data-snap / data-snap-item ── */
+.snap-ready [data-snap] [data-snap-item] {
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--snap-ms) var(--snap-ease) calc(var(--snap-i, 0) * var(--snap-step));
+}
+.snap-ready [data-snap].is-snapped [data-snap-item] { scale: 1 1; }
+
+.snap-num { font-variant-numeric: tabular-nums; }

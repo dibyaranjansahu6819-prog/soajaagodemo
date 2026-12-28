@@ -995,3 +995,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ═══ Donor box layout (2026-12-10): big QR on the left, its text below, the four tick tiles beside it ═══ */
+.pd-donate__body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(190px, 0.9fr) 1.1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.pd-donate__body .pd-donate__qr-card {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 14px;
+  text-align: center;
+}
+.pd-donate__body .pd-qr-frame {
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+.pd-donate__body .pd-qr-guide { width: 14px; height: 14px; border-width: 3px; }
+.pd-donate__body .pd-qr-info { align-items: center; }
+.pd-donate__body .pd-donate__items { grid-template-columns: 1fr; gap: 9px; align-content: space-between; }
+@media (max-width: 560px) {
+  .pd-donate__body { grid-template-columns: 1fr; }
+}
+/* scan line: moved with transform (compositor) instead of `top` (layout every frame); works at any frame size */
+.pd-qr-scanline {
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #ea580c, transparent) top / 100% 2px no-repeat;
+  animation: scanMoveT 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes scanMoveT {
+  0% { transform: translateY(4%); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(94%); opacity: 0; }
+}

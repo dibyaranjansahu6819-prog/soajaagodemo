@@ -149,9 +149,10 @@ export default function ProfileTab({ ctx }: { ctx: DashCtx }) {
 
   return (
     <div className="mdx-profile">
-      <div className="mdp-profile-side">
+      {/* no photo yet: the card shows the JAAGO logo on the colour of the member's semester badge */}
+      <div className="mdp-profile-side" style={{ '--badge': t.current.color } as React.CSSProperties}>
         <ProfileCard
-          className="mdp-profilecard"
+          className={`mdp-profilecard${profile.avatar.endsWith('jaago-logo.png') ? ' is-logo' : ''}`}
           name={profile.name}
           title={`${MEMBER_LABEL[profile.memberType]} · ${t.current.name}`}
           handle={profile.jaagoId}

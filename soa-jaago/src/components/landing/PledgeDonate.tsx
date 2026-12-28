@@ -16,7 +16,8 @@ import {
   Sparkles,
   Gift
 } from 'lucide-react';
-import { usePledges, useStats } from '../../lib/publicData';
+import { usePledges, useStats, statText } from '../../lib/publicData';
+import { NOT_UPDATED } from '../../lib/demoContent';
 import { useSession } from '../../member/memberAuth';
 import { apiDelete, apiGet, apiPost, errorMessage } from '../../lib/api';
 import { clearApiCache } from '../../lib/useApi';
@@ -62,7 +63,9 @@ export default function PledgeDonate() {
   const session = useSession();
   const signedIn = session.status === 'in';
   const { data: EXTENDED_PLEDGES } = usePledges();
-  const { data: GLOBAL_STATS } = useStats();
+  const { data: GLOBAL_STATS, empty: noStats } = useStats();
+  const pledgesTaken = statText(GLOBAL_STATS, noStats, 'pledgesTaken', { sample: true });
+  const donorsText = noStats ? NOT_UPDATED : `${GLOBAL_STATS.donors.toLocaleString()} / 500`;
 
   // Carousel State — Single card per slide for compact left pledge space
   const [pledgeIdx, setPledgeIdx] = useState(0);
@@ -164,7 +167,7 @@ export default function PledgeDonate() {
                   <h3 className="pd-pledge__title">Pledge Wall</h3>
                   <span className="pd-live-chip">
                     <Flame size={12} className="pd-flame-icon" />
-                    {GLOBAL_STATS.pledgesTaken.toLocaleString()} pledges taken
+                    {pledgesTaken} pledges taken
                   </span>
                 </div>
                 <div className="pd-social-proof">
@@ -172,10 +175,10 @@ export default function PledgeDonate() {
                     {EXTENDED_PLEDGES.slice(0, 3).map((p) => (
                       <img key={p.id} loading="lazy" decoding="async" src={p.avatar} alt="" />
                     ))}
-                    {GLOBAL_STATS.pledgesTaken > 0 && <span className="pd-facepile-more">+{Math.max(1, Math.round(GLOBAL_STATS.pledgesTaken / 1000))}k</span>}
+                    {!noStats && GLOBAL_STATS.pledgesTaken > 0 && <span className="pd-facepile-more">+{Math.max(1, Math.round(GLOBAL_STATS.pledgesTaken / 1000))}k</span>}
                   </div>
                   <p className="pd-pledge__sub">
-                    Join <strong>{GLOBAL_STATS.pledgesTaken.toLocaleString()}</strong> who have pledged to make a difference.
+                    Join <strong>{pledgesTaken}</strong> who have pledged to make a difference.
                   </p>
                 </div>
               </div>
@@ -343,6 +346,27 @@ export default function PledgeDonate() {
               </p>
             </div>
 
+            {/* QR on the left in a large frame with its support text below; the four things to tick beside it */}
+            <div className="pd-donate__body">
+            {/* Sleek Compact QR Scan & Pickup Card */}
+            <div className="pd-donate__qr-card">
+              <div className="pd-qr-frame">
+                <div className="pd-qr-guide top-left" />
+                <div className="pd-qr-guide top-right" />
+                <div className="pd-qr-guide bottom-left" />
+                <div className="pd-qr-guide bottom-right" />
+                <div className="pd-qr-scanline" />
+                <QrCode size={112} strokeWidth={1.3} className="pd-qr-svg" />
+              </div>
+              <div className="pd-qr-info">
+                <div className="pd-qr-badge">QUICK DROP-OFF</div>
+                <h4 className="pd-qr-title">Scan to Schedule Doorstep Pickup</h4>
+                <p className="pd-qr-desc">
+                  Or find nearest JAAGO donation boxes at Campus 1, 3, 5 & SOA Hospital.
+                </p>
+              </div>
+            </div>
+
             {/* Interactive Donation Tiles with Lucide Icons */}
             <div className="pd-donate__items" role="group" aria-label="Select items to donate">
               {DONATION_CATEGORIES.map((cat) => {
@@ -382,29 +406,12 @@ export default function PledgeDonate() {
               })}
             </div>
 
-            {/* Sleek Compact QR Scan & Pickup Card */}
-            <div className="pd-donate__qr-card">
-              <div className="pd-qr-frame">
-                <div className="pd-qr-guide top-left" />
-                <div className="pd-qr-guide top-right" />
-                <div className="pd-qr-guide bottom-left" />
-                <div className="pd-qr-guide bottom-right" />
-                <div className="pd-qr-scanline" />
-                <QrCode size={48} strokeWidth={1.5} className="pd-qr-svg" />
-              </div>
-              <div className="pd-qr-info">
-                <div className="pd-qr-badge">QUICK DROP-OFF</div>
-                <h4 className="pd-qr-title">Scan to Schedule Doorstep Pickup</h4>
-                <p className="pd-qr-desc">
-                  Or find nearest JAAGO donation boxes at Campus 1, 3, 5 & SOA Hospital.
-                </p>
-              </div>
             </div>
 
             {/* Milestone Progress Bar */}
             <div className="pd-progress-box">
               <div className="pd-progress-label">
-                <span>Donors so far: <strong>{GLOBAL_STATS.donors.toLocaleString()} / 500</strong></span>
+                <span>Donors so far: <strong>{donorsText}</strong></span>
                 <span className="pd-pct">{Math.min(100, Math.round((GLOBAL_STATS.donors / 500) * 100))}% of the goal</span>
               </div>
               <div className="pd-progress-track">

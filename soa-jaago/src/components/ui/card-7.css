@@ -178,13 +178,26 @@
 
 /* Touch devices have no hover: show the footer permanently */
 @media (hover: none) {
+  /* in normal flow under the details (no fixed 72 px lift), so a long title on a narrow phone card never
+     runs into the progress bar or the button */
+  .travel-card__top { height: auto; min-height: 96px; }
   .travel-card__details {
-    transform: translateY(-72px);
+    transform: none;
+    margin-top: auto;
+    gap: 12px;
   }
-  .travel-card__reveal {
-    bottom: 0;
+  .travel-card__reveal,
+  .travel-card:hover .travel-card__reveal,
+  .travel-card:focus-within .travel-card__reveal {
+    position: static;
+    bottom: auto;
+    padding: 16px 0 0;
     opacity: 1;
   }
+  .travel-card:hover .travel-card__details,
+  .travel-card:focus-within .travel-card__details { transform: none; }
+  .travel-card__cta.sbtn { min-width: 128px; }
+  .travel-card__price { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

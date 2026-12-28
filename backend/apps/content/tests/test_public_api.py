@@ -20,7 +20,7 @@ PAGINATED = {"events", "gallery"}
 # Exact keys per endpoint, from the Step 1 frontend map.
 EXPECTED_KEYS = {
     "events": {"id", "title", "description", "status", "image", "date", "startTime", "endTime",
-               "venue", "contact", "category", "actionLabel", "actionRoute", "volunteers"},
+               "venue", "contact", "category", "actionLabel", "actionRoute", "volunteers", "regFields"},
     "missions": {"id", "title", "description", "status", "image", "pillar", "location",
                  "startDate", "endDate", "volunteers"},
     "sos": {"id", "active", "type", "message", "location", "resolvedAt", "respondedCount"},

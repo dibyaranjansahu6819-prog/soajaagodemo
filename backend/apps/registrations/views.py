@@ -21,7 +21,7 @@ from . import services
 from .deps import IsMember, log_action
 from .models import CampaignJoin, EventRegistration, SquadClaim
 from .serializers import (
-    CampaignJoinSerializer, ClaimInputSerializer, EventRegistrationSerializer,
+    AnswersInputSerializer, CampaignJoinSerializer, ClaimInputSerializer, EventRegistrationSerializer,
     SquadClaimSerializer, with_position,
 )
 
@@ -99,8 +99,16 @@ def _mission_closed(mission):
 
 class EventRegisterView(MemberBase):
     def post(self, request, pk):
+        event = Event.objects.filter(pk=pk).first()
+        if event is None:
+            raise exceptions.NotFound("Event not found.")
+        extra = {}
+        if event.reg_fields:
+            form = AnswersInputSerializer(data=request.data, context={"reg_fields": event.reg_fields})
+            form.is_valid(raise_exception=True)
+            extra["answers"] = form.validated_data["answers"]
         try:
-            record_id, created = services.join(services.EVENTS, Event, request.user, pk, _event_closed)
+            record_id, created = services.join(services.EVENTS, Event, request.user, pk, _event_closed, **extra)
         except LookupError:
             raise exceptions.NotFound("Event not found.")
         except services.Closed as exc:

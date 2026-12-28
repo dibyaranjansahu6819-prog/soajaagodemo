@@ -165,3 +165,16 @@ html.dark .jaago-impact-section .jaago-growth-chart-card {
   border-color: var(--night-edge);
   box-shadow: var(--night-lift);
 }
+
+/* phones: the three section tabs stay visible as tabs (no extra hamburger) at a compact size that fits 320px+ */
+@media (max-width: 640px) {
+  .jaago-impact-tabs {
+    --pn-h: 40px !important;
+    --pn-pad: 3px !important;
+    --pn-inner: 34px !important;
+    --pn-x: 10px !important;
+    --pn-font: 12.5px !important;
+    --pn-gap: 4px !important;
+    max-width: 100%;
+  }
+}

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { GraduationCap, House, HandHeart, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import MemberCaptcha from '../components/ui/MemberCaptcha';
+import AuroraBackground from '../components/ui/AuroraBackground';
 import { completeOnboarding, useSession, type MemberType } from '../member/memberAuth';
 import { errorMessage, ApiError } from '../lib/api';
 import './OnboardingPage.css';
@@ -100,7 +101,7 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="onboarding-page">
+    <AuroraBackground className="onboarding-page aurora-bg--vivid">
       <div className="onboarding-card ob-v2">
         <div className="onboarding-logo">
           <img src="/images/jaago-logo.png" alt="JAAGO" style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'contain' }} />
@@ -248,6 +249,6 @@ export default function OnboardingPage() {
           </form>
         )}
       </div>
-    </div>
+    </AuroraBackground>
   );
 }

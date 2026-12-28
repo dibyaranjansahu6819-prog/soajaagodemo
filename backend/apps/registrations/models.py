@@ -27,6 +27,8 @@ class EventRegistration(_Queued):
 
     event = models.ForeignKey("content.Event", on_delete=models.CASCADE, related_name="+")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITLISTED)
+    # The member's answers to the event's custom registration questions, if any: {label: value}.
+    answers = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["member", "event"], name="uniq_member_event")]

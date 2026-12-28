@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Users, Trees, Clock, CheckCircle2 } from 'lucide-react';
 import DecodeNumber from '../ui/DecodeNumber';
 import { applyTilt, resetTilt } from '../../lib/tilt';
-import { useSiteSection, useStats, type SiteStats } from '../../lib/publicData';
+import { useSiteSection, useStats, statText, type SiteStats } from '../../lib/publicData';
+import { NOT_UPDATED } from '../../lib/demoContent';
 import './CompactOurImpact.css';
 
 interface ImpactCardItem {
@@ -17,14 +18,17 @@ interface ImpactCardItem {
   icon: typeof Users;
 }
 
-const fmt = (n: number) => (n > 0 ? `${n.toLocaleString('en-IN')}+` : '0');
+const fmtPlus = (n: number) => (n > 0 ? `${n.toLocaleString('en-IN')}+` : '0');
 
 /** The four headline numbers, straight from the public stats the main admin maintains (public/stats/). */
-const impactCards = (st: SiteStats): ImpactCardItem[] => [
+const impactCards = (st: SiteStats, empty: boolean): ImpactCardItem[] => {
+  // no figures saved yet: the first card shows a sample number, the others "Not Updated"
+  const fmt = (key: keyof SiteStats, sample = false) => statText(st, empty, key, { sample, fmt: fmtPlus });
+  return [
   {
     // People pillar
     id: 'people',
-    number: fmt(st.peopleReached),
+    number: fmt('peopleReached', true),
     title: 'People Reached',
     subtext: st.villagesCovered ? `Lives touched across ${st.villagesCovered} villages & slums` : 'Lives touched by JAAGO volunteers',
     tag: 'Community',
@@ -36,7 +40,7 @@ const impactCards = (st: SiteStats): ImpactCardItem[] => [
   {
     // Planet pillar
     id: 'trees',
-    number: fmt(st.treesPlanted),
+    number: fmt('treesPlanted'),
     title: 'Trees Planted',
     subtext: 'Native saplings planted by volunteers',
     tag: 'Eco restore',
@@ -48,7 +52,7 @@ const impactCards = (st: SiteStats): ImpactCardItem[] => [
   {
     // Community pillar — verified hours prove real ground work, not just sign-ups
     id: 'hours',
-    number: fmt(st.volunteerHoursLogged),
+    number: fmt('volunteerHoursLogged'),
     title: 'Verified Hours',
     subtext: st.activeVolunteers ? `Ground-logged by ${st.activeVolunteers.toLocaleString('en-IN')}+ student changemakers` : 'Ground-logged by student changemakers',
     tag: 'Campus drive',
@@ -60,7 +64,7 @@ const impactCards = (st: SiteStats): ImpactCardItem[] => [
   {
     // Action pillar
     id: 'missions',
-    number: fmt(st.missionsCompleted),
+    number: fmt('missionsCompleted'),
     title: 'Missions Completed',
     subtext: '100% ground-verified outcomes',
     tag: 'Goal met',
@@ -69,7 +73,8 @@ const impactCards = (st: SiteStats): ImpactCardItem[] => [
     badgeColor: '#9333ea',
     icon: CheckCircle2
   }
-];
+  ];
+};
 
 /** Text the main admin saved for a card (Live impact numbers → site-content "impact-cards"); blank means "keep the built-in text". */
 interface CardText {
@@ -80,9 +85,9 @@ interface CardText {
 }
 
 export default function CompactOurImpact() {
-  const { data: stats } = useStats();
+  const { data: stats, empty } = useStats();
   const savedText = useSiteSection<CardText[]>('impact-cards', []);
-  const IMPACT_CARDS = impactCards(stats).map((card) => {
+  const IMPACT_CARDS = impactCards(stats, empty).map((card) => {
     const t = Array.isArray(savedText) ? savedText.find((x) => x.id === card.id) : undefined;
     if (!t) return card;
     return { ...card, tag: t.tag?.trim() || card.tag, title: t.title?.trim() || card.title, subtext: t.subtext?.trim() || card.subtext };
@@ -152,6 +157,7 @@ export default function CompactOurImpact() {
               <article
                 key={card.id}
                 className="impact-bento-card"
+                tabIndex={0}
                 style={
                   {
                     '--card-accent': card.accent,
@@ -177,7 +183,11 @@ export default function CompactOurImpact() {
                 <span className="impact-card-glare" aria-hidden="true" />
                 {/* Bottom: Big Stat, Label, Subtext */}
                 <div className="impact-card-body">
-                  <DecodeNumber className="impact-big-stat" value={card.number} duration={500} replayKey={replay[card.id] || 0} />
+                  {card.number === NOT_UPDATED ? (
+                    <span className="impact-big-stat is-not-updated">{NOT_UPDATED}</span>
+                  ) : (
+                    <DecodeNumber className="impact-big-stat" value={card.number} duration={500} replayKey={replay[card.id] || 0} />
+                  )}
                   <h3 className="impact-stat-title">{card.title}</h3>
                   <p className="impact-stat-subtext">{card.subtext}</p>
                 </div>

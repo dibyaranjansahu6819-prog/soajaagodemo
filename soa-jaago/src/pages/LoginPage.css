@@ -59,6 +59,7 @@
 .lp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .lp-stats > div { padding: 12px 14px; border: 1px solid color-mix(in srgb, rgba(255, 255, 255, 0.16) var(--lm), rgb(var(--dk-line-rgb) / 0.6)); border-radius: 14px; background: color-mix(in srgb, rgba(255, 255, 255, 0.08) var(--lm), rgb(var(--dk-surface-rgb) / 0.08)); backdrop-filter: blur(10px); }
 .lp-stats dt { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.lp-stats dt.is-blank { font-size: 14px; color: rgba(226, 232, 240, 0.88); }
 .lp-stats dd { margin: 2px 0 0; font-size: 12px; color: rgba(226, 232, 240, 0.75); }
 
 /* ── Form panel ── */

@@ -5,6 +5,9 @@ import { useManuals } from '../learningContent';
 import type { FieldManual } from '../fieldManuals';
 import { useStored } from './shared';
 import RevealText from './RevealText';
+import NotUpdatedBox from '../../components/ui/NotUpdatedBox';
+import { SHOW_DEMO_WHEN_EMPTY, isPlaceholder } from '../../lib/demoContent';
+import { DEMO_MANUALS } from '../learningDemo';
 
 /** Opens a clean, printable copy of a manual (the browser's print dialog can save it as a PDF). */
 function printManual(m: FieldManual) {
@@ -33,7 +36,9 @@ type Mode = 'detail' | 'reading' | 'finished';
  * reading session (pause / resume / stop), and finishing marks it read with your reading time.
  */
 export default function FieldLibrary({ onRead }: { onRead?: () => void }) {
-  const { data: manuals, loading } = useManuals();
+  const { data: live, loading } = useManuals();
+  // nothing published yet: one sample manual (blood donation) and "Not Updated" books (member/learningDemo.ts)
+  const manuals = !loading && !live.length && SHOW_DEMO_WHEN_EMPTY ? DEMO_MANUALS : live;
   if (!manuals.length) {
     return (
       <div className="fl2">
@@ -45,14 +50,15 @@ export default function FieldLibrary({ onRead }: { onRead?: () => void }) {
 }
 
 function FieldLibraryInner({ manuals: FIELD_MANUALS, onRead }: { manuals: FieldManual[]; onRead?: () => void }) {
-  const [active, setActive] = useState(4);
+  const [active, setActive] = useState(() => FIELD_MANUALS[0]?.id.startsWith('demo-') ? 0 : Math.min(4, FIELD_MANUALS.length - 1));
   const [mode, setMode] = useState<Mode>('detail');
   const [section, setSection] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [readIds, setReadIds] = useStored<string[]>('jaago_manuals_read', []);
   const [times, setTimes] = useStored<Record<string, number>>('jaago_manuals_time', {});
-  const m = FIELD_MANUALS[Math.min(active, Math.max(0, FIELD_MANUALS.length - 1))];
+  const selectedIndex = Math.max(0, Math.min(active, FIELD_MANUALS.length - 1));
+  const m = FIELD_MANUALS[selectedIndex]!;
   const books = FIELD_MANUALS.map((x) => ({ id: x.id, title: x.title, sub: x.vol, spine: x.spine, lightSpine: x.lightSpine, cover: x.cover }));
   const isRead = readIds.includes(m.id);
   const target = m.minutes * 60;
@@ -96,11 +102,12 @@ function FieldLibraryInner({ manuals: FIELD_MANUALS, onRead }: { manuals: FieldM
             {readIds.length}/{FIELD_MANUALS.length} read · pick a book from the shelf
           </p>
         </header>
-        <Bookshelf books={books} active={active} onChange={pick} label="JAAGO volunteer manuals" />
+        <Bookshelf books={books} active={selectedIndex} onChange={pick} label="JAAGO volunteer manuals" />
       </aside>
 
       <section className="fl2-panel" style={{ ['--spine' as string]: m.spine }} key={`${m.id}-${mode}`} aria-live="polite">
-        {mode === 'detail' && (
+        {mode === 'detail' && isPlaceholder(m) && <NotUpdatedBox className="fl2-not-updated" hint="This manual appears here once the JAAGO team publishes it." />}
+        {mode === 'detail' && !isPlaceholder(m) && (
           <>
             <div className="fl2-cover">
               <img src={m.cover} alt="" />

@@ -40,7 +40,9 @@ class DockerfileTests(SimpleTestCase):
         self.assertIn("USER app", text)  # gunicorn runs as a non-root user
         self.assertIn("--uid 10001", text)
         self.assertIn("PYTHONDONTWRITEBYTECODE=1", text)
-        self.assertIn('CMD ["gunicorn", "config.wsgi:application", "-c", "gunicorn.conf.py"]', text)
+        self.assertIn('CMD ["./docker-entrypoint.sh"]', text)
+        entrypoint = (BACKEND / "docker-entrypoint.sh").read_text(encoding="utf-8")
+        self.assertIn('exec gunicorn config.wsgi:application -c gunicorn.conf.py', entrypoint)
 
     def test_no_secrets_are_copied_into_the_image(self):
         self.assertNotRegex(dockerfile(), r"(?i)COPY\s+\S*\.env")

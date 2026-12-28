@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { installReveal } from '../lib/reveal';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import ShaderWaves from '../components/ui/ShaderWaves';
 import GoldButton from '../components/ui/GoldButton';
@@ -71,15 +72,23 @@ export default function WhyJaagoPage() {
     const pace = calm ? 0.6 : 1;
     const ctx = gsap.context(() => {
       // Hero lines rise in
-      gsap.from('.wj-hero__line', { yPercent: 110 * travel, opacity: 0, duration: 1.1 * pace, stagger: 0.14 * pace, ease: 'power4.out', delay: 0.2 });
-      gsap.from('.wj-hero__sub, .wj-hero__cue', { opacity: 0, y: 20 * travel, duration: 0.9 * pace, delay: 0.9 * pace, stagger: 0.15 * pace });
+      // (they start hidden in CSS so the pre-rendered page doesn't flash them before the animation)
+      // one word at a time: "JAAGO" → "means" → "Awaken.", each rising out of a soft blur
+      // (starts at once on arrival; opacity + transform only, no blur filter, so it stays smooth on any device)
+      const words = gsap.timeline({ delay: 0.05, defaults: { ease: 'power3.out' } });
+      words.fromTo(
+        '.wj-hero__word',
+        { yPercent: 105 * travel, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.9 * pace, stagger: 0.26 * pace, force3D: true },
+      );
+      words.fromTo('.wj-hero__sub, .wj-hero__cue', { opacity: 0, y: 20 * travel }, { opacity: 1, y: 0, duration: 0.8 * pace, stagger: 0.15 * pace, ease: 'power2.out' }, '-=0.35');
 
       // Hero parallax out
       gsap.to('.wj-hero__media', {
         yPercent: 18 * travel,
         scale: calm ? 1.02 : 1.08,
         ease: 'none',
-        scrollTrigger: { trigger: '.wj-hero', start: 'top top', end: 'bottom top', scrub: true },
+        scrollTrigger: { trigger: '.wj-hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
       });
 
       // Belief: words light up as you scroll
@@ -90,34 +99,16 @@ export default function WhyJaagoPage() {
           opacity: 1,
           stagger: 0.05,
           ease: 'none',
-          scrollTrigger: { trigger: '.wj-belief', start: 'top 70%', end: 'bottom 55%', scrub: true },
+          scrollTrigger: { trigger: '.wj-belief', start: 'top 70%', end: 'bottom 55%', scrub: 0.5 },
         }
       );
 
-      // Generic fade-up for blocks
-      gsap.utils.toArray<HTMLElement>('.wj-rise').forEach((el) => {
-        gsap.from(el, {
-          opacity: 0,
-          y: 50 * travel,
-          duration: 0.9 * pace,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: el, start: 'top 85%', once: true },
-        });
-      });
-
-      // Approach: steps switch on one after another
-      gsap.from('.wj-step', {
-        opacity: 0.2,
-        y: 30 * travel,
-        stagger: 0.18 * pace,
-        duration: 0.7 * pace,
-        ease: 'power2.out',
-        scrollTrigger: { trigger: '.wj-steps', start: 'top 75%', once: true },
-      });
+      // Fade-ups for blocks and the approach steps: compositor CSS transitions (lib/reveal.ts), which start
+      // reliably on arrival and also catch copy that arrives later from the site-content API.
       gsap.fromTo(
         '.wj-steps__line span',
         { scaleX: 0 },
-        { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.wj-steps', start: 'top 75%', end: 'bottom 60%', scrub: true } }
+        { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.wj-steps', start: 'top 75%', end: 'bottom 60%', scrub: 0.5 } }
       );
 
       // Principles: outlined words fill as they pass
@@ -130,8 +121,35 @@ export default function WhyJaagoPage() {
         });
       });
     }, root);
-    return () => ctx.revert();
+    const stopReveal = installReveal(root, { blocks: '.wj-rise, .wj-step', stagger: 140 });
+
+    // Trigger positions are measured now, but photos and web fonts that finish loading later make the
+    // page taller, which would leave reveals firing late (or blocks waiting hidden). Re-measure once
+    // they settle; debounced so a burst of image loads costs one refresh.
+    let refreshTimer = 0;
+    const refresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    };
+    const pending = [...root.querySelectorAll('img')].filter((img) => !img.complete);
+    pending.forEach((img) => img.addEventListener('load', refresh, { once: true }));
+    document.fonts?.ready.then(refresh).catch(() => {});
+    window.addEventListener('load', refresh, { once: true });
+
+    return () => {
+      window.clearTimeout(refreshTimer);
+      pending.forEach((img) => img.removeEventListener('load', refresh));
+      window.removeEventListener('load', refresh);
+      stopReveal();
+      ctx.revert();
+    };
   }, []);
+
+  // Site copy arrives from the API after the first paint and changes the page height: re-measure the scroll triggers.
+  useEffect(() => {
+    const t = window.setTimeout(() => ScrollTrigger.refresh(), 80);
+    return () => window.clearTimeout(t);
+  }, [REALITIES, PRINCIPLES, APPROACH, ENVISION]);
 
   // The Reality: active item drives the sticky photo
   useEffect(() => {
@@ -182,10 +200,14 @@ export default function WhyJaagoPage() {
           <span className="wj-eyebrow">Why JAAGO?</span>
           <h1 className="wj-hero__title">
             <span className="wj-mask">
-              <span className="wj-hero__line">JAAGO means</span>
+              <span className="wj-hero__line">
+                <span className="wj-hero__word">JAAGO</span> <span className="wj-hero__word">means</span>
+              </span>
             </span>
             <span className="wj-mask">
-              <span className="wj-hero__line wj-hero__line--accent">Awaken.</span>
+              <span className="wj-hero__line wj-hero__line--accent">
+                <span className="wj-hero__word">Awaken.</span>
+              </span>
             </span>
           </h1>
           <p className="wj-hero__sub">Because the change we keep waiting for is the change we make — together.</p>

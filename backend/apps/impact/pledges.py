@@ -9,11 +9,13 @@ import math
 import re
 from datetime import timedelta
 
+from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from . import catalog
 from .models import Contribution, PledgeEntry, Pillar, SkillOffer
+from .proof_photos import ProofPhotoError, normalise_proof_photo
 from .services import MAX_PENDING, record_activity, too_many_pending
 
 K, S, ST = Contribution.Kind, Contribution.Source, Contribution.Status
@@ -48,6 +50,15 @@ def pledge_status(entry, now=None) -> str:
     return PLEDGE_STATUS[entry.contribution.status if entry.contribution_id else ST.PENDING]
 
 
+def _photo_url(photo) -> str | None:
+    if not photo:
+        return None
+    try:
+        return photo.url
+    except ValueError:
+        return None
+
+
 def pledge_json(entry, now=None) -> dict:
     """Expects `entry.contribution` to be loaded."""
     now = now or timezone.now()
@@ -58,7 +69,8 @@ def pledge_json(entry, now=None) -> dict:
         "proofHint": ch.get("proof", ""), "status": status, "step": STEP[status],
         "takenAt": entry.taken_at.isoformat(), "dueAt": entry.due_at.isoformat(),
         "daysLeft": max(0, math.ceil((entry.due_at - now).total_seconds() / 86400)) if status == "doing" else 0,
-        "proof": entry.proof_text or None, "proofSentAt": entry.proof_sent_at.isoformat() if entry.proof_sent_at else None,
+        "proof": entry.proof_text or None, "proofPhoto": _photo_url(entry.proof_photo),
+        "proofSentAt": entry.proof_sent_at.isoformat() if entry.proof_sent_at else None,
     }
 
 
@@ -80,7 +92,7 @@ def take_pledge(member, challenge_ref) -> PledgeEntry:
         raise PledgeError("You already took this pledge.", 409)
 
 
-def send_proof(member, entry_id, proof) -> PledgeEntry:
+def send_proof(member, entry_id, proof, photo_bytes) -> PledgeEntry:
     entry = PledgeEntry.objects.filter(pk=entry_id, member=member).first()
     if entry is None:
         raise PledgeError("Pledge not found.", 404)
@@ -91,13 +103,23 @@ def send_proof(member, entry_id, proof) -> PledgeEntry:
         raise PledgeError("The deadline for this pledge has passed.", 409)
     proof = _plain((proof or "").strip())
     if not MIN_PROOF <= len(proof) <= MAX_PROOF:
-        raise PledgeError(f"Describe your proof in {MIN_PROOF} to {MAX_PROOF} characters.")
+        raise PledgeError(f"Describe what you did in {MIN_PROOF} to {MAX_PROOF} characters.")
+    if not photo_bytes:
+        raise PledgeError("Attach a photo as proof.")
+    try:
+        photo_jpeg = normalise_proof_photo(photo_bytes)
+    except ProofPhotoError as e:
+        raise PledgeError(str(e))
     if too_many_pending(member):
         raise PledgeError("You have too many items waiting for verification.", 429)
+    entry.proof_photo.save("proof.jpg", ContentFile(photo_jpeg), save=False)  # writes the file, picks the random name
     with transaction.atomic():
         c = record_activity(member, K.CAMPAIGN, title=entry.title, source=S.PLEDGE, pillar=entry.pillar, status=ST.PENDING)
         # only the first of two simultaneous sends gets through; the other rolls the ledger row back
-        if not PledgeEntry.objects.filter(pk=entry.pk, proof_sent_at__isnull=True).update(proof_text=proof, proof_sent_at=now, contribution=c):
+        updated = PledgeEntry.objects.filter(pk=entry.pk, proof_sent_at__isnull=True).update(
+            proof_text=proof, proof_photo=entry.proof_photo.name, proof_sent_at=now, contribution=c,
+        )
+        if not updated:
             raise PledgeError("You already sent your proof.", 409)
     return PledgeEntry.objects.select_related("contribution").get(pk=entry.pk)
 
