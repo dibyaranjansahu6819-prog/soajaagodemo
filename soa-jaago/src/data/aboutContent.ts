@@ -94,7 +94,7 @@ export const PARTNERS: Partner[] = [
 
 /** Contact details carried over from the previous About page — please verify. */
 export const CONTACT = {
-  address: 'SOA JAAGO, KIIT University Patia, Bhubaneswar, Odisha 751024',
+  address: 'SOA University, Bhubaneswar, Odisha 751024',
   email: 'jaago@soa.ac.in',
   phone: '+91 674 272 5113',
 };
