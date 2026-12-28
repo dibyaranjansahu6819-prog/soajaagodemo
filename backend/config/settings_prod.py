@@ -71,44 +71,24 @@ CSRF_COOKIE_SECURE = True
 if env_bool("BEHIND_PROXY", False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# --------------------------------------------------------------------------- object storage (S3 / Cloudflare R2)
-STORAGES = {
-    **STORAGES,
-    "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {
-            "bucket_name": env_required("AWS_STORAGE_BUCKET_NAME"),
-            "access_key": env_required("AWS_ACCESS_KEY_ID"),
-            "secret_key": env_required("AWS_SECRET_ACCESS_KEY"),
-            "endpoint_url": env("AWS_S3_ENDPOINT_URL") or None,  # set for Cloudflare R2 / other S3-compatible hosts
-            "region_name": env("AWS_S3_REGION_NAME") or None,
-            "custom_domain": env("AWS_S3_CUSTOM_DOMAIN") or None,  # the CDN hostname in front of the bucket
-            "default_acl": None,
-            "querystring_auth": False,  # public CDN URLs; file names are random (set by the uploading app)
-            "file_overwrite": False,
-            "object_parameters": {"CacheControl": "public, max-age=31536000"},
-        },
-    },
-}
+# --------------------------------------------------------------------------- media storage
+MEDIA_STORAGE_MODE = env("MEDIA_STORAGE_MODE", "database").lower()
+if MEDIA_STORAGE_MODE not in ("database", "s3"):
+    raise ImproperlyConfigured("MEDIA_STORAGE_MODE must be database or s3.")
 
-_private_bucket = env_required("AWS_PRIVATE_STORAGE_BUCKET_NAME")
-if _private_bucket == env_required("AWS_STORAGE_BUCKET_NAME"):
-    raise ImproperlyConfigured("Private uploads require a separate private storage bucket.")
-STORAGES["private"] = {
-    "BACKEND": "storages.backends.s3.S3Storage",
-    "OPTIONS": {
-        "bucket_name": _private_bucket,
-        "access_key": env_required("AWS_ACCESS_KEY_ID"),
-        "secret_key": env_required("AWS_SECRET_ACCESS_KEY"),
-        "endpoint_url": env("AWS_S3_ENDPOINT_URL") or None,
-        "region_name": env("AWS_S3_REGION_NAME") or None,
-        "custom_domain": None,
-        "default_acl": None,
-        "querystring_auth": True,
-        "querystring_expire": 300,
-        "file_overwrite": False,
-    },
-}
+if MEDIA_STORAGE_MODE == "database":
+    MEDIA_PUBLIC_ORIGIN = (env("MEDIA_PUBLIC_ORIGIN") or env("RENDER_EXTERNAL_URL")
+                           or f"https://{ALLOWED_HOSTS[0]}").rstrip("/")
+    if not MEDIA_PUBLIC_ORIGIN.startswith("https://"):
+        raise ImproperlyConfigured("MEDIA_PUBLIC_ORIGIN must use HTTPS.")
+    STORAGES = {
+        **STORAGES,
+        "default": {"BACKEND": "apps.media_store.storage.DatabaseStorage"},
+        "private": {"BACKEND": "apps.media_store.storage.DatabaseStorage", "OPTIONS": {"private": True}},
+    }
+if MEDIA_STORAGE_MODE == "s3":
+    from .storage_s3 import configure_storages
+    STORAGES = configure_storages(STORAGES, env, env_required)
 
 # --------------------------------------------------------------------------- Day 2 guards
 if not GOOGLE_CLIENT_ID or GOOGLE_CLIENT_ID.startswith("your-"):

@@ -11,11 +11,14 @@ from django.conf.urls.static import static
 from django.urls import include, path, re_path
 
 from .views import HealthView, api_not_found
+from apps.media_store import views as media_store_views
 
 handler404 = "config.views.not_found"
 handler500 = "config.views.server_error"
 
 API_V1 = [
+    path("files/public/<str:name>/", media_store_views.public_file, name="stored-public-file"),
+    path("files/private/<str:token>/", media_store_views.private_file, name="stored-private-file"),
     path("health/", HealthView.as_view(), name="health"),
     path("", include("apps.accounts.urls")),  # Person 1 — Tasks 1.3 to 1.10
     path("", include("apps.notifications.urls")),  # Person 1 — Task 1.11

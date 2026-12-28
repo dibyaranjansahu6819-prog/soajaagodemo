@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     "apps.attendance",     # Person 3
     "apps.impact",         # Person 3
     "apps.community",      # Person 3
+    "apps.media_store",
 ]
 # NOTE: django.contrib.admin / sessions / messages are intentionally NOT installed. The admin
 # portal is the React app; there is no Django admin site or cookie-session login to attack.

@@ -18,6 +18,7 @@ EXPECTED_APPS = {
     "accounts", "notifications", "audit",  # Person 1
     "content", "posters", "registrations", "learning",  # Person 2
     "attendance", "impact", "community",  # Person 3
+    "media_store",
 }
 
 
@@ -94,7 +95,7 @@ class ProjectConfigTests(SimpleTestCase):
     def test_root_urlconf_mounts_api_v1(self):
         self.assertEqual(str(root_patterns[0].pattern), "api/v1/")
 
-    def test_all_ten_apps_are_registered_inside_apps_package(self):
+    def test_all_project_apps_are_registered_inside_apps_package(self):
         labels = {config.label for config in apps.get_app_configs() if config.name.startswith("apps.")}
         self.assertEqual(labels, EXPECTED_APPS)
 

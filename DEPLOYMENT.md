@@ -10,7 +10,8 @@ Set environment variables in the hosting provider's secret manager. Start from `
 
 - Set `SECRET_KEY` and `QR_SECRET_KEY` to distinct random secrets. Set `ALLOWED_HOSTS` to the API hostname and configure `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` with the HTTPS website and admin origins.
 - Set `DATABASE_URL` to PostgreSQL and `REDIS_URL` to the shared Redis service. Leave `LOADTEST_DATABASE_URL` empty. Set `CELERY_TASK_ALWAYS_EAGER=false`.
-- Set `AWS_STORAGE_BUCKET_NAME` to the public media bucket and `AWS_PRIVATE_STORAGE_BUCKET_NAME` to a separate, access-restricted bucket for certificates and pledge proofs. Configure the AWS credentials and any S3-compatible endpoint. Keep public access disabled on the private bucket. Back up both buckets.
+- The default `MEDIA_STORAGE_MODE=database` stores uploads in PostgreSQL and requires no object-storage account or card. Set `MEDIA_PUBLIC_ORIGIN` to the HTTPS API origin if the Render-provided URL is not suitable. Each file is limited to 10 MB. Database storage counts against your database quota, including backups. Monitor usage.
+- Optional S3 storage can be enabled with `MEDIA_STORAGE_MODE=s3`. Set `AWS_STORAGE_BUCKET_NAME` to the public media bucket and `AWS_PRIVATE_STORAGE_BUCKET_NAME` to a separate, access-restricted bucket for certificates and pledge proofs. Configure the AWS credentials and any S3-compatible endpoint.
 - Set `GOOGLE_CLIENT_ID`, configure the matching OAuth authorized JavaScript origin, and configure the selected CAPTCHA provider and secret. Disable `CAPTCHA_DEV_BYPASS` and `DEV_AUTO_UNLOCK_VOICES`.
 - Configure SMTP, `DEFAULT_FROM_EMAIL`, `MAIN_ADMIN_EMAIL` and `ADMIN_PORTAL_URL`. Disable `ADMIN_PASSWORD_LOGIN_ENABLED`. Enable secure refresh cookies. For cross-site deployments, review cookie SameSite settings and browser third-party cookie restrictions.
 - Set `BEHIND_PROXY=true` only behind a trusted proxy that overwrites forwarded headers. Configure Sentry if available. Keep secrets out of source control.
@@ -25,4 +26,4 @@ Run `npm run build:admin` with `VITE_API_URL` set to the same API base and the a
 
 Run `python manage.py check --deploy` with production settings and environment, `python manage.py migrate --check` after migration, backend tests with `requirements-dev.txt`, and both frontend builds. Run `pip-audit` in the release pipeline. Check `/api/v1/health/`, public pages, Google login, admin email codes, uploads, private downloads and a Celery job on staging. Enable database backups and test restoration before launch.
 
-Existing local SQLite data and media require a deliberate migration to the production database and buckets if they must be retained. Changing storage configuration alone does not transfer files.
+Existing local SQLite data and media require a deliberate migration to production storage if they must be retained. Changing storage configuration alone does not transfer files. Database storage is intended for small deployments and shares the database's capacity and backup requirements.
