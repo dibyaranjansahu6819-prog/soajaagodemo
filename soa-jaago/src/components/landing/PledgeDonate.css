@@ -10,6 +10,7 @@
 .pd-grid {
   display: grid;
   grid-template-columns: minmax(320px, 370px) minmax(0, 1fr); /* Compact pledge wall on left, wide spacious donor card on right */
+  min-width: 0;
   gap: 24px;
   align-items: start; /* Prevents vertical stretching, keeping both cards naturally compact */
 }
@@ -19,6 +20,7 @@
    ========================================================================== */
 
 .pd-pledge {
+  min-width: 0;
   background: color-mix(in srgb, #ffffff var(--lm), var(--dk-surface));
   border: 1px solid color-mix(in srgb, rgba(226, 232, 240, 0.95) var(--lm), rgb(var(--dk-line-rgb) / 0.95));
   border-radius: 20px;
@@ -56,6 +58,7 @@
 
 .pd-pledge__header-text {
   flex: 1;
+  min-width: 0;
 }
 
 .pd-pledge__top-row {
@@ -181,17 +184,20 @@
 .pd-pledge__track {
   overflow: hidden;
   flex: 1;
+  min-width: 0;
   padding: 4px 2px;
 }
 
 .pd-pledge__slider {
   display: flex;
+  width: 100%;
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Modernized Pledge Card — Single full-width card in compact left column */
 .pd-pledge__card {
-  min-width: 100%;
+  flex: 0 0 100%;
+  min-width: 0;
   padding: 15px 16px;
   background: color-mix(in srgb, #f8fafc var(--lm), var(--dk-surface));
   border: 1px solid color-mix(in srgb, #e2e8f0 var(--lm), var(--dk-line));
@@ -647,6 +653,7 @@
    ========================================================================== */
 
 .pd-donate {
+  min-width: 0;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
   border-radius: 20px;
   padding: 24px 26px;
@@ -975,7 +982,7 @@
 
 @media (max-width: 1040px) {
   .pd-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 }
@@ -987,7 +994,6 @@
   }
 
   .pd-pledge__card {
-    min-width: 100%;
     margin-right: 0;
   }
 
@@ -1024,7 +1030,12 @@
 .pd-donate__body .pd-qr-info { align-items: center; }
 .pd-donate__body .pd-donate__items { grid-template-columns: 1fr; gap: 9px; align-content: space-between; }
 @media (max-width: 560px) {
-  .pd-donate__body { grid-template-columns: 1fr; }
+  .pd-donate__body { grid-template-columns: minmax(0, 1fr); }
+  .pd-pledge__header { gap: 8px; }
+  .pd-social-proof { flex-wrap: wrap; gap: 6px; }
+  .pd-pledge__carousel { gap: 5px; }
+  .pd-pledge__card { padding: 12px; }
+  .pd-donate__desc { white-space: normal; }
 }
 /* scan line: moved with transform (compositor) instead of `top` (layout every frame); works at any frame size */
 .pd-qr-scanline {
