@@ -1,5 +1,5 @@
 'use client';
-import { Trophy, Clock, Flag } from 'lucide-react';
+import { Trophy, Clock, Flag, UserRound } from 'lucide-react';
 import PublicNavbar from '../components/landing/PublicNavbar';
 import { useLegends } from '../lib/publicData';
 import './LegendsPage.css';
@@ -28,7 +28,11 @@ export default function LegendsPage() {
           <div className="lg-grid">
             {LEGENDS.map(l => (
               <div key={l.id} className="card lg-card">
-                <img src={l.avatar} alt={l.name} className="lg-avatar" />
+                {l.avatar ? (
+                  <img src={l.avatar} alt={l.name} className="lg-avatar" />
+                ) : (
+                  <span className="lg-avatar lg-avatar-placeholder" aria-hidden="true"><UserRound size={48} /></span>
+                )}
                 <h3 className="lg-name">{l.name}</h3>
                 <p className="lg-org">{l.org}</p>
                 <div className="lg-stats">

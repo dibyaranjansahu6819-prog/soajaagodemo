@@ -517,7 +517,7 @@ export const VOICES_POSTS: VoicesPost[] = [
 
 // ============ LEGENDS ============
 export const LEGENDS: Legend[] = [
-  { id: 'l1', name: 'Ananya Patnaik', org: 'SOA ITER, CSE', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=face', score: 980, hours: 320, missions: 18, quote: '"Education is not charity, it\'s an investment in equal opportunities."' },
+  { id: 'l1', name: 'Ananya Patnaik', org: 'SOA ITER, CSE', avatar: '', score: 980, hours: 320, missions: 18, quote: '"Education is not charity, it\'s an investment in equal opportunities."' },
   { id: 'l2', name: 'Rohan Mishra', org: 'Local Volunteer, Chandaka', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face', score: 940, hours: 380, missions: 16, quote: '"A greener tomorrow begins with our small actions today."' },
   { id: 'l3', name: 'Dr. Meena', org: 'Faculty Advisor - SOA', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&h=150&fit=crop&crop=face', score: 920, hours: 360, missions: 14, quote: '"Healthy communities create stronger, happier tomorrows."' },
   { id: 'l4', name: 'Aditya Rao', org: 'SOA ITER, ECE', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&h=150&fit=crop&crop=face', score: 900, hours: 310, missions: 13, quote: '"Real change happens when people come together."' },
